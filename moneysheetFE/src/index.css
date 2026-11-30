@@ -451,7 +451,7 @@
 .setup-guide { flex-shrink: 0; display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; margin: 0 12px 8px; border-radius: var(--radius-md); background: var(--primary-soft); }
 .setup-guide b { font-size: 13px; }
 .setup-guide p { font-size: 12px; line-height: 1.6; margin: 4px 0 0; }
-.setup-guide .text-button { flex-shrink: 0; min-height: 36px; font-size: 11px; }
+.setup-guide .text-button { flex-shrink: 0; min-height: 36px; padding-inline: 16px; font-size: 11px; }
 .guide-dialog { box-sizing: border-box; width: min(358px, calc(100vw - 32px)); max-height: min(812px, calc(100dvh - 32px)); margin: auto; border: 1px solid var(--divider); border-radius: var(--radius-lg); padding: 20px; color: var(--text); background: white; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; overflow-wrap: anywhere; }
 .guide-dialog::backdrop { background: rgb(0 0 0 / 40%); }
 .guide-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -592,3 +592,11 @@
 .tutorial-welcome .tutorial-body { text-align:center; }
 .welcome-brand { letter-spacing:3px; font-weight:700; margin-top:24px; }
 .welcome-symbol { font-size:64px; color:#397a60; margin:32px auto; }
+
+/* Compact confirmed items in monthly budget preparation. */
+.setup-saved-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.setup-saved-name { flex: 1 1 100px; min-width: 0; display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
+.setup-saved-name small { color: var(--secondary); }
+.setup-saved-row > strong { white-space: nowrap; font-size: 14px; }
+.setup-saved-actions { display: flex; gap: 6px; margin-left: auto; }
+.setup-saved-actions button { min-width: 44px; min-height: 44px; width: auto; margin: 0; padding: 8px 12px; }

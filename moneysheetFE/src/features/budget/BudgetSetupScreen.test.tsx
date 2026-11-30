@@ -174,3 +174,17 @@ describe('budget preparation', () => {
   })
 
 })
+
+it('confirms a fixed item locally and requires confirmation again after changes',async()=>{
+ const api=createMockDataAccess()
+ api.prepareBudget=vi.fn().mockResolvedValue({month:currentMonth(),status:'draft',copiedFromMonth:null,items:[],foodStartDate:currentMonth()+'-01',foodStartDateEditable:true,food:{paymentMode:'threeInstallments',weekday:null,saturday:null,sunday:null}})
+ const setup=vi.spyOn(api,'setupBudget')
+ render(<DataProvider implementation={api}><BudgetSetupScreen month={currentMonth()} onDone={vi.fn()} onCancel={vi.fn()}/></DataProvider>)
+ fireEvent.click(await screen.findByRole('button',{name:/고정비 추가/}))
+ const save=screen.getByRole('button',{name:'항목 저장 1'})
+ fireEvent.click(save);expect(await screen.findByRole('alert')).toBeInTheDocument();expect(save).toBeEnabled()
+ fireEvent.change(screen.getByLabelText('항목명 1'),{target:{value:'통신비'}})
+ fireEvent.change(screen.getByLabelText('예산 금액 1'),{target:{value:'10000'}})
+ fireEvent.click(save);expect(screen.queryByLabelText('\ud56d\ubaa9\uba85 1')).not.toBeInTheDocument();expect(screen.getByText('10,000\uc6d0')).toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'\ud56d\ubaa9 \uc218\uc815 1'}));expect(setup).not.toHaveBeenCalled()
+ fireEvent.change(screen.getByLabelText('예산 금액 1'),{target:{value:'20000'}});expect(screen.getByRole('button',{name:'\ud56d\ubaa9 \uc800\uc7a5 1'})).toBeEnabled()
+})
