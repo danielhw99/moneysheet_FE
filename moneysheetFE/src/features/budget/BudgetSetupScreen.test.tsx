@@ -188,3 +188,15 @@ it('confirms a fixed item locally and requires confirmation again after changes'
  fireEvent.click(save);expect(screen.queryByLabelText('항목명')).not.toBeInTheDocument();expect(screen.getByText('10,000\uc6d0')).toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'항목 수정'}));expect(setup).not.toHaveBeenCalled()
  fireEvent.change(screen.getByLabelText('예산 금액'),{target:{value:'20000'}});expect(screen.getByRole('button',{name:'항목 저장'})).toBeEnabled()
 })
+
+it('links start-date help and displays a missing saved category as unavailable',async()=>{
+ const api=createMockDataAccess()
+ api.prepareBudget=vi.fn().mockResolvedValue({month:currentMonth(),status:'draft',copiedFromMonth:null,items:[{id:'91',name:'통신비',amount:10000,categoryId:'999'}],foodStartDate:currentMonth()+'-01',foodStartDateEditable:true,food:{paymentMode:'threeInstallments',weekday:null,saturday:null,sunday:null}})
+ api.getCategories=vi.fn().mockResolvedValue([])
+ render(<DataProvider implementation={api}><BudgetSetupScreen month={currentMonth()} onDone={vi.fn()} onCancel={vi.fn()}/></DataProvider>)
+ fireEvent.click(await screen.findByRole('button',{name:'항목 저장'}))
+ expect(await screen.findByText('카테고리 확인 불가')).toBeInTheDocument()
+ expect(screen.queryByText('카테고리 확인 중…')).not.toBeInTheDocument()
+ fireEvent.click(screen.getByRole('button',{name:'다음'}))
+ const input=screen.getByLabelText('식비 시작일');expect(input).toHaveAttribute('aria-describedby','food-start-help');expect(document.getElementById('food-start-help')).toBeInTheDocument()
+})

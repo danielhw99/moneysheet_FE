@@ -156,7 +156,7 @@ export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: 
           <section className="setup-panel setup-food" aria-label="식비 설정" hidden={step !== 1}>
             <div className="setup-panel-head"><h2 ref={foodTitle} tabIndex={-1}>식비 설정 <small>Moneysheet 만의 월 식비 예산 세팅 안내입니다.</small></h2></div>
             <label className="field"><span>첫 달 사용 시작일을 선택하세요</span><input type="date" aria-label="식비 시작일" aria-describedby="food-start-help" required value={foodStartDate} min={month+'-01'} max={localDateValue(new Date())} disabled={blocked||!draft.foodStartDateEditable} onChange={e=>{setError('');setFoodStartDate(e.target.value)}} /></label>
-            <p className="form-help">📍Moneysheet를 시작한 첫 달 식비 시작일을 결정해주세요.<br/>오늘이 1일이 아니라면, 다음 달 부터는 자동으로 1일부터 적용돼요.</p>
+            <p id="food-start-help" className="form-help">📍Moneysheet를 시작한 첫 달 식비 시작일을 결정해주세요.<br/>오늘이 1일이 아니라면, 다음 달 부터는 자동으로 1일부터 적용돼요.</p>
             <FoodSettingsFields mode={mode} setMode={value=>{setError('');setMode(value)}} amounts={food} setAmounts={value=>{setError('');setFood(value)}} disabled={blocked}/>
             {preview&&<aside className="notice" aria-label="식비 예상 금액">이번 달 식비 예산 {won(preview.total)}원 · 첫 반영 금액 {won(preview.first)}원</aside>}
           </section>
@@ -175,5 +175,5 @@ export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: 
 
 function SavedCategoryName({id}:{id:string}) {
  const query=useDataQuery('categories:fixedBudget:',api=>api.getCategories({scope:'fixedBudget'}))
- return <>{query.data?.find(category=>category.id===id)?.name ?? (query.error?'카테고리 확인 불가':'카테고리 확인 중…')}</>
+ return <>{query.data?.find(category=>category.id===id)?.name ?? (query.data || query.error?'카테고리 확인 불가':'카테고리 확인 중…')}</>
 }
