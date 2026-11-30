@@ -600,3 +600,7 @@
 .setup-saved-row > strong { white-space: nowrap; font-size: 14px; }
 .setup-saved-actions { display: flex; gap: 6px; margin-left: auto; }
 .setup-saved-actions button { min-width: 44px; min-height: 44px; width: auto; margin: 0; padding: 8px 12px; }
+
+.budget-setup-screen .add-budget { display: block; width: fit-content; max-width: 100%; min-height: 44px; padding-inline: 24px; margin: 12px auto 0; align-self: center; }
+
+.food-settings-fields .food-settings-options > .form-help { margin-block: 12px; }

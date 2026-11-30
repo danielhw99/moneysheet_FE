@@ -128,9 +128,9 @@ export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: 
         <SetupGuide />
         {draft.copiedFromMonth && <p className="notice">{draft.copiedFromMonth} 예산을 불러왔어요. 확인하고 저장해 주세요.</p>}
           <section className="setup-panel setup-fixed" aria-label="고정비 설정" hidden={step !== 0}>
-            <div className="setup-panel-head"><h2 ref={fixedTitle} tabIndex={-1}>고정비 설정 <small>월세·통신비처럼 매달 정해진 지출을 추가하세요.</small></h2><button className="primary-button add-budget" type="button" onClick={() => { setError(''); setRows(previous => [...previous, { key: sequence.current++, item: { id: null, name: '', categoryId: null, amount: null }, amount: '' }]) }}>+ 고정비 추가</button></div>
-            <p className="form-help">📢고정비는 언제든지 수정할 수 있어요.<br/>❓등록된 고정비는 매달 유지된답니다.</p>
-            {rows.some(row => confirmedItems[row.key] === itemSignature(row.item,row.amount)) && <p className="form-help" role="status">항목은 이 화면에 임시 저장되어 있어요. 식비 설정 후 ‘예산 저장’을 눌러야 최종 저장됩니다.</p>}
+            <div className="setup-panel-head"><h2 ref={fixedTitle} tabIndex={-1}>고정비 설정 <small>월세·통신비처럼 매달 정해진 지출을 추가하세요.</small></h2></div>
+            <p className="form-help">📢고정비는 언제든지 추가·수정·삭제할 수 있어요.<br/>❓등록된 고정비는 매달 유지됩니다.</p>
+            {rows.some(row => confirmedItems[row.key] === itemSignature(row.item,row.amount)) && <p className="form-help" role="status">⚠️아래 항목은 다음페이지에 있는 ‘예산 저장’ 버튼을 눌러야 최종 저장됩니다.</p>}
             <div className="setup-item-list">
               {rows.length === 0 && <p className="budget-empty">등록한 고정비가 없습니다.<br/>고정비 추가 버튼으로 고정비를 등록하세요.</p>}
               {rows.map(({ key, item, amount }, index) => <section className="budget-setup-item" key={key} tabIndex={-1}>
@@ -152,20 +152,21 @@ export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: 
                 </>}
               </section>)}
             </div>
+            <button className="primary-button add-budget" type="button" onClick={() => { setError(''); setRows(previous => [...previous, { key: sequence.current++, item: { id: null, name: '', categoryId: null, amount: null }, amount: '' }]) }}>+ 고정비 추가</button>
           </section>
           <section className="setup-panel setup-food" aria-label="식비 설정" hidden={step !== 1}>
-            <h2 ref={foodTitle} tabIndex={-1}>식비 설정</h2>
-            <label className="field"><span>식비 시작일 (필수)</span><input type="date" aria-label="식비 시작일" aria-describedby="food-start-help" required value={foodStartDate} min={month+'-01'} max={localDateValue(new Date())} disabled={blocked||!draft.foodStartDateEditable} onChange={e=>{setError('');setFoodStartDate(e.target.value)}} /></label>
-            <p id="food-start-help" className="form-help">{draft.foodStartDateEditable?'선택한 날짜부터 식비를 계산해요. 시작일 이전 내역·메모는 기록할 수 있어요. 저장 후에는 시작일을 바꿀 수 없어요.':'이 월은 1일부터 식비를 계산해요. 시작일은 변경할 수 없어요.'}</p>
+            <div className="setup-panel-head"><h2 ref={foodTitle} tabIndex={-1}>식비 설정 <small>Moneysheet 만의 월 식비 예산 세팅 안내입니다.</small></h2></div>
+            <label className="field"><span>첫 달 사용 시작일을 선택하세요</span><input type="date" aria-label="식비 시작일" aria-describedby="food-start-help" required value={foodStartDate} min={month+'-01'} max={localDateValue(new Date())} disabled={blocked||!draft.foodStartDateEditable} onChange={e=>{setError('');setFoodStartDate(e.target.value)}} /></label>
+            <p className="form-help">📍Moneysheet를 시작한 첫 달 식비 시작일을 결정해주세요.<br/>오늘이 1일이 아니라면, 다음 달 부터는 자동으로 1일부터 적용돼요.</p>
             <FoodSettingsFields mode={mode} setMode={value=>{setError('');setMode(value)}} amounts={food} setAmounts={value=>{setError('');setFood(value)}} disabled={blocked}/>
             {preview&&<aside className="notice" aria-label="식비 예상 금액">이번 달 식비 예산 {won(preview.total)}원 · 첫 반영 금액 {won(preview.first)}원</aside>}
           </section>
         </div>
         {error && <p className="query-status setup-error" role="alert">{error}</p>}
-        <div className="setup-actions"><p className="form-help">{step === 0 ? '고정비가 없어도 다음 단계로 진행할 수 있어요.' : '저장해야 이번 달 예산 설정이 완료돼요.'}</p>
+        <div className="setup-actions"><p className="form-help">{step === 0 ? '다시 고정비 설정 단계로 돌아올 수 있어요.' : '언제든 식비 예산을 수정할 수 있습니다.'}</p>
           <div className="setup-action-buttons">
-            {step === 1 && <button className="secondary-button" type="button" onClick={previous}>이전: 고정비 설정</button>}
-            {step === 0 ? <button className="primary-button" type="submit">다음: 식비 설정</button> : <button className="primary-button" type="submit" aria-busy={saving}>{saving ? '저장 중…' : '예산 저장'}</button>}
+            {step === 1 && <button className="secondary-button" type="button" onClick={previous}>이전</button>}
+            {step === 0 ? <button className="primary-button" type="submit">다음</button> : <button className="primary-button" type="submit" aria-busy={saving}>{saving ? '저장 중…' : '예산 저장'}</button>}
           </div>
         </div>
       </fieldset>
