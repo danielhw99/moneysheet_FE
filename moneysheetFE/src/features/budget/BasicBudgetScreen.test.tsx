@@ -67,3 +67,10 @@ describe('food draft refresh', () => {
   })
 
 })
+
+it.each(['monthStart','threeInstallments'] as const)('describes the selected food payment mode: %s',async paymentMode=>{
+ const {api}=fixture(),original=api.getBudget
+ api.getBudget=vi.fn(async month=>{const budget=await original(month);return {...budget,food:{...budget.food,paymentMode}}})
+ render(<DataProvider implementation={api}><Editor/></DataProvider>)
+ expect(await screen.findByText(paymentMode==='monthStart'?'식비는 월초에 한 달 전액이 반영됩니다.':'식비는 1, 2, 3차로 나누어 계산됩니다.')).toBeInTheDocument()
+})
