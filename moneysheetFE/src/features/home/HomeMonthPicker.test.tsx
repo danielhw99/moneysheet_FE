@@ -8,18 +8,18 @@ beforeEach(()=>{
  HTMLDialogElement.prototype.close=function(){this.removeAttribute('open')}
 })
 describe('홈 연월 선택',()=>{
- it('lists years from 1000 and accepts the lower boundary',()=>{
+ it('lists years from 2026 and accepts the lower boundary',()=>{
   const changeMonth=vi.fn(),month=currentMonth()
   render(<HomeMonthHeader month={month} changeMonth={changeMonth}/>)
   fireEvent.click(screen.getByRole('button',{name:'연월 선택'}))
   expect(screen.queryByRole('option',{name:'999년'})).not.toBeInTheDocument()
   expect(screen.queryByRole('option',{name:'1년'})).not.toBeInTheDocument()
-  fireEvent.change(screen.getByLabelText('연도'),{target:{value:'1000'}})
+  fireEvent.change(screen.getByLabelText('연도'),{target:{value:'2026'}})
   fireEvent.change(screen.getByLabelText('월'),{target:{value:'1'}})
   fireEvent.click(screen.getByRole('button',{name:'이동'}))
-  expect(changeMonth).toHaveBeenCalledExactlyOnceWith((1000-Number(month.slice(0,4)))*12+1-Number(month.slice(5)))
+  expect(changeMonth).toHaveBeenCalledExactlyOnceWith((2026-Number(month.slice(0,4)))*12+1-Number(month.slice(5)))
  })
- it.each(['0001-01','0999-12'])('rejects an initial year below 1000: %s',month=>{
+ it.each(['2024-01','2025-12'])('rejects an initial year below 2026: %s',month=>{
   const changeMonth=vi.fn()
   render(<HomeMonthHeader month={month} changeMonth={changeMonth}/>)
   fireEvent.click(screen.getByRole('button',{name:'연월 선택'}))
@@ -38,11 +38,11 @@ describe('홈 연월 선택',()=>{
   const changeMonth=vi.fn(),month=currentMonth()
   render(<HomeMonthHeader month={month} changeMonth={changeMonth}/>)
   fireEvent.click(screen.getByRole('button',{name:'연월 선택'}))
-  fireEvent.change(screen.getByLabelText('연도'),{target:{value:'2024'}})
+  fireEvent.change(screen.getByLabelText('연도'),{target:{value:'2026'}})
   fireEvent.change(screen.getByLabelText('월'),{target:{value:'2'}})
   expect(changeMonth).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('button',{name:'이동'}))
-  expect(changeMonth).toHaveBeenCalledExactlyOnceWith((2024-Number(month.slice(0,4)))*12+2-Number(month.slice(5)))
+  expect(changeMonth).toHaveBeenCalledExactlyOnceWith((2026-Number(month.slice(0,4)))*12+2-Number(month.slice(5)))
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
  })
  it('keeps the selected date when applying the same month and restores focus on cancel',()=>{

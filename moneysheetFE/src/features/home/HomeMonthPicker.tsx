@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { currentMonth } from '../../utils/date'
 import { visibleViewportBounds } from '../../utils/floatingPanel'
 
-const MIN_YEAR = 1000
+const MIN_YEAR = 2026
 
 export default function HomeMonthPicker({ month, disabled, changeMonth, close, trigger }: { month: string; disabled: boolean; changeMonth: (offset: number) => void; close: () => void; trigger: RefObject<HTMLButtonElement | null> }) {
   const dialog = useRef<HTMLDialogElement>(null)
