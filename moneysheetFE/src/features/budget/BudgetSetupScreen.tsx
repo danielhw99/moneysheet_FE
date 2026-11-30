@@ -1,3 +1,4 @@
+import { useDataQuery } from '../../data/useDataQuery'
 import { useUnsavedChanges } from '../../navigation/BackNavigation'
 import { useOnboarding } from '../onboarding/OnboardingProvider'
 import SetupGuide from '../onboarding/SetupGuide'
@@ -23,6 +24,8 @@ export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: 
   const beginSetup = guide?.beginSetup
   const [draft, setDraft] = useState<BudgetPreparation | null>(null)
   const [rows, setRows] = useState<Row[]>([])
+  const [confirmedItems, setConfirmedItems] = useState<Record<number,string>>({})
+  const itemSignature = (item: DraftItem, amount: string) => JSON.stringify([item.name.trim(),item.categoryId,amount.replace(/,/g, "")])
   const [mode,setMode]=useState<FoodPaymentMode>('threeInstallments')
   const [foodStartDate,setFoodStartDate]=useState('')
   const [food, setFood] = useState({ weekday: '', saturday: '', sunday: '' })
@@ -97,8 +100,19 @@ export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: 
     } catch (error) { setError(errorMessage(error)) }
     finally { working.current = false; setSaving(false) }
   }
+  const confirmItem = (key: number) => {
+    if (blocked || working.current) return
+    const row = rows.find(value => value.key === key)
+    if (!row) return
+    setError('')
+    try {
+      if (!row.item.name.trim() || [...row.item.name.trim()].length > 100) throw new Error('항목명을 1~100자로 입력해 주세요.')
+      budgetAmount(row.amount)
+      setConfirmedItems(previous => ({...previous,[key]:itemSignature(row.item,row.amount)}))
+    } catch (error) { setError(errorMessage(error)) }
+  }
   const change = (key: number, patch: Partial<DraftItem>) => { setError(''); setRows(previous => previous.map(row => row.key === key ? { ...row, item: { ...row.item, ...patch } } : row)) }
-  if(draft && guide?.stage==='setup' && !guide.welcomeSeen) return <main className="detail-shell tutorial-welcome"><div className="tutorial-body"><p className="welcome-brand">MONEY SHEET</p><h1>Moneysheet 100% 활용하기</h1><div className="welcome-symbol" aria-hidden="true">₩</div><p>한 달 단위로 돈을 어디에 사용하는지 정확하게 파악하도록 도와드려요.</p><p>머니시트와 함께 내 돈의 흐름을 빠짐없이 확인하세요!</p></div><footer className="tutorial-actions"><button className="primary-button" onClick={guide.startSetup}>시작하기</button></footer></main>
+  if(draft && guide?.stage==='setup' && !guide.welcomeSeen) return <main className="detail-shell tutorial-welcome"><div className="tutorial-body"><p className="welcome-brand">MONEY SHEET</p><h1>당신의 모든 지출을 놓치고 싶지 않으신가요?</h1><div className="welcome-symbol" aria-hidden="true">₩</div><p>한 달간 어디에 소비할지 먼저 정해두어 과소비 하지 않도록 도와드리는 Moneysheet</p><p>고정비부터 식비, 여유비까지 미리 계획하고 소비하세요</p></div><footer className="tutorial-actions"><button className="primary-button" onClick={guide.startSetup}>시작하기</button></footer></main>
   return <main className="detail-shell budget-detail budget-setup-screen" data-back-preserves-input={step === 1}><Header title="월 예산 준비" onBack={() => { if (working.current) return; if (step === 1) previous(); else onCancel() }} />
     {readOnly && <p role="alert">현재 월만 예산을 준비할 수 있어요.</p>}
     {!draft && !readOnly && <QueryStatus loading={loading} error={error} retry={() => setAttempt(value => value + 1)} />}
@@ -113,34 +127,53 @@ export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: 
         <SetupGuide />
         {draft.copiedFromMonth && <p className="notice">{draft.copiedFromMonth} 예산을 불러왔어요. 확인하고 저장해 주세요.</p>}
           <section className="setup-panel setup-fixed" aria-label="고정비 설정" hidden={step !== 0}>
-            <div className="setup-panel-head"><h2 ref={fixedTitle} tabIndex={-1}>고정비 설정 <small>선택</small></h2><button className="primary-button add-budget" type="button" onClick={() => { setError(''); setRows(previous => [...previous, { key: sequence.current++, item: { id: null, name: '', categoryId: null, amount: null }, amount: '' }]) }}>+ 고정비 추가</button></div>
-            <p className="form-help">월세·통신비처럼 매달 정해진 지출을 추가하세요.</p>
+            <div className="setup-panel-head"><h2 ref={fixedTitle} tabIndex={-1}>고정비 설정 <small>월세·통신비처럼 매달 정해진 지출을 추가하세요.</small></h2></div>
+            <p className="form-help">📢고정비는 언제든지 추가·수정·삭제할 수 있어요.<br/>❓등록된 고정비는 매달 유지됩니다.</p>
+            {rows.some(row => confirmedItems[row.key] === itemSignature(row.item,row.amount)) && <p className="form-help" role="status">⚠️아래 항목은 다음페이지에 있는 ‘예산 저장’ 버튼을 눌러야 최종 저장됩니다.</p>}
             <div className="setup-item-list">
-              {rows.length === 0 && <p className="budget-empty">등록한 고정비가 없어요.<br />위의 고정비 추가 버튼으로 바로 입력할 수 있어요.</p>}
-              {rows.map(({ key, item, amount }, index) => <section className="budget-setup-item" key={key}>
-                <label className="field"><span>항목명 {index + 1}</span><input autoFocus={!item.name && index === rows.length - 1} value={item.name} placeholder="예: 월세" onChange={event => change(key, { name: event.target.value })} /></label>
+              {rows.length === 0 && <p className="budget-empty">등록한 고정비가 없습니다.<br/>고정비 추가 버튼으로 고정비를 등록하세요.</p>}
+              {rows.map(({ key, item, amount }, index) => <section className="budget-setup-item" key={key} tabIndex={-1}>
+                {confirmedItems[key] === itemSignature(item,amount) ? <div className="setup-saved-row">
+                  <span className="setup-saved-name"><b>{item.name.trim()}</b><small>{item.categoryId ? <SavedCategoryName id={item.categoryId}/> : '미분류'}</small></span>
+                  <strong>{won(budgetAmount(amount))}원</strong>
+                  <div className="setup-saved-actions">
+                    <button className="secondary-button" type="button" aria-label={`항목 수정`} onClick={event => { event.currentTarget.closest<HTMLElement>('.budget-setup-item')?.focus(); setConfirmedItems(previous => { const next={...previous}; delete next[key]; return next }) }}>수정</button>
+                    <button className="delete-button" type="button" aria-label={`항목 삭제`} onClick={() => { setError(''); setRows(previous => previous.filter(row => row.key !== key)) }}>삭제</button>
+                  </div>
+                </div> : <>
+
+                <label className="field"><span>항목명</span><input autoFocus={!item.name && index === rows.length - 1} value={item.name} placeholder="예: 월세" onChange={event => change(key, { name: event.target.value })} /></label>
                 <CategoryPicker value={item.categoryId} onChange={categoryId => change(key, { categoryId })} scope="fixedBudget" />
-                <label className="field"><span>예산 금액 {index + 1}</span><MoneyInput value={amount} onValueChange={amount => { setError(''); setRows(previous => previous.map(row => row.key === key ? { ...row, amount } : row)) }} /></label>
-                <button className="delete-button" type="button" onClick={() => { setError(''); setRows(previous => previous.filter(row => row.key !== key)) }}>항목 삭제 {index + 1}</button>
+                <label className="field"><span>예산 금액</span><MoneyInput value={amount} onValueChange={amount => { setError(''); setRows(previous => previous.map(row => row.key === key ? { ...row, amount } : row)) }} /></label>
+                <button className="secondary-button" type="button" disabled={blocked || confirmedItems[key] === itemSignature(item,amount)} onClick={event => { confirmItem(key); event.currentTarget.closest<HTMLElement>('.budget-setup-item')?.focus() }}>항목 저장</button>
+
+                <button className="delete-button" type="button" onClick={() => { setError(''); setRows(previous => previous.filter(row => row.key !== key)) }}>항목 삭제</button>
+                </>}
               </section>)}
             </div>
+            <button className="primary-button add-budget" type="button" onClick={() => { setError(''); setRows(previous => [...previous, { key: sequence.current++, item: { id: null, name: '', categoryId: null, amount: null }, amount: '' }]) }}>+ 고정비 추가</button>
           </section>
           <section className="setup-panel setup-food" aria-label="식비 설정" hidden={step !== 1}>
-            <h2 ref={foodTitle} tabIndex={-1}>식비 설정</h2>
-            <label className="field"><span>식비 시작일 (필수)</span><input type="date" aria-label="식비 시작일" aria-describedby="food-start-help" required value={foodStartDate} min={month+'-01'} max={localDateValue(new Date())} disabled={blocked||!draft.foodStartDateEditable} onChange={e=>{setError('');setFoodStartDate(e.target.value)}} /></label>
-            <p id="food-start-help" className="form-help">{draft.foodStartDateEditable?'선택한 날짜부터 식비를 계산해요. 시작일 이전 내역·메모는 기록할 수 있어요. 저장 후에는 시작일을 바꿀 수 없어요.':'이 월은 1일부터 식비를 계산해요. 시작일은 변경할 수 없어요.'}</p>
+            <div className="setup-panel-head"><h2 ref={foodTitle} tabIndex={-1}>식비 설정 <small>Moneysheet 만의 월 식비 예산 세팅 안내입니다.</small></h2></div>
+            <label className="field"><span>첫 달 사용 시작일을 선택하세요</span><input type="date" aria-label="식비 시작일" aria-describedby="food-start-help" required value={foodStartDate} min={month+'-01'} max={localDateValue(new Date())} disabled={blocked||!draft.foodStartDateEditable} onChange={e=>{setError('');setFoodStartDate(e.target.value)}} /></label>
+            <p id="food-start-help" className="form-help">📍Moneysheet를 시작한 첫 달 식비 시작일을 결정해주세요.<br/>오늘이 1일이 아니라면, 다음 달 부터는 자동으로 1일부터 적용돼요.</p>
             <FoodSettingsFields mode={mode} setMode={value=>{setError('');setMode(value)}} amounts={food} setAmounts={value=>{setError('');setFood(value)}} disabled={blocked}/>
             {preview&&<aside className="notice" aria-label="식비 예상 금액">이번 달 식비 예산 {won(preview.total)}원 · 첫 반영 금액 {won(preview.first)}원</aside>}
           </section>
         </div>
         {error && <p className="query-status setup-error" role="alert">{error}</p>}
-        <div className="setup-actions"><p className="form-help">{step === 0 ? '고정비가 없어도 다음 단계로 진행할 수 있어요.' : '저장해야 이번 달 예산 설정이 완료돼요.'}</p>
+        <div className="setup-actions"><p className="form-help">{step === 0 ? '다시 고정비 설정 단계로 돌아올 수 있어요.' : '언제든 식비 예산을 수정할 수 있습니다.'}</p>
           <div className="setup-action-buttons">
-            {step === 1 && <button className="secondary-button" type="button" onClick={previous}>이전: 고정비 설정</button>}
-            {step === 0 ? <button className="primary-button" type="submit">다음: 식비 설정</button> : <button className="primary-button" type="submit" aria-busy={saving}>{saving ? '저장 중…' : '예산 저장'}</button>}
+            {step === 1 && <button className="secondary-button" type="button" onClick={previous}>이전</button>}
+            {step === 0 ? <button className="primary-button" type="submit">다음</button> : <button className="primary-button" type="submit" aria-busy={saving}>{saving ? '저장 중…' : '예산 저장'}</button>}
           </div>
         </div>
       </fieldset>
     </form>}
   </main>
+}
+
+function SavedCategoryName({id}:{id:string}) {
+ const query=useDataQuery('categories:fixedBudget:',api=>api.getCategories({scope:'fixedBudget'}))
+ return <>{query.data?.find(category=>category.id===id)?.name ?? (query.data || query.error?'카테고리 확인 불가':'카테고리 확인 중…')}</>
 }

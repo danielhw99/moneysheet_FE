@@ -69,7 +69,7 @@ it('provides app settings outside MY and reopens the guide from its dropdown',as
  expect(screen.queryByRole('navigation',{name:'업무 메뉴'})).not.toBeInTheDocument()
  await userEvent.click(screen.getByRole('button',{name:'앱 설정'}))
  await userEvent.click(screen.getByRole('button',{name:'사용 가이드'}))
- expect(await screen.findByRole('dialog',{name:'머니시트 100% 활용 가이드!'})).toBeVisible()
+ expect(await screen.findByRole('dialog',{name:'Moneysheet 사용 방법 가이드'})).toBeVisible()
  await userEvent.click(screen.getByRole('button',{name:'건너뛰기'}))
  await userEvent.click(screen.getByRole('button',{name:'MY'}))
  expect(screen.queryByRole('button',{name:'앱 설정'})).not.toBeInTheDocument()
@@ -218,9 +218,9 @@ it('preserves unsaved food after a fixed-item save succeeds but budget reloads f
 })
 
 async function enterSetup(){
- const button=await screen.findByRole('button',{name:/^(시작하기|다음: 식비 설정)$/})
+ const button=await screen.findByRole('button',{name:/^(시작하기|다음)$/})
  if(button.textContent==='시작하기')fireEvent.click(button)
- return screen.findByRole('button',{name:'다음: 식비 설정'})
+ return screen.findByRole('button',{name:'다음'})
 }
 
 it('keeps one identical bottom navigation element across page changes',async()=>{
