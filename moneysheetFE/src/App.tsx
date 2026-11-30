@@ -1,3 +1,4 @@
+import { InstallPromptProvider, AutoInstallPrompt } from './pwa/AutoInstallPrompt'
 import { OnboardingProvider, useOnboarding } from './features/onboarding/OnboardingProvider'
 import GuideDialog from './features/onboarding/GuideDialog'
 import { useState } from 'react'
@@ -87,6 +88,7 @@ function Screens() {
     {auth.notice && <p className="session-note" role="status">{auth.notice}</p>}
     <div className={`workspace-content ${ownNavigation ? '' : 'with-workspace-nav'}`}>{view}<BottomNav screen={navScreen} go={go} /></div>
     <GuideDialog onFinish={() => go('home')} />
+    <AutoInstallPrompt allowed={screen === 'home' && !!readiness.data && !readiness.loading && !readiness.error && !pending && !auth.busy && !guide?.guideOpen} />
   </div></div>
 }
 
@@ -99,5 +101,5 @@ function AuthGate() {
   return <DataProvider key={auth.sessionKey} refreshToken={auth.validationRevision}><OnboardingProvider userId={auth.profile.id}><Screens /></OnboardingProvider></DataProvider>
 }
 export default function App({ authApi }: { authApi?: AuthApi } = {}) {
-  return <AuthProvider api={authApi}><AuthGate /></AuthProvider>
+  return <InstallPromptProvider><AuthProvider api={authApi}><AuthGate /></AuthProvider></InstallPromptProvider>
 }

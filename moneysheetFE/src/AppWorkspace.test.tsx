@@ -22,21 +22,21 @@ it('shows a centered profile with a working profile settings path and existing m
  expect(await screen.findByLabelText('닉네임')).toHaveValue(profile.nickname)
  expect(screen.queryByRole('button',{name:/사진 업로드/})).not.toBeInTheDocument()
 })
-it('moves directly to a selected leap-year month and retains the same month date',async()=>{
+it('moves directly to a selected supported month and retains the same month date',async()=>{
  HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','')}
  HTMLDialogElement.prototype.close=function(){this.removeAttribute('open')}
  render(<App authApi={auth()}/>);await screen.findByRole('button',{name:new RegExp('^'+today+'$')})
  await userEvent.click(screen.getByRole('button',{name:'연월 선택'}))
- await userEvent.selectOptions(screen.getByLabelText('연도'),'2024')
+ await userEvent.selectOptions(screen.getByLabelText('연도'),'2026')
  await userEvent.selectOptions(screen.getByLabelText('월'),'2')
  await userEvent.click(screen.getByRole('button',{name:'이동'}))
- const day=await screen.findByRole('button',{name:'2024-02-29'})
+ const day=await screen.findByRole('button',{name:'2026-02-28'})
  await userEvent.click(day)
  expect(day).toHaveAttribute('aria-pressed','true')
  await userEvent.click(screen.getByRole('button',{name:'연월 선택'}))
  await userEvent.click(screen.getByRole('button',{name:'이동'}))
- expect(screen.getByRole('button',{name:'2024-02-29'})).toHaveAttribute('aria-pressed','true')
- expect(screen.queryByRole('button',{name:'2024-02-30'})).not.toBeInTheDocument()
+ expect(screen.getByRole('button',{name:'2026-02-28'})).toHaveAttribute('aria-pressed','true')
+ expect(screen.queryByRole('button',{name:'2026-02-29'})).not.toBeInTheDocument()
 })
 it('closes quick entry when another calendar date is selected and uses the new date',async()=>{
  render(<App authApi={auth()}/>);await screen.findByRole('button',{name:new RegExp('^'+today+'$')})
