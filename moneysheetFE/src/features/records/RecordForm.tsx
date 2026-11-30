@@ -1,3 +1,4 @@
+import AppSelect from '../../components/AppSelect'
 import MoneyInput from '../../components/MoneyInput'
 import TimePicker from '../../components/TimePicker'
 import { useEffect, useRef, useState } from 'react'
@@ -95,7 +96,7 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
       <div className="field"><span>시간</span><TimePicker value={time} onChange={setTime} disabled={blocked} /></div>
     </div>
     {isFixed && <>
-      <label className="field"><span>고정지출 예산 항목</span><select aria-label="고정지출 예산 항목" value={budgetItemId} onChange={event => setBudgetItemId(event.target.value)}><option value="">항목 선택</option>{(budget?.items ?? []).map(value => <option key={value.id} value={value.id}>{value.name}</option>)}</select></label>
+      <label className="field"><span>고정지출 예산 항목</span><AppSelect aria-label="고정지출 예산 항목" value={budgetItemId} onValueChange={setBudgetItemId}><option value="">항목 선택</option>{(budget?.items ?? []).map(value => <option key={value.id} value={value.id}>{value.name}</option>)}</AppSelect></label>
       {selectedBudget && <div className="read-only-pair"><span>항목 예산<b>{won(selectedBudget.amount)}원</b></span><span>월 누적 지급<b>{won(selectedBudget.paid)}원</b></span></div>}
     </>}
     {kind === 'transactions' && <CategoryPicker key={direction} value={categoryId} onChange={setCategoryId} scope="mainTransaction" direction={direction} />}

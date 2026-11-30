@@ -1,3 +1,4 @@
+import AppSelect from '../../components/AppSelect'
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { currentMonth } from '../../utils/date'
 import { visibleViewportBounds } from '../../utils/floatingPanel'
@@ -42,14 +43,14 @@ export default function HomeMonthPicker({ month, disabled, changeMonth, close, t
     <form onSubmit={event => { event.preventDefault(); move() }}>
       <h2 id="month-picker-title">연월 선택</h2>
       <div className="month-picker-columns">
-        <label><span>연도</span><select autoFocus aria-label="연도" value={year} disabled={disabled} onChange={event => {
-          const next = Number(event.target.value)
+        <label><span>연도</span><AppSelect autoFocus aria-label="연도" value={year} disabled={disabled} onValueChange={value => {
+          const next = Number(value)
           setYear(next)
           if (next === latestYear && monthNumber > latestMonth) setMonthNumber(latestMonth)
-        }}>{Array.from({ length: Math.max(0, latestYear - MIN_YEAR + 1) }, (_, index) => latestYear - index).map(value => <option key={value} value={value}>{value}년</option>)}</select></label>
-        <label><span>월</span><select aria-label="월" value={monthNumber} disabled={disabled} onChange={event => setMonthNumber(Number(event.target.value))}>
+        }}>{Array.from({ length: Math.max(0, latestYear - MIN_YEAR + 1) }, (_, index) => latestYear - index).map(value => <option key={value} value={value}>{value}년</option>)}</AppSelect></label>
+        <label><span>월</span><AppSelect aria-label="월" value={monthNumber} disabled={disabled} onValueChange={value => setMonthNumber(Number(value))}>
           {Array.from({ length: 12 }, (_, index) => index + 1).map(value => <option key={value} value={value} disabled={year === latestYear && value > latestMonth}>{value}월</option>)}
-        </select></label>
+        </AppSelect></label>
       </div>
       <div className="form-actions"><button type="button" className="secondary-button" onClick={close}>취소</button><button type="submit" className="primary-button" disabled={disabled || !valid}>이동</button></div>
     </form>

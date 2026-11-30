@@ -1,0 +1,26 @@
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { expect, it, vi } from 'vitest'
+import AppSelect from './AppSelect'
+
+it('opens an app list, selects a value and restores focus', () => {
+ HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','')}
+ HTMLDialogElement.prototype.close=function(){this.removeAttribute('open')}
+ const change=vi.fn()
+ render(<AppSelect aria-label="선택" value="a" onValueChange={change}><option value="a">식비</option><option value="b">교통</option><option value="c" disabled>선택 불가</option></AppSelect>)
+ const trigger=screen.getByRole('combobox')
+ fireEvent.pointerDown(trigger)
+ const dialog=screen.getByRole('dialog')
+ expect(within(dialog).getByRole('option',{name:'선택 불가'})).toBeDisabled()
+ fireEvent.click(within(dialog).getByRole('option',{name:'교통'}))
+ expect(change).toHaveBeenCalledExactlyOnceWith('b')
+ expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+ expect(trigger).toHaveFocus()
+})
+it('blocks disabled controls and cancels keyboard selection without changes',()=>{
+ const change=vi.fn(),view=render(<AppSelect aria-label="선택" value="a" disabled onValueChange={change}><option value="a">식비</option></AppSelect>)
+ fireEvent.pointerDown(screen.getByRole('combobox'));expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+ view.rerender(<AppSelect aria-label="선택" value="a" onValueChange={change}><option value="a">식비</option></AppSelect>)
+ fireEvent.keyDown(screen.getByRole('combobox'),{key:'ArrowDown'})
+ fireEvent.keyDown(screen.getByRole('dialog'),{key:'Escape'})
+ expect(screen.queryByRole('dialog')).not.toBeInTheDocument();expect(change).not.toHaveBeenCalled()
+})
