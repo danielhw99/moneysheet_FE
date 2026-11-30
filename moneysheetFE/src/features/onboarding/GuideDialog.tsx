@@ -31,10 +31,10 @@ export default function GuideDialog({onFinish}:{onFinish?:()=>void}) {
  return <dialog ref={dialog} className="guide-dialog tutorial-dialog" aria-labelledby="guide-title" onCancel={e=>{e.preventDefault();finish(false)}}>
   <header className="tutorial-header"><span>사용 가이드</span>{!last&&<button className="text-button" onClick={()=>finish(false)}>건너뛰기</button>}<span className="tutorial-progress" aria-label="진행 상황">{index+1} / {tutorialPages.length}</span></header>
   <div className="tutorial-body" ref={body}><h2 id="guide-title" ref={heading} tabIndex={-1}>{page.title}</h2><p className="tutorial-lead">{page.lead}</p>
-   {page.example&&<section className="tutorial-example" aria-label="설명용 예시"><small>설명용 예시 · 실제 저장되지 않아요</small><dl>{page.example.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></section>}
+   {page.example&&<section className="tutorial-example" aria-label="설명용 예시"><small>예시</small><dl>{page.example.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></section>}
    {page.paragraphs.map(text=><p key={text}>{text}</p>)}
-   {page.tip&&<aside className="tutorial-tip"><b>💡 개발자 꿀팁</b><p>{page.tip}</p></aside>}
-   {page.warning&&<aside className="tutorial-warning"><b>⚠ 주의</b><p>{page.warning}</p></aside>}
+   {page.tip&&<aside className="tutorial-tip"><b>💡 tip</b><p>{page.tip}</p></aside>}
+   {page.warning&&<aside className="tutorial-warning"><b>⚠ Warning</b><p>{page.warning}</p></aside>}
   </div>
   <footer className="tutorial-actions">{index>0&&<button className="secondary-button" onClick={()=>setIndex(n=>Math.max(0,n-1))}>이전</button>}
    <button className="primary-button" onClick={()=>last?finish(true):setIndex(n=>Math.min(tutorialPages.length-1,n+1))}>{last?'시작하기':`다음: ${tutorialPages[index+1].title}`}</button>

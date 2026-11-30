@@ -604,3 +604,5 @@
 .budget-setup-screen .add-budget { display: block; width: fit-content; max-width: 100%; min-height: 44px; padding-inline: 24px; margin: 12px auto 0; align-self: center; }
 
 .food-settings-fields .food-settings-options > .form-help { margin-block: 12px; }
+
+.tutorial-dialog .tutorial-header .text-button { width: auto; flex: 0 0 auto; min-width: 44px; min-height: 44px; padding: 8px 12px; margin: 0; white-space: nowrap; }
