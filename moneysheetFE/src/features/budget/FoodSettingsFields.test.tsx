@@ -17,6 +17,6 @@ describe('식비 설정',()=>{
    expect(screen.getByLabelText(name)).toHaveAttribute('aria-required','true')
   }
   expect(screen.getAllByText('(필수)')).toHaveLength(3)
-  expect(screen.getByText(/당일 식비만/)).toBeInTheDocument()
+  expect(screen.getByText(/식비 설정은 주중과 주말로/)).toBeInTheDocument()
  })
 })

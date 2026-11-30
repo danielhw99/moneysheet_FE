@@ -20,7 +20,6 @@ import { budgetAmount } from './budgetInput'
 type Row = { key: number; item: DraftItem; amount: string }
 export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: string; onDone: (saved: boolean) => void; onCancel: () => void }) {
   const { mutate, pending } = useDataAccess()
-  const categories = useDataQuery('categories:fixedBudget:', api => api.getCategories({scope:'fixedBudget'}))
   const guide = useOnboarding()
   const beginSetup = guide?.beginSetup
   const [draft, setDraft] = useState<BudgetPreparation | null>(null)
@@ -135,7 +134,7 @@ export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: 
               {rows.length === 0 && <p className="budget-empty">등록한 고정비가 없습니다.<br/>고정비 추가 버튼으로 고정비를 등록하세요.</p>}
               {rows.map(({ key, item, amount }, index) => <section className="budget-setup-item" key={key} tabIndex={-1}>
                 {confirmedItems[key] === itemSignature(item,amount) ? <div className="setup-saved-row">
-                  <span className="setup-saved-name"><b>{item.name.trim()}</b><small>{item.categoryId ? categories.data?.find(category => category.id === item.categoryId)?.name ?? (categories.error ? '카테고리 확인 불가' : '카테고리 확인 중…') : '미분류'}</small></span>
+                  <span className="setup-saved-name"><b>{item.name.trim()}</b><small>{item.categoryId ? <SavedCategoryName id={item.categoryId}/> : '미분류'}</small></span>
                   <strong>{won(budgetAmount(amount))}원</strong>
                   <div className="setup-saved-actions">
                     <button className="secondary-button" type="button" aria-label={`항목 수정`} onClick={event => { event.currentTarget.closest<HTMLElement>('.budget-setup-item')?.focus(); setConfirmedItems(previous => { const next={...previous}; delete next[key]; return next }) }}>수정</button>
@@ -172,4 +171,9 @@ export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: 
       </fieldset>
     </form>}
   </main>
+}
+
+function SavedCategoryName({id}:{id:string}) {
+ const query=useDataQuery('categories:fixedBudget:',api=>api.getCategories({scope:'fixedBudget'}))
+ return <>{query.data?.find(category=>category.id===id)?.name ?? (query.error?'카테고리 확인 불가':'카테고리 확인 중…')}</>
 }
