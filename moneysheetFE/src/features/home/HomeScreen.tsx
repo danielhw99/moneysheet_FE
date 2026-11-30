@@ -1,3 +1,4 @@
+import { useHorizontalSwipe, activateSwipeArrow } from '../../hooks/useHorizontalSwipe'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { HomeDayEntry } from '../../data/MoneySheetDataAccess'
 import { useDataAccess } from '../../data/DataProvider'
@@ -19,8 +20,8 @@ export function HomeMonthHeader({ month, changeMonth, disabled = false }: { mont
   const monthNumber = Number(month.slice(5))
   return <div className="month-head home-month-head">
     <button ref={trigger} type="button" className="month-picker home-month-picker" aria-label="연월 선택" aria-haspopup="dialog" aria-expanded={choosing && !disabled} disabled={disabled} onClick={() => setChoosing(true)}><span>{year}년 {monthNumber}월</span><span className="month-caret" aria-hidden="true">▾</span></button>
-    <div className="home-month-arrows"><button className="icon-button" aria-label="이전 달" disabled={disabled} onClick={() => changeMonth(-1)}><Icon name="back" /></button>
-    <button className="icon-button flip" aria-label="다음 달" disabled={disabled || month >= currentMonth()} onClick={() => changeMonth(1)}><Icon name="back" /></button></div>
+    <div className="home-month-arrows"><button className="icon-button" aria-label="이전 달" disabled={disabled} data-swipe-move="-1" onClick={() => changeMonth(-1)}><Icon name="back" /></button>
+    <button className="icon-button flip" aria-label="다음 달" disabled={disabled || month >= currentMonth()} data-swipe-move="1" onClick={() => changeMonth(1)}><Icon name="back" /></button></div>
     {choosing && !disabled && <HomeMonthPicker key={month} month={month} disabled={disabled} trigger={trigger} changeMonth={changeMonth} close={() => setChoosing(false)}/>}
   </div>
 }
@@ -31,6 +32,7 @@ export default function Home({ go, month, changeMonth, selectedDate, selectDate,
   showNavigation?: boolean; openRecord?: (kind: DailyRecordKind, entry: RecordEntry) => void;
 }) {
   const { pending } = useDataAccess()
+  const swipe = useHorizontalSwipe({ disabled: pending, onSwipe: activateSwipeArrow })
   const [lastPicked, setLastPicked] = useState<string | null>(null)
   useEffect(() => { setLastPicked(null) }, [month])
   const activateDate = (date: string) => {
@@ -50,7 +52,7 @@ export default function Home({ go, month, changeMonth, selectedDate, selectDate,
   const today = localDateValue(new Date())
   return (
     <main className="app-shell">
-      <section className="screen-content home-content home-calendar-content">
+      <section className="screen-content home-content home-calendar-content swipe-surface" {...swipe}>
         <HomeMonthHeader month={month} changeMonth={changeMonth} disabled={pending} />
         {query.error ? <QueryStatus {...query} /> : summary && query.loading ? <QueryStatus {...query} quietLoading /> : null}
         <div className="legend">

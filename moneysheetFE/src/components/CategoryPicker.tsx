@@ -1,3 +1,5 @@
+import { useUnsavedChanges } from '../navigation/BackNavigation'
+import AppSelect from './AppSelect'
 import LoadingSpinner from './LoadingSpinner'
 import { useId, useState } from 'react'
 import type { Category, Direction } from '../data/models'
@@ -18,6 +20,7 @@ export default function CategoryPicker({ value, onChange, scope, direction, opti
   const [created, setCreated] = useState<Readonly<Category> | null>(null)
   const choices = query.data ?? []
   const displayed = created && !choices.some(item => item.id === created.id) ? [...choices, created] : choices
+  useUnsavedChanges(adding && name !== '')
   const cancel = () => { setAdding(false); setName(''); setError('') }
   const add = async () => {
     if (pending) return
@@ -31,21 +34,21 @@ export default function CategoryPicker({ value, onChange, scope, direction, opti
   }
   return <div className="category-picker">
     <label className="field"><span>카테고리{optional ? ' (선택)' : ''}</span>
-      <span className="category-select-field"><select value={value ?? ''} disabled={pending || query.loading || !query.data} aria-busy={query.loading} aria-describedby={query.error ? statusId : undefined} onChange={event => {
-        if (event.target.value === '__add__') { setAdding(true); return }
-        onChange(event.target.value || null)
+      <span className="category-select-field"><AppSelect value={value ?? ''} disabled={pending || query.loading || !query.data} aria-busy={query.loading} aria-describedby={query.error ? statusId : undefined} onValueChange={value => {
+        if (value === '__add__') { setAdding(true); return }
+        onChange(value || null)
         cancel()
       }}>
         <option value="">{query.loading && !query.data ? '카테고리 불러오는 중…' : optional ? '미분류' : '카테고리 선택'}</option>
         {displayed.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
         <option value="__add__">＋ 카테고리 추가</option>
-      </select>{query.loading && <LoadingSpinner/>}</span>
+      </AppSelect>{query.loading && <LoadingSpinner/>}</span>
     </label>
     {query.error && <div id={statusId} className="category-picker-status"><QueryStatus loading={false} error={query.error} retry={query.retry} /></div>}
     {adding && <fieldset className="category-add" disabled={pending}><legend>카테고리 추가</legend>
       <label className="field"><span>새 카테고리 이름</span><input autoFocus value={name} onChange={event => setName(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); void add() } }} /></label>
       {error && <p className="field-error" role="alert">{error}</p>}
-      <div className="form-actions"><button type="button" className="secondary-button" onClick={cancel}>추가 취소</button><button type="button" className="primary-button" onClick={() => void add()}>추가</button></div>
+      <div className="form-actions"><button type="button" className="secondary-button" data-discard-input onClick={cancel}>추가 취소</button><button type="button" className="primary-button" onClick={() => void add()}>추가</button></div>
     </fieldset>}
   </div>
 }

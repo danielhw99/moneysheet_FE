@@ -1,3 +1,5 @@
+import { useUnsavedChanges } from '../../navigation/BackNavigation'
+import AppSelect from '../../components/AppSelect'
 import MoneyInput from '../../components/MoneyInput'
 import TimePicker from '../../components/TimePicker'
 import { useEffect, useRef, useState } from 'react'
@@ -30,6 +32,7 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
   const working = useRef(false), composing = useRef(false), active = useRef(true)
   const contentInput = useRef<HTMLInputElement>(null)
   const [submitting, setSubmitting] = useState(false)
+  const originalTime = useRef(time)
   const blocked = pending || refreshing || submitting
   useEffect(() => { active.current = true; return () => { active.current = false } }, [])
   useEffect(() => { if (continuation && !blocked) contentInput.current?.focus() }, [continuation, blocked])
@@ -38,6 +41,7 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
   const amountLabel = isFixed ? '이번 지급액' : isMemo ? direction === 'income' ? '임시 입금 금액' : '임시 출금 금액' : kind === 'transactions' ? direction === 'income' ? '입금 금액' : '지출 금액' : '금액'
   const selectedBudget = budget?.items.find(value => value.id === budgetItemId)
   const managementMonth = initialDate.slice(0, 7)
+  useUnsavedChanges(time !== originalTime.current || date !== (item?.date ?? continuation?.date ?? initialDate) || direction !== (item?.direction ?? continuation?.direction ?? 'expense') || amount !== (item ? won(Math.abs(item.amount)) : '') || title !== (item?.title ?? '') || categoryId !== (item?.categoryId ?? continuation?.categoryId ?? null) || budgetItemId !== (item?.budgetItemId ?? ''))
   const submit = async (keepWriting = false) => {
     if (blocked || working.current || composing.current) return
     if (isFixed && !selectedBudget) {
@@ -95,7 +99,7 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
       <div className="field"><span>시간</span><TimePicker value={time} onChange={setTime} disabled={blocked} /></div>
     </div>
     {isFixed && <>
-      <label className="field"><span>고정지출 예산 항목</span><select aria-label="고정지출 예산 항목" value={budgetItemId} onChange={event => setBudgetItemId(event.target.value)}><option value="">항목 선택</option>{(budget?.items ?? []).map(value => <option key={value.id} value={value.id}>{value.name}</option>)}</select></label>
+      <label className="field"><span>고정지출 예산 항목</span><AppSelect aria-label="고정지출 예산 항목" value={budgetItemId} onValueChange={setBudgetItemId}><option value="">항목 선택</option>{(budget?.items ?? []).map(value => <option key={value.id} value={value.id}>{value.name}</option>)}</AppSelect></label>
       {selectedBudget && <div className="read-only-pair"><span>항목 예산<b>{won(selectedBudget.amount)}원</b></span><span>월 누적 지급<b>{won(selectedBudget.paid)}원</b></span></div>}
     </>}
     {kind === 'transactions' && <CategoryPicker key={direction} value={categoryId} onChange={setCategoryId} scope="mainTransaction" direction={direction} />}
@@ -104,7 +108,7 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
     {isMemo && <p className="form-help">완료·취소는 메모 목록의 체크박스에서 처리해 주세요.{item?.completedOn ? ` 완료일: ${item.completedOn}` : ''}</p>}
     {error && <p className="field-error" role="alert">{error}</p>}
     <p className="form-help">{isMemo ? '메모는 Main 잔액에만 반영돼요. 완료한 날짜의 완료 목록에 저장됩니다.' : isFixed ? '지급일은 선택한 예산과 같은 월이어야 해요. 잔여 예산은 저장 후 계산돼요.' : kind === 'transactions' ? '카테고리는 비워둘 수 있어요. 저장한 기록은 다시 접속해도 확인할 수 있어요.' : '월별 수입·그 외 지출 기록입니다.'}</p>
-    <div className="form-actions"><button type="button" className="secondary-button" onClick={onCancel}>취소</button><button type="submit" className="primary-button">저장</button></div>
+    <div className="form-actions"><button type="button" className="secondary-button" data-discard-input onClick={onCancel}>취소</button><button type="submit" className="primary-button">저장</button></div>
     {kind === 'transactions' && <button type="button" className="secondary-button" onClick={() => void submit(true)}>저장 및 계속 이어쓰기</button>}
     {item && <button type="button" className="delete-button" onClick={() => void remove()}>삭제</button>}
     </fieldset>

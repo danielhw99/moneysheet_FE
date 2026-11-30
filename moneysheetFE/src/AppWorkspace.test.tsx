@@ -22,21 +22,21 @@ it('shows a centered profile with a working profile settings path and existing m
  expect(await screen.findByLabelText('닉네임')).toHaveValue(profile.nickname)
  expect(screen.queryByRole('button',{name:/사진 업로드/})).not.toBeInTheDocument()
 })
-it('moves directly to a selected leap-year month and retains the same month date',async()=>{
+it('moves directly to a selected supported month and retains the same month date',async()=>{
  HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','')}
  HTMLDialogElement.prototype.close=function(){this.removeAttribute('open')}
  render(<App authApi={auth()}/>);await screen.findByRole('button',{name:new RegExp('^'+today+'$')})
  await userEvent.click(screen.getByRole('button',{name:'연월 선택'}))
- await userEvent.selectOptions(screen.getByLabelText('연도'),'2024')
+ await userEvent.selectOptions(screen.getByLabelText('연도'),'2026')
  await userEvent.selectOptions(screen.getByLabelText('월'),'2')
  await userEvent.click(screen.getByRole('button',{name:'이동'}))
- const day=await screen.findByRole('button',{name:'2024-02-29'})
+ const day=await screen.findByRole('button',{name:'2026-02-28'})
  await userEvent.click(day)
  expect(day).toHaveAttribute('aria-pressed','true')
  await userEvent.click(screen.getByRole('button',{name:'연월 선택'}))
  await userEvent.click(screen.getByRole('button',{name:'이동'}))
- expect(screen.getByRole('button',{name:'2024-02-29'})).toHaveAttribute('aria-pressed','true')
- expect(screen.queryByRole('button',{name:'2024-02-30'})).not.toBeInTheDocument()
+ expect(screen.getByRole('button',{name:'2026-02-28'})).toHaveAttribute('aria-pressed','true')
+ expect(screen.queryByRole('button',{name:'2026-02-29'})).not.toBeInTheDocument()
 })
 it('closes quick entry when another calendar date is selected and uses the new date',async()=>{
  render(<App authApi={auth()}/>);await screen.findByRole('button',{name:new RegExp('^'+today+'$')})
@@ -244,4 +244,21 @@ it.each(['카테고리 관리','식비 설정','사용 가이드'])('selects Mon
  render(<App authApi={auth()}/>);await screen.findByRole('navigation',{name:'하단 메뉴'});
  await userEvent.click(screen.getByRole('button',{name:'앱 설정'}));await userEvent.click(screen.getByRole('button',{name:destination}));
  await waitFor(()=>expect(screen.getByRole('button',{name:'Monthly',hidden:true})).toHaveAttribute('aria-current','page'));
+})
+
+it('preserves a new record when browser Back is cancelled and discards it only after confirmation',async()=>{
+ HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','')}
+ HTMLDialogElement.prototype.close=function(){this.removeAttribute('open')}
+ render(<App authApi={auth()}/>);await screen.findByRole('button',{name:new RegExp('^'+today+'$')})
+ const quick=await screen.findByRole('button',{name:'빠른 작성'});await waitFor(()=>expect(quick).toBeEnabled())
+ await userEvent.click(quick);await userEvent.click(screen.getByRole('button',{name:'내역 작성'}))
+ const amount=await screen.findByLabelText('지출 금액');await waitFor(()=>expect(amount).toBeEnabled())
+ await userEvent.type(amount,'1200')
+ act(()=>window.dispatchEvent(new PopStateEvent('popstate')))
+ expect(screen.getByRole('dialog',{name:'작성 중인 내용이 있어요'})).toBeInTheDocument()
+ await userEvent.click(screen.getByRole('button',{name:'계속 작성'}));expect(amount).toHaveValue('1,200')
+ act(()=>window.dispatchEvent(new PopStateEvent('popstate')))
+ await userEvent.click(screen.getByRole('button',{name:'나가기'}))
+ expect(await screen.findByText('Main 계산 잔액')).toBeInTheDocument()
+ expect(screen.queryByLabelText('지출 금액')).not.toBeInTheDocument()
 })

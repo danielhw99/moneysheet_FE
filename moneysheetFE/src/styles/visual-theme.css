@@ -216,7 +216,7 @@
 }
 
 /* The phone frame already insets its content by the device safe area. */
-.prototype { --nav-height: 64px; --nav-float-gap: 12px; --nav-clearance: calc(var(--nav-height) + var(--nav-float-gap) + 12px); }
+.prototype { --nav-height: clamp(64px, 16.41vw, 82px); --quick-add-size: clamp(52px, 13.33vw, 66px); --nav-float-gap: 12px; --nav-clearance: calc(var(--nav-height) + var(--nav-float-gap) + 12px); }
 .prototype .bottom-nav {
   height: var(--nav-height);
   left: 16px; right: 16px; bottom: var(--nav-float-gap);
@@ -244,7 +244,16 @@
 .prototype .screen-content:not(.no-bottom-nav) { height: calc(100% - var(--nav-clearance)); }
 .prototype .workspace-content.with-workspace-nav { padding-bottom: var(--nav-clearance); }
 .prototype .home-quick-add { bottom: var(--nav-clearance); }
-.prototype .home-quick-options { max-height: calc(var(--frame-height) - var(--safe-area-top) - var(--safe-area-bottom) - var(--nav-clearance) - 76px); }
+.prototype .home-quick-trigger { width: var(--quick-add-size); height: var(--quick-add-size); }
+.prototype .home-quick-trigger .icon { width: clamp(24px, 6.15vw, 30px); height: clamp(24px, 6.15vw, 30px); }
+.prototype .bottom-nav .nav-item { font-size: clamp(11px, 2.82vw, 14px); }
+.prototype .bottom-nav .nav-item .icon { width: clamp(20px, 5.13vw, 26px); height: clamp(20px, 5.13vw, 26px); }
+.prototype .category-management-list > li { padding-block: 6px; }
+.prototype .category-management-row > div { flex-direction: row; align-items: center; }
+.prototype .category-management-row .text-button { width: auto; min-width: 44px; min-height: 44px; margin: 0; padding: 8px 12px; }
+.home-calendar-content .day-cell:not(.today):nth-child(7n + 1) .day-number { color: var(--red); }
+.home-calendar-content .day-cell:not(.today):nth-child(7n) .day-number { color: var(--blue); }
+.prototype .home-quick-options { max-height: calc(var(--frame-height) - var(--safe-area-top) - var(--safe-area-bottom) - var(--nav-clearance) - var(--quick-add-size) - 24px); }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .prototype .bottom-nav {
     background: rgb(248 252 250 / 82%);
@@ -310,3 +319,27 @@
     box-shadow: none;
   }
 }
+
+/* App-owned choices stay within the visible viewport, including nested month dialogs. */
+.app-select-dialog {
+ position: fixed; inset: 0; margin: auto; width: min(360px, calc(100vw - 32px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+ max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+ padding: 0; border: 1px solid #d6e2db; border-radius: 22px; color: var(--text); background: #fff;
+ box-shadow: 0 16px 48px #19322430; overflow: hidden;
+}
+.app-select-dialog[open] { display: flex; flex-direction: column; }
+.app-select-dialog::backdrop { background: rgb(20 35 27 / 30%); }
+.app-select-heading { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px 8px 20px; border-bottom: 1px solid var(--divider); flex-shrink: 0; }
+.app-select-heading button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; font-size: 24px; cursor: pointer; }
+.app-select-options { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 8px; }
+.app-select-options > button { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 12px; border: 0; border-radius: 12px; background: transparent; color: var(--text); text-align: left; cursor: pointer; }
+.app-select-options > button > span:first-child { overflow-wrap: anywhere; min-width: 0; }
+.app-select-options > button[aria-selected="true"] { background: #dcefe4; color: var(--primary-dark); font-weight: 700; }
+.app-select-options > button:disabled { opacity: .4; cursor: default; }
+.app-select-options > button:not(:disabled):hover { background: #edf6f0; }
+.app-select-dialog button:focus-visible { outline: 2px solid var(--primary-dark); outline-offset: -2px; }
+
+.exit-notice { position: fixed; z-index: 20; left: 16px; right: 16px; top: calc(env(safe-area-inset-top) + 12px); margin: 0 auto; max-width: 420px; padding: 12px 16px; border: 1px solid var(--divider); border-radius: 16px; background: #f0f8f3; box-shadow: 0 4px 16px #19322420; }
+
+/* Horizontal navigation leaves vertical scrolling and pinch zoom native. */
+.swipe-surface { touch-action: pan-y pinch-zoom; }

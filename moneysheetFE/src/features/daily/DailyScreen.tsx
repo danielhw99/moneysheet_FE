@@ -1,3 +1,5 @@
+import { useHorizontalSwipe, activateSwipeArrow } from '../../hooks/useHorizontalSwipe'
+import { useUnsavedChanges } from '../../navigation/BackNavigation'
 import LoadingSpinner from '../../components/LoadingSpinner'
 import MoneyInput from '../../components/MoneyInput'
 import { useEffect, useState } from 'react'
@@ -15,6 +17,7 @@ import { currentMonth, localDateValue } from '../../utils/date'
 
 export default function Daily({ go, date, changeDate, openRecord, showNavigation = true }: { go: (s: Screen) => void; date: string; changeDate?: (date: string) => void; showNavigation?: boolean; openRecord?: (kind: DailyRecordKind, entry: RecordEntry) => void }) {
   const { pending, mutate } = useDataAccess()
+  const swipe = useHorizontalSwipe({ disabled: pending, onSwipe: activateSwipeArrow })
   const query = useDataQuery(`daily:${date}`, api => api.getDaily(date))
   const [actionError, setActionError] = useState('')
   const foodSettings=useBudgetQuery(date.slice(0,7))
@@ -38,15 +41,15 @@ export default function Daily({ go, date, changeDate, openRecord, showNavigation
     if (!pending && next.slice(0, 7) <= currentMonth()) changeDate?.(next)
   }
   const dateHeader = <><Header title="Daily" onBack={() => go('home')} /><div className="date-strip">
-    <button type="button" disabled={pending || !changeDate} aria-label="이전 날짜" onClick={() => moveDate(-1)}><Icon name="back" size={17} /></button>
+    <button type="button" disabled={pending || !changeDate} aria-label="이전 날짜" data-swipe-move="-1" onClick={() => moveDate(-1)}><Icon name="back" size={17} /></button>
     <strong>{new Date(date + 'T12:00:00').toLocaleDateString('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'long' })}</strong>
-    <button type="button" className="flip" disabled={pending || !changeDate || adjacentDate(1).slice(0, 7) > currentMonth()} aria-label="다음 날짜" onClick={() => moveDate(1)}><Icon name="back" size={17} /></button>
+    <button type="button" className="flip" disabled={pending || !changeDate || adjacentDate(1).slice(0, 7) > currentMonth()} aria-label="다음 날짜" data-swipe-move="1" onClick={() => moveDate(1)}><Icon name="back" size={17} /></button>
   </div></>
   const summaryBlocked = query.loading || !!query.error || !summary
   const dayTransactions = summary?.transactions ?? [], activeMemos = summary?.activeMemos ?? [], dayPayments = summary?.payments ?? []
   return (
     <main className="app-shell">
-      <section className="screen-content daily-content">
+      <section className="screen-content daily-content swipe-surface" {...swipe}>
         {dateHeader}
         <QueryStatus {...query} quietLoading />
         <QueryStatus loading={false} error={foodSettings.error} retry={foodSettings.retry} />
@@ -102,6 +105,7 @@ function BalanceCheckForm({ date, initial, blocked, loading, queryFailed, future
  const [amount, setAmount] = useState(initial.actualBalance === null ? '' : won(initial.actualBalance))
  const [locked, setLocked] = useState(initial.locked)
  const [dirty, setDirty] = useState(false)
+  useUnsavedChanges(dirty)
  const [saving, setSaving] = useState(false)
  const [error, setError] = useState('')
  useEffect(() => {

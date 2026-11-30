@@ -1,3 +1,4 @@
+import { useUnsavedChanges } from '../../navigation/BackNavigation'
 import { useOnboarding } from '../onboarding/OnboardingProvider'
 import { budgetAmount } from './budgetInput'
 import BudgetSetupScreen from './BudgetSetupScreen'
@@ -27,6 +28,7 @@ export default function BasicBudget({ go, month, locked, setLocked }: { go: (s: 
   const [foodDraft, setFoodDraft] = useState<Record<'weekday'|'saturday'|'sunday', string> | null>(null)
   const [saveError, setSaveError] = useState('')
   const hasUnsavedFood = foodDraft !== null && (['weekday', 'saturday', 'sunday'] as const).some(key => foodDraft[key].replace(/,/g, '') !== String(budget?.food[key] ?? ''))
+  useUnsavedChanges(hasUnsavedFood)
   const saveFood = async () => {
     if (!budget || locked || pending || query.loading || query.error) return
     if (month !== currentMonth()) { setSaveError('지난달 식비 예산은 수정할 수 없어요.'); return }

@@ -1,3 +1,4 @@
+import { useUnsavedChanges } from '../../navigation/BackNavigation'
 import { useOnboarding } from '../onboarding/OnboardingProvider'
 import SetupGuide from '../onboarding/SetupGuide'
 import { useEffect, useRef, useState } from 'react'
@@ -72,6 +73,7 @@ export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: 
     try { return { ...item, name: item.name.trim(), amount: budgetAmount(amount) } }
     catch (error) { throw new Error(`고정비 ${index + 1}: ${errorMessage(error)}`) }
   })
+  useUnsavedChanges(!!draft && (mode !== draft.food.paymentMode || foodStartDate !== draft.foodStartDate || JSON.stringify(rows.map(row => ({name:row.item.name,categoryId:row.item.categoryId,amount:row.amount.replace(/,/g, '')}))) !== JSON.stringify(draft.items.map(item => ({name:item.name,categoryId:item.categoryId,amount:item.amount === null ? '' : String(item.amount)}))) || (['weekday','saturday','sunday'] as const).some(key => food[key].replace(/,/g, '') !== (draft.food[key] === null ? '' : String(draft.food[key])))))
   const preview=foodStartPreview(month,foodStartDate,food,mode)
   const blocked = pending || saving || loading || readOnly
   const advance = () => {
@@ -97,7 +99,7 @@ export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: 
   }
   const change = (key: number, patch: Partial<DraftItem>) => { setError(''); setRows(previous => previous.map(row => row.key === key ? { ...row, item: { ...row.item, ...patch } } : row)) }
   if(draft && guide?.stage==='setup' && !guide.welcomeSeen) return <main className="detail-shell tutorial-welcome"><div className="tutorial-body"><p className="welcome-brand">MONEY SHEET</p><h1>Moneysheet 100% 활용하기</h1><div className="welcome-symbol" aria-hidden="true">₩</div><p>한 달 단위로 돈을 어디에 사용하는지 정확하게 파악하도록 도와드려요.</p><p>머니시트와 함께 내 돈의 흐름을 빠짐없이 확인하세요!</p></div><footer className="tutorial-actions"><button className="primary-button" onClick={guide.startSetup}>시작하기</button></footer></main>
-  return <main className="detail-shell budget-detail budget-setup-screen"><Header title="월 예산 준비" onBack={() => { if (working.current) return; if (step === 1) previous(); else onCancel() }} />
+  return <main className="detail-shell budget-detail budget-setup-screen" data-back-preserves-input={step === 1}><Header title="월 예산 준비" onBack={() => { if (working.current) return; if (step === 1) previous(); else onCancel() }} />
     {readOnly && <p role="alert">현재 월만 예산을 준비할 수 있어요.</p>}
     {!draft && !readOnly && <QueryStatus loading={loading} error={error} retry={() => setAttempt(value => value + 1)} />}
     {draft && <form className="record-form setup-form" onSubmit={save} noValidate>

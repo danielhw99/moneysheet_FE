@@ -1,3 +1,4 @@
+import { useUnsavedChanges } from '../../navigation/BackNavigation'
 import { budgetAmount } from './budgetInput'
 import MoneyInput from '../../components/MoneyInput'
 import { useState } from 'react'
@@ -20,6 +21,7 @@ export default function FixedBudgetForm({ item, refreshing, loadError, retry, on
   const [amount, setAmount] = useState(item ? won(item.amount) : '')
   const [error, setError] = useState('')
   const [attempt] = useState(createWriteAttempt)
+  useUnsavedChanges(name !== (item?.name ?? '') || categoryId !== (item?.categoryId ?? null) || amount !== (item ? won(item.amount) : ''))
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
     if (pending || refreshing || loadError) return
@@ -55,7 +57,7 @@ export default function FixedBudgetForm({ item, refreshing, loadError, retry, on
         <CategoryPicker value={categoryId} onChange={setCategoryId} scope="fixedBudget" />
         <label className="field"><span>예산 금액</span><div className="money-input"><MoneyInput required aria-label="예산 금액" value={amount} onValueChange={setAmount} /><b>원</b></div></label>
         {error && <p className="form-help" role="alert">{error}</p>}
-        <div className="form-actions"><button className="secondary-button" type="button" onClick={onCancel}>취소</button><button className="primary-button" type="submit">저장</button></div>
+        <div className="form-actions"><button className="secondary-button" type="button" data-discard-input onClick={onCancel}>취소</button><button className="primary-button" type="submit">저장</button></div>
         {item && <button type="button" className="delete-button" onClick={() => void remove()}>삭제</button>}
         </fieldset>
       </form>
