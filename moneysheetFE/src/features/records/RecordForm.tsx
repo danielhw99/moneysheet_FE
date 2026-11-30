@@ -39,7 +39,12 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
   const isMemo = kind === 'memos'
   const isFixed = kind === 'fixed-pay'
   const amountLabel = isFixed ? '이번 지급액' : isMemo ? direction === 'income' ? '임시 입금 금액' : '임시 출금 금액' : kind === 'transactions' ? direction === 'income' ? '입금 금액' : '지출 금액' : '금액'
-  const selectedBudget = budget?.items.find(value => value.id === budgetItemId)
+  const budgetItems = budget?.items ?? []
+  const selectableBudgets = item
+    ? budgetItems
+    : budgetItems.filter(value => !value.complete && value.remaining > 0)
+  const allBudgetsComplete = isFixed && !item && budgetItems.length > 0 && selectableBudgets.length === 0
+  const selectedBudget = budgetItems.find(value => value.id === budgetItemId)
   const managementMonth = initialDate.slice(0, 7)
   useUnsavedChanges(time !== originalTime.current || date !== (item?.date ?? continuation?.date ?? initialDate) || direction !== (item?.direction ?? continuation?.direction ?? 'expense') || amount !== (item ? won(Math.abs(item.amount)) : '') || title !== (item?.title ?? '') || categoryId !== (item?.categoryId ?? continuation?.categoryId ?? null) || budgetItemId !== (item?.budgetItemId ?? ''))
   const submit = async (keepWriting = false) => {
@@ -99,7 +104,8 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
       <div className="field"><span>시간</span><TimePicker value={time} onChange={setTime} disabled={blocked} /></div>
     </div>
     {isFixed && <>
-      <label className="field"><span>고정지출 예산 항목</span><AppSelect aria-label="고정지출 예산 항목" value={budgetItemId} onValueChange={setBudgetItemId}><option value="">항목 선택</option>{(budget?.items ?? []).map(value => <option key={value.id} value={value.id}>{value.name}</option>)}</AppSelect></label>
+      <label className="field"><span>고정지출 예산 항목</span><AppSelect aria-label="고정지출 예산 항목" value={budgetItemId} onValueChange={setBudgetItemId}><option value="">항목 선택</option>{selectableBudgets.map(value => <option key={value.id} value={value.id}>{value.name}</option>)}</AppSelect></label>
+      {allBudgetsComplete && <p className="form-help">이번 달 고정지출 항목이 모두 지급 완료되었어요.</p>}
       {selectedBudget && <div className="read-only-pair"><span>항목 예산<b>{won(selectedBudget.amount)}원</b></span><span>월 누적 지급<b>{won(selectedBudget.paid)}원</b></span></div>}
     </>}
     {kind === 'transactions' && <CategoryPicker key={direction} value={categoryId} onChange={setCategoryId} scope="mainTransaction" direction={direction} />}
