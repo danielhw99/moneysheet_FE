@@ -44,7 +44,7 @@ export default function AppSelect({ onValueChange, children, disabled, ...props 
    onClick={event => {
     if(event.target!==event.currentTarget)return
     const rect=event.currentTarget.getBoundingClientRect()
-    if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)close()
+    if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom){event.preventDefault();close()}
    }}>
    <div className="app-select-heading"><strong>{props['aria-label'] ?? '카테고리 선택'}</strong><button type="button" aria-label="선택창 닫기" onClick={close}>×</button></div>
    <div className="app-select-options" role="listbox" aria-label={props['aria-label'] ?? '카테고리 선택'}>

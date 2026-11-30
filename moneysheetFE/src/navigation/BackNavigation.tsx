@@ -13,7 +13,8 @@ export function useUnsavedChanges(dirty: boolean) {
 export function BackNavigation({children,root,busy,onHome}:{children:ReactNode;root:boolean;busy:boolean;onHome:()=>void}) {
  const dirty=useRef(new Set<symbol>())
  const replay=useRef(false),leaving=useRef(false)
- const current=useRef({root,busy,onHome});current.current={root,busy,onHome}
+ const current=useRef({root,busy,onHome})
+ useLayoutEffect(()=>{current.current={root,busy,onHome}},[root,busy,onHome])
  const [leaveAction,setLeaveAction]=useState<(()=>void)|null>(null)
  const [exitOpen,setExitOpen]=useState(false),[notice,setNotice]=useState('')
  const hadPrevious=useRef(false)
@@ -32,7 +33,7 @@ export function BackNavigation({children,root,busy,onHome}:{children:ReactNode;r
    if(!button || button.disabled || button.closest('dialog'))return
    const back=button.getAttribute('aria-label')==='뒤로가기'
    if(back && button.closest('[data-back-preserves-input="true"]'))return
-   const navigation=back || button.closest('.bottom-nav, .date-strip, .category-direction-tabs') || (button.closest('form') && button.textContent?.trim()==='취소')
+   const navigation=button.hasAttribute('data-discard-input') || back || button.closest('.bottom-nav, .date-strip, .category-direction-tabs') || (button.closest('form') && button.textContent?.trim()==='취소')
    if(!navigation || !dirty.current.size)return
    event.preventDefault();event.stopImmediatePropagation()
    request(()=>{if(!button.isConnected)return;replay.current=true;try{button.click()}finally{replay.current=false}})

@@ -73,7 +73,7 @@ export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: 
     try { return { ...item, name: item.name.trim(), amount: budgetAmount(amount) } }
     catch (error) { throw new Error(`고정비 ${index + 1}: ${errorMessage(error)}`) }
   })
-  useUnsavedChanges(!!draft && (mode !== draft.food.paymentMode || foodStartDate !== draft.foodStartDate || JSON.stringify(rows.map(row => ({name:row.item.name,categoryId:row.item.categoryId,amount:row.amount}))) !== JSON.stringify(draft.items.map(item => ({name:item.name,categoryId:item.categoryId,amount:item.amount === null ? '' : String(item.amount)}))) || (['weekday','saturday','sunday'] as const).some(key => food[key] !== (draft.food[key] === null ? '' : String(draft.food[key])))))
+  useUnsavedChanges(!!draft && (mode !== draft.food.paymentMode || foodStartDate !== draft.foodStartDate || JSON.stringify(rows.map(row => ({name:row.item.name,categoryId:row.item.categoryId,amount:row.amount.replace(/,/g, '')}))) !== JSON.stringify(draft.items.map(item => ({name:item.name,categoryId:item.categoryId,amount:item.amount === null ? '' : String(item.amount)}))) || (['weekday','saturday','sunday'] as const).some(key => food[key].replace(/,/g, '') !== (draft.food[key] === null ? '' : String(draft.food[key])))))
   const preview=foodStartPreview(month,foodStartDate,food,mode)
   const blocked = pending || saving || loading || readOnly
   const advance = () => {

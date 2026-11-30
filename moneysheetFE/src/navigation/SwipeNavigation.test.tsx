@@ -1,5 +1,6 @@
+import { mockDialog } from '../test/mockDialog'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, afterEach, expect, it, vi } from 'vitest'
 import Home from '../features/home/HomeScreen'
 import Daily from '../features/daily/DailyScreen'
 import { DataProvider } from '../data/DataProvider'
@@ -7,10 +8,9 @@ import { createMockDataAccess } from '../data/mock/createMockDataAccess'
 import { BackNavigation } from './BackNavigation'
 import { currentMonth, daysInMonth } from '../utils/date'
 
-beforeEach(()=>{
- HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','')}
- HTMLDialogElement.prototype.close=function(){this.removeAttribute('open')}
-})
+mockDialog()
+beforeEach(()=>{vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(new Date('2026-11-17T12:00:00+09:00'))})
+afterEach(()=>vi.useRealTimers())
 function swipe(target:Element,left=true){
  fireEvent.touchStart(target,{touches:[{identifier:1,clientX:left?250:100,clientY:200}]})
  fireEvent.touchEnd(target,{touches:[],changedTouches:[{identifier:1,clientX:left?100:250,clientY:205}]})

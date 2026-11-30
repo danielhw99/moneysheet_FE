@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useMemo, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import FeedbackDialog from '../components/FeedbackDialog'
 import InstallAppGuide from './InstallAppGuide'
 
@@ -33,14 +33,15 @@ export function InstallPromptProvider({children}:{children:ReactNode}) {
   window.addEventListener('beforeinstallprompt',receive);window.addEventListener('appinstalled',completed)
   return ()=>{media?.removeEventListener('change',sync);window.removeEventListener('beforeinstallprompt',receive);window.removeEventListener('appinstalled',completed)}
  },[])
- const dismiss=()=>{setDismissed(true);try{localStorage.setItem(KEY,String(Date.now()+WEEK))}catch{/* Keep the dismissal for this page session. */}}
- const install=async()=>{
+ const dismiss=useCallback(()=>{setDismissed(true);try{localStorage.setItem(KEY,String(Date.now()+WEEK))}catch{/* Keep the dismissal for this page session. */}},[])
+ const install=useCallback(async()=>{
   if(!event)return false
   setEvent(null) // Each browser event can be used only once.
   try { const result=await event.prompt();if(result.outcome==='accepted')setInstalled(true);return true }
   catch { return false }
- }
- return <Context.Provider value={{event,installed,dismissed,dismiss,install}}>{children}</Context.Provider>
+ },[event])
+ const value=useMemo(()=>({event,installed,dismissed,dismiss,install}),[event,installed,dismissed,dismiss,install])
+ return <Context.Provider value={value}>{children}</Context.Provider>
 }
 
 export function AutoInstallPrompt({allowed}:{allowed:boolean}) {

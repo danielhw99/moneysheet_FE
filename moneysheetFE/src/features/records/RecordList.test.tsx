@@ -1,15 +1,13 @@
+import { mockDialog } from '../../test/mockDialog'
 import { render, screen, waitFor, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import RecordList from './RecordList'
 import { DataProvider } from '../../data/DataProvider'
 import { createMockDataAccess } from '../../data/mock/createMockDataAccess'
 import type { MoneySheetDataAccess, RecordsSummary } from '../../data/MoneySheetDataAccess'
 import type { MoneyRecord, ListKind } from '../../data/models'
-beforeEach(()=>{
- HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','')}
- HTMLDialogElement.prototype.close=function(){this.removeAttribute('open')}
-})
+mockDialog()
 const date='2026-11-02'
 const row=(id:string,title:string,day=date):MoneyRecord=>({id,date:day,time:'12:30',title,amount:100,direction:'expense',categoryId:null,completedOn:null})
 const page=(rows:MoneyRecord[],nextCursor:string|null=null):RecordsSummary=>({rows,nextCursor,expenseTotal:9000,incomeTotal:5000,total:-4000,pendingMemoTotal:-123})

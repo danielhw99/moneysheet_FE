@@ -24,3 +24,10 @@ it('blocks disabled controls and cancels keyboard selection without changes',()=
  fireEvent.keyDown(screen.getByRole('dialog'),{key:'Escape'})
  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();expect(change).not.toHaveBeenCalled()
 })
+
+it('cancels backdrop activation so a wrapping label does not reopen the picker',()=>{
+ render(<label><AppSelect aria-label="Choice" value="a" onValueChange={vi.fn()}><option value="a">A</option></AppSelect></label>)
+ fireEvent.click(screen.getByRole('combobox'))
+ const accepted=fireEvent.click(screen.getByRole('dialog'),{clientX:-10,clientY:-10})
+ expect(accepted).toBe(false);expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})

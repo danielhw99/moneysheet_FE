@@ -1,11 +1,9 @@
+import { mockDialog } from '../test/mockDialog'
 import { act, fireEvent, render, screen } from '@testing-library/react'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { BackNavigation, useUnsavedChanges } from './BackNavigation'
 
-beforeEach(()=>{
- HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','')}
- HTMLDialogElement.prototype.close=function(){this.removeAttribute('open')}
-})
+mockDialog()
 function Editor({dirty=true}:{dirty?:boolean}){useUnsavedChanges(dirty);return null}
 const back=()=>act(()=>window.dispatchEvent(new PopStateEvent('popstate')))
 it('asks before leaving the home screen and cancellation retains the app',()=>{
@@ -40,4 +38,14 @@ it('removes the reload warning after edits have been saved',()=>{
 it('does not warn when a setup previous step preserves its inputs',()=>{
  const move=vi.fn();render(<BackNavigation root={false} busy={false} onHome={vi.fn()}><Editor/><main data-back-preserves-input="true"><button aria-label="뒤로가기" onClick={move}>이전</button></main></BackNavigation>)
  back();expect(move).toHaveBeenCalledOnce();expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
+it('guards explicitly marked inline category cancellation',async()=>{
+ const cancel=vi.fn()
+ render(<BackNavigation root={false} busy={false} onHome={vi.fn()}><Editor/><button data-discard-input onClick={cancel}>추가 취소</button></BackNavigation>)
+ fireEvent.click(screen.getByRole('button',{name:'추가 취소'}));expect(cancel).not.toHaveBeenCalled()
+ fireEvent.click(screen.getByRole('button',{name:'계속 작성'}));expect(cancel).not.toHaveBeenCalled()
+ fireEvent.click(screen.getByRole('button',{name:'추가 취소'}))
+ await act(async()=>fireEvent.click(screen.getByRole('button',{name:'나가기'})))
+ expect(cancel).toHaveBeenCalledOnce()
 })

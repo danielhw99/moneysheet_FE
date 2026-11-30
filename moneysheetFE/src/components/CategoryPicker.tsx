@@ -48,7 +48,7 @@ export default function CategoryPicker({ value, onChange, scope, direction, opti
     {adding && <fieldset className="category-add" disabled={pending}><legend>카테고리 추가</legend>
       <label className="field"><span>새 카테고리 이름</span><input autoFocus value={name} onChange={event => setName(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); void add() } }} /></label>
       {error && <p className="field-error" role="alert">{error}</p>}
-      <div className="form-actions"><button type="button" className="secondary-button" onClick={cancel}>추가 취소</button><button type="button" className="primary-button" onClick={() => void add()}>추가</button></div>
+      <div className="form-actions"><button type="button" className="secondary-button" data-discard-input onClick={cancel}>추가 취소</button><button type="button" className="primary-button" onClick={() => void add()}>추가</button></div>
     </fieldset>}
   </div>
 }

@@ -63,3 +63,25 @@ it('falls back to instructions when a captured browser prompt fails',async()=>{
  await act(async()=>fireEvent.click(screen.getByRole('button',{name:'앱 설치'})))
  expect(screen.getByRole('alertdialog',{name:'홈 화면에 MoneySheet 추가'})).toBeInTheDocument()
 })
+
+it('does not cover a modal opened after the reminder timer was scheduled',()=>{
+ const ui=(modal:boolean)=><InstallPromptProvider>{modal&&<dialog open>새 팝업</dialog>}<AutoInstallPrompt allowed/></InstallPromptProvider>
+ const v=render(ui(false));act(()=>vi.advanceTimersByTime(600));v.rerender(ui(true));settle()
+ expect(screen.queryByRole('dialog',{name:'MoneySheet를 앱으로 사용해 보세요'})).not.toBeInTheDocument()
+})
+it('dismisses a declined native prompt without reusing its event',async()=>{
+ const prompt=vi.fn().mockResolvedValue({outcome:'dismissed'}),event=new Event('beforeinstallprompt',{cancelable:true})
+ Object.assign(event,{prompt});render(view());act(()=>window.dispatchEvent(event));settle()
+ await act(async()=>fireEvent.click(screen.getByRole('button',{name:'앱 설치'})))
+ settle();expect(prompt).toHaveBeenCalledOnce();expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+it('uses a fresh event after a rejected prompt and a later eligible visit',async()=>{
+ const v=render(view()),first=vi.fn().mockRejectedValue(new Error('rejected'))
+ const send=(prompt:()=>Promise<unknown>)=>{const event=new Event('beforeinstallprompt',{cancelable:true});Object.assign(event,{prompt});act(()=>window.dispatchEvent(event))}
+ send(first);settle();await act(async()=>fireEvent.click(screen.getByRole('button',{name:'앱 설치'})))
+ await act(async()=>fireEvent.click(screen.getByRole('button',{name:'확인'})));v.unmount()
+ act(()=>vi.advanceTimersByTime(8*24*60*60*1000));render(view())
+ const second=vi.fn().mockResolvedValue({outcome:'accepted'});send(second);settle()
+ await act(async()=>fireEvent.click(screen.getByRole('button',{name:'앱 설치'})))
+ expect(first).toHaveBeenCalledOnce();expect(second).toHaveBeenCalledOnce()
+})

@@ -67,3 +67,15 @@ describe('홈 연월 선택',()=>{
   expect(screen.getByRole('button',{name:'연월 선택'})).toBeDisabled();expect(changeMonth).not.toHaveBeenCalled()
  })
 })
+
+it('selects 2026 and a month through app dialog options',()=>{
+ const changeMonth=vi.fn(),month=currentMonth()
+ render(<HomeMonthHeader month={month} changeMonth={changeMonth}/>)
+ fireEvent.click(screen.getByRole('button',{name:'연월 선택'}))
+ fireEvent.click(screen.getByLabelText('연도'))
+ fireEvent.click(screen.getAllByRole('option',{name:'2026년'}).find(e=>e.tagName==='BUTTON')!)
+ fireEvent.click(screen.getByLabelText('월'))
+ fireEvent.click(screen.getAllByRole('option',{name:'1월'}).find(e=>e.tagName==='BUTTON')!)
+ fireEvent.click(screen.getByRole('button',{name:'이동'}))
+ expect(changeMonth).toHaveBeenCalledExactlyOnceWith((2026-Number(month.slice(0,4)))*12+1-Number(month.slice(5)))
+})
