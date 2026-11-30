@@ -606,3 +606,17 @@
 .food-settings-fields .food-settings-options > .form-help { margin-block: 12px; }
 
 .tutorial-dialog .tutorial-header .text-button { width: auto; flex: 0 0 auto; min-width: 44px; min-height: 44px; padding: 8px 12px; margin: 0; white-space: nowrap; }
+
+.food-payment-notice { display: flex; align-items: center; gap: 4px; }
+.food-payment-notice > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.food-payment-help { position: relative; flex: 0 0 44px; padding: 0; display: inline-grid; place-items: center; width: 44px; height: 44px; border: 0; background: transparent; color: var(--primary-dark); font-weight: 700; cursor: pointer; }
+.food-payment-help:focus-visible { outline: 2px solid var(--primary-dark); border-radius: 50%; }
+.food-payment-tooltip { position: fixed; z-index: 100; box-sizing: border-box; padding: 14px 16px; border: 1px solid var(--divider); border-radius: 16px; background: white; color: var(--text); box-shadow: 0 6px 24px #19322426; font-size: 12px; line-height: 1.7; overflow-y: auto; overflow-wrap: anywhere; }
+.food-payment-tooltip p { margin: 10px 0 0; }
+
+.food-payment-help::before { content: ""; position: absolute; width: 24px; height: 24px; border: 1px solid #b7cfc1; border-radius: 50%; pointer-events: none; }
+.food-payment-help:hover { background: #e7f2eb; border-radius: 50%; }
+
+.food-payment-instructions { margin-top: 20px; padding: 16px; background: var(--surface); border: 1px solid var(--divider); border-radius: var(--radius-md); color: var(--secondary); font-size: 12px; line-height: 1.7; }
+.food-payment-instructions > b { color: var(--text); }
+.food-payment-instructions p { margin: 10px 0 0; }
