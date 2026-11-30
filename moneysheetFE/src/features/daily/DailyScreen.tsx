@@ -1,3 +1,4 @@
+import { useUnsavedChanges } from '../../navigation/BackNavigation'
 import LoadingSpinner from '../../components/LoadingSpinner'
 import MoneyInput from '../../components/MoneyInput'
 import { useEffect, useState } from 'react'
@@ -102,6 +103,7 @@ function BalanceCheckForm({ date, initial, blocked, loading, queryFailed, future
  const [amount, setAmount] = useState(initial.actualBalance === null ? '' : won(initial.actualBalance))
  const [locked, setLocked] = useState(initial.locked)
  const [dirty, setDirty] = useState(false)
+  useUnsavedChanges(dirty)
  const [saving, setSaving] = useState(false)
  const [error, setError] = useState('')
  useEffect(() => {

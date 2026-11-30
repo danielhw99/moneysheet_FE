@@ -1,3 +1,4 @@
+import { BackNavigation } from './navigation/BackNavigation'
 import { InstallPromptProvider, AutoInstallPrompt } from './pwa/AutoInstallPrompt'
 import { OnboardingProvider, useOnboarding } from './features/onboarding/OnboardingProvider'
 import GuideDialog from './features/onboarding/GuideDialog'
@@ -83,13 +84,13 @@ function Screens() {
     : ['my', 'profile', 'account', 'settings'].includes(screen) ? 'my'
     : ['basic', 'income', 'extra', 'categories', 'fixed-categories', 'transaction-categories', 'food-settings'].includes(screen) ? 'monthly'
     : ['transactions', 'memos', 'fixed-pay'].includes(screen) ? 'daily' : screen
-  return <div className="prototype"><div className="phone-frame signed-in-frame">
+  return <BackNavigation root={screen === 'home'} busy={pending || auth.busy} onHome={() => go('home')}><div className="prototype"><div className="phone-frame signed-in-frame">
     {screen !== 'my' && <AppSettings key={screen} disabled={pending || auth.busy} openGuide={() => guide?.openGuide()} openCategories={() => go('categories')} openFood={() => go('food-settings')} />}
     {auth.notice && <p className="session-note" role="status">{auth.notice}</p>}
     <div className={`workspace-content ${ownNavigation ? '' : 'with-workspace-nav'}`}>{view}<BottomNav screen={navScreen} go={go} /></div>
     <GuideDialog onFinish={() => go('home')} />
     <AutoInstallPrompt allowed={screen === 'home' && !!readiness.data && !readiness.loading && !readiness.error && !pending && !auth.busy && !guide?.guideOpen} />
-  </div></div>
+  </div></div></BackNavigation>
 }
 
 function AuthGate() {

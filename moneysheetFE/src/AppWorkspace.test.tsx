@@ -245,3 +245,20 @@ it.each(['카테고리 관리','식비 설정','사용 가이드'])('selects Mon
  await userEvent.click(screen.getByRole('button',{name:'앱 설정'}));await userEvent.click(screen.getByRole('button',{name:destination}));
  await waitFor(()=>expect(screen.getByRole('button',{name:'Monthly',hidden:true})).toHaveAttribute('aria-current','page'));
 })
+
+it('preserves a new record when browser Back is cancelled and discards it only after confirmation',async()=>{
+ HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','')}
+ HTMLDialogElement.prototype.close=function(){this.removeAttribute('open')}
+ render(<App authApi={auth()}/>);await screen.findByRole('button',{name:new RegExp('^'+today+'$')})
+ const quick=await screen.findByRole('button',{name:'빠른 작성'});await waitFor(()=>expect(quick).toBeEnabled())
+ await userEvent.click(quick);await userEvent.click(screen.getByRole('button',{name:'내역 작성'}))
+ const amount=await screen.findByLabelText('지출 금액');await waitFor(()=>expect(amount).toBeEnabled())
+ await userEvent.type(amount,'1200')
+ act(()=>window.dispatchEvent(new PopStateEvent('popstate')))
+ expect(screen.getByRole('dialog',{name:'작성 중인 내용이 있어요'})).toBeInTheDocument()
+ await userEvent.click(screen.getByRole('button',{name:'계속 작성'}));expect(amount).toHaveValue('1,200')
+ act(()=>window.dispatchEvent(new PopStateEvent('popstate')))
+ await userEvent.click(screen.getByRole('button',{name:'나가기'}))
+ expect(await screen.findByText('Main 계산 잔액')).toBeInTheDocument()
+ expect(screen.queryByLabelText('지출 금액')).not.toBeInTheDocument()
+})

@@ -1,3 +1,4 @@
+import { useUnsavedChanges } from '../../navigation/BackNavigation'
 import { useEffect, useRef, useState } from 'react'
 import { ApiError } from '../../api/httpClient'
 import Header from '../../components/Header'
@@ -13,6 +14,7 @@ export default function ProfileSettingsScreen({go}:{go:(screen:Screen)=>void}) {
  const [photoError,setPhotoError]=useState(''),[nameError,setNameError]=useState('')
  const [photoNotice,setPhotoNotice]=useState(''),[nameNotice,setNameNotice]=useState('')
  const [deleting,setDeleting]=useState(false)
+  useUnsavedChanges(file !== null || nickname !== (profile?.nickname ?? ''))
  const input=useRef<HTMLInputElement>(null),saving=useRef(false)
  useEffect(()=>{if(!file){setPreview(null);return}const url=URL.createObjectURL(file);setPreview(url);return()=>URL.revokeObjectURL(url)},[file])
  const discard=()=>{setFile(null);if(input.current)input.current.value=''}

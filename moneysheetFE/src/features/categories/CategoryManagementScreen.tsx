@@ -1,3 +1,4 @@
+import { useUnsavedChanges } from '../../navigation/BackNavigation'
 import { useEffect, useRef, useState } from 'react'
 import type { Category, Direction } from '../../data/models'
 import type { Screen } from '../../types/navigation'
@@ -60,6 +61,7 @@ export default function CategoryManagementScreen({ scope, go }: Props) {
    reset()
   } catch (failure) { fail(failure) }
  }
+  useUnsavedChanges((adding && newName !== '') || (editing !== null && name !== (query.data?.find(item => item.id === editing)?.name ?? '')))
  const remove = async (item: Readonly<Category>) => {
   if (blocked) throw new Error('목록 확인이 끝난 뒤 다시 시도해 주세요.')
   setError('')

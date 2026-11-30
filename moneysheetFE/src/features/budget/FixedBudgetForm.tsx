@@ -1,3 +1,4 @@
+import { useUnsavedChanges } from '../../navigation/BackNavigation'
 import { budgetAmount } from './budgetInput'
 import MoneyInput from '../../components/MoneyInput'
 import { useState } from 'react'
@@ -20,6 +21,7 @@ export default function FixedBudgetForm({ item, refreshing, loadError, retry, on
   const [amount, setAmount] = useState(item ? won(item.amount) : '')
   const [error, setError] = useState('')
   const [attempt] = useState(createWriteAttempt)
+  useUnsavedChanges(name !== (item?.name ?? '') || categoryId !== (item?.categoryId ?? null) || amount !== (item ? won(item.amount) : ''))
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
     if (pending || refreshing || loadError) return

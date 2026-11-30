@@ -1,3 +1,4 @@
+import { useUnsavedChanges } from '../navigation/BackNavigation'
 import AppSelect from './AppSelect'
 import LoadingSpinner from './LoadingSpinner'
 import { useId, useState } from 'react'
@@ -19,6 +20,7 @@ export default function CategoryPicker({ value, onChange, scope, direction, opti
   const [created, setCreated] = useState<Readonly<Category> | null>(null)
   const choices = query.data ?? []
   const displayed = created && !choices.some(item => item.id === created.id) ? [...choices, created] : choices
+  useUnsavedChanges(adding && name !== '')
   const cancel = () => { setAdding(false); setName(''); setError('') }
   const add = async () => {
     if (pending) return

@@ -1,3 +1,4 @@
+import { useUnsavedChanges } from '../../navigation/BackNavigation'
 import AppSelect from '../../components/AppSelect'
 import MoneyInput from '../../components/MoneyInput'
 import TimePicker from '../../components/TimePicker'
@@ -31,6 +32,7 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
   const working = useRef(false), composing = useRef(false), active = useRef(true)
   const contentInput = useRef<HTMLInputElement>(null)
   const [submitting, setSubmitting] = useState(false)
+  const originalTime = useRef(time)
   const blocked = pending || refreshing || submitting
   useEffect(() => { active.current = true; return () => { active.current = false } }, [])
   useEffect(() => { if (continuation && !blocked) contentInput.current?.focus() }, [continuation, blocked])
@@ -39,6 +41,7 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
   const amountLabel = isFixed ? '이번 지급액' : isMemo ? direction === 'income' ? '임시 입금 금액' : '임시 출금 금액' : kind === 'transactions' ? direction === 'income' ? '입금 금액' : '지출 금액' : '금액'
   const selectedBudget = budget?.items.find(value => value.id === budgetItemId)
   const managementMonth = initialDate.slice(0, 7)
+  useUnsavedChanges(time !== originalTime.current || date !== (item?.date ?? continuation?.date ?? initialDate) || direction !== (item?.direction ?? continuation?.direction ?? 'expense') || amount !== (item ? won(Math.abs(item.amount)) : '') || title !== (item?.title ?? '') || categoryId !== (item?.categoryId ?? continuation?.categoryId ?? null) || budgetItemId !== (item?.budgetItemId ?? ''))
   const submit = async (keepWriting = false) => {
     if (blocked || working.current || composing.current) return
     if (isFixed && !selectedBudget) {
