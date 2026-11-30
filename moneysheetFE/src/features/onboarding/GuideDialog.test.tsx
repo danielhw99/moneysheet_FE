@@ -19,3 +19,9 @@ it('omits record button instructions and warns about manual fixed payments',()=>
  expect(screen.getByText('수동으로 모든 고정비 출금 내역을 기록해 주어야 합니다.')).toBeInTheDocument()
 })
 it('skips and handles Escape without completing a replay',()=>{const finish=start();fireEvent.click(screen.getByRole('button',{name:'건너뛰기'}));expect(finish).toHaveBeenCalledOnce();fireEvent.click(screen.getByText('open'));fireEvent(screen.getByRole('dialog'),new Event('cancel',{bubbles:true,cancelable:true}));expect(finish).toHaveBeenCalledTimes(2)})
+
+it('centers the whole popup horizontally and vertically',()=>{
+ vi.stubGlobal('innerWidth',1000);vi.stubGlobal('innerHeight',1000)
+ try{start();const dialog=screen.getByRole('dialog');expect(dialog).toHaveStyle({left:'290px',top:'120px',width:'420px',height:'760px'})}
+ finally{vi.unstubAllGlobals()}
+})

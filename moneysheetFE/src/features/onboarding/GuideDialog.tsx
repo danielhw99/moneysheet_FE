@@ -1,3 +1,4 @@
+import { visibleViewportBounds } from '../../utils/floatingPanel'
 import { useEffect, useRef, useState } from 'react'
 import { useOnboarding } from './OnboardingProvider'
 import { tutorialPages } from './tutorialPages'
@@ -10,19 +11,18 @@ export default function GuideDialog({onFinish}:{onFinish?:()=>void}) {
   if(!open||!element)return
   const frame=element.closest('.phone-frame')
   const position=()=>{
-   if(!frame)return
-   const rect=frame.getBoundingClientRect(),padding=getComputedStyle(frame)
-   const left=Math.max(8,rect.left+8+parseFloat(padding.paddingLeft||'0'))
-   const top=Math.max(8,rect.top+8+parseFloat(padding.paddingTop||'0'))
-   const right=Math.min(innerWidth-8,rect.right-8-parseFloat(padding.paddingRight||'0'))
-   const bottom=Math.min(innerHeight-8,rect.bottom-8-parseFloat(padding.paddingBottom||'0'))
-   Object.assign(element.style,{inset:'auto',left:`${left}px`,top:`${top}px`,width:`${Math.max(1,right-left)}px`,height:`${Math.max(1,Math.min(760,bottom-top))}px`,margin:'0'})
+   const bounds=visibleViewportBounds(frame)
+   const availableWidth=Math.max(1,bounds.right-bounds.left),availableHeight=Math.max(1,bounds.bottom-bounds.top)
+   const width=Math.min(420,availableWidth),height=Math.min(760,availableHeight)
+   const left=bounds.left+(availableWidth-width)/2,top=bounds.top+(availableHeight-height)/2
+   Object.assign(element.style,{position:'fixed',inset:'auto',left:`${left}px`,top:`${top}px`,width:`${width}px`,height:`${height}px`,maxWidth:`${width}px`,maxHeight:`${height}px`,margin:'0'})
   }
   setIndex(0);position();element.showModal()
   const observer=typeof ResizeObserver==='undefined'?null:new ResizeObserver(position)
   if(frame)observer?.observe(frame)
   window.addEventListener('resize',position);window.addEventListener('scroll',position,true)
-  return()=>{observer?.disconnect();window.removeEventListener('resize',position);window.removeEventListener('scroll',position,true);if(element.open)element.close()}
+  window.visualViewport?.addEventListener('resize',position);window.visualViewport?.addEventListener('scroll',position)
+  return()=>{observer?.disconnect();window.removeEventListener('resize',position);window.removeEventListener('scroll',position,true);window.visualViewport?.removeEventListener('resize',position);window.visualViewport?.removeEventListener('scroll',position);if(element.open)element.close()}
  },[open])
  useEffect(()=>{if(open){if(body.current)body.current.scrollTop=0;heading.current?.focus({preventScroll:true})}},[index,open])
  if(!open||!guide)return null
