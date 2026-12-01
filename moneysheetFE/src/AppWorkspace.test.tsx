@@ -259,7 +259,7 @@ it('preserves a new record when browser Back is cancelled and discards it only a
  await userEvent.click(screen.getByRole('button',{name:'계속 작성'}));expect(amount).toHaveValue('1,200')
  act(()=>window.dispatchEvent(new PopStateEvent('popstate')))
  await userEvent.click(screen.getByRole('button',{name:'나가기'}))
- expect(await screen.findByText('Main 계산 잔액')).toBeInTheDocument()
+ expect(await screen.findByText('계산 잔액')).toBeInTheDocument()
  expect(screen.queryByLabelText('지출 금액')).not.toBeInTheDocument()
 })
 

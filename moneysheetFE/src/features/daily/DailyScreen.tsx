@@ -15,12 +15,30 @@ import MiniList from '../../components/MiniList'
 import QueryStatus from '../../components/QueryStatus'
 import { currentMonth, localDateValue } from '../../utils/date'
 
+const BALANCE_COLLAPSED_KEY = 'moneysheet:daily-balance-collapsed:v1'
+
+function readBalanceCollapsed() {
+  try {
+    return localStorage.getItem(BALANCE_COLLAPSED_KEY) === 'true'
+  } catch {
+    return false
+  }
+}
+
 export default function Daily({ go, date, changeDate, openRecord, showNavigation = true }: { go: (s: Screen) => void; date: string; changeDate?: (date: string) => void; showNavigation?: boolean; openRecord?: (kind: DailyRecordKind, entry: RecordEntry) => void }) {
   const { pending, mutate } = useDataAccess()
   const swipe = useHorizontalSwipe({ disabled: pending, onSwipe: activateSwipeArrow })
   const query = useDataQuery(`daily:${date}`, api => api.getDaily(date))
   const [actionError, setActionError] = useState('')
+  const [balanceCollapsed, setBalanceCollapsed] = useState(readBalanceCollapsed)
   const foodSettings=useBudgetQuery(date.slice(0,7))
+  const toggleBalanceCollapsed = () => {
+    setBalanceCollapsed(previous => {
+      const next = !previous
+      try { localStorage.setItem(BALANCE_COLLAPSED_KEY, String(next)) } catch { /* ignore */ }
+      return next
+    })
+  }
   const summary = query.data
   const open = (kind: DailyRecordKind, entry: RecordEntry) => {
     if (pending || query.loading || !!query.error) return
@@ -55,9 +73,26 @@ export default function Daily({ go, date, changeDate, openRecord, showNavigation
         <QueryStatus {...query} quietLoading />
         <QueryStatus loading={false} error={foodSettings.error} retry={foodSettings.retry} />
         {actionError && <p className="query-status" role="alert">{actionError}</p>}
-        <section className="balance-card">
-          <div className="main-balance"><span>Main 계산 잔액</span><strong>{summaryBlocked ? '—' : `${won(summary.mainBalance)}원`}</strong></div>
-          <BalanceCheck key={date} date={date} summaryBlocked={summaryBlocked} />
+        <section className={`balance-card${balanceCollapsed ? ' collapsed' : ''}`}>
+          <div className="main-balance">
+            <span>{balanceCollapsed ? '신용카드 사용' : '계산 잔액'}</span>
+            <div className="main-balance-actions">
+              {!balanceCollapsed && <strong>{summaryBlocked ? '—' : `${won(summary.mainBalance)}원`}</strong>}
+              <button
+                type="button"
+                className="balance-toggle"
+                aria-expanded={!balanceCollapsed}
+                aria-controls="daily-balance-body"
+                aria-label={balanceCollapsed ? '계산 잔액 펼치기' : '계산 잔액 접기'}
+                onClick={toggleBalanceCollapsed}
+              >
+                {balanceCollapsed ? '+' : '-'}
+              </button>
+            </div>
+          </div>
+          <div id="daily-balance-body" hidden={balanceCollapsed}>
+            <BalanceCheck key={date} date={date} summaryBlocked={summaryBlocked} />
+          </div>
         </section>
         <section className="budget-pair">
           <div><span>오늘 여유비</span><strong>{summaryBlocked ? '—' : `${won(summary.freeBalance)}원`}</strong></div>
@@ -132,10 +167,10 @@ function BalanceCheckForm({ date, initial, blocked, loading, queryFailed, future
  }
  return <>
   <div className="account-balance">
-   <label><span>실제 계좌 잔액</span><span className="balance-amount-field">{loading && <LoadingSpinner/>}<MoneyInput aria-label="실제 계좌 잔액" disabled={locked || pending || saving || blocked} value={amount} onValueChange={value => { setAmount(value); setDirty(true) }} aria-busy={loading} placeholder={loading ? '불러오는 중…' : '미입력'} /></span><b>원</b></label>
+   <label><span>체크카드 계좌 잔액</span><span className="balance-amount-field">{loading && <LoadingSpinner/>}<MoneyInput aria-label="체크카드 계좌 잔액" disabled={locked || pending || saving || blocked} value={amount} onValueChange={value => { setAmount(value); setDirty(true) }} aria-busy={loading} placeholder={loading ? '불러오는 중…' : '미입력'} /></span><b>원</b></label>
    <button type="button" className={locked ? 'lock-button locked' : 'lock-button'} disabled={pending || saving || blocked} onClick={() => void toggle()} aria-label={locked ? '잔액 잠금 해제' : '잔액 잠금'}><Icon name={locked ? 'lock' : 'unlock'} size={17} /></button>
   </div>
-  <p className="helper">{future ? '미래 날짜의 실제 계좌 잔액은 조회하거나 입력할 수 없어요.' : pending ? '저장 중…' : locked ? amount === '' ? '잠금을 해제하고 실제 잔액을 입력해 주세요.' : '실제 잔액이 저장되어 잠겨 있어요.' : '입력 후 잠금을 누르면 저장돼요. 계산 잔액에는 반영되지 않아요.'}</p>
+  <p className="helper">{future ? '미래 날짜의 체크카드 계좌 잔액은 조회하거나 입력할 수 없어요.' : pending ? '저장 중…' : locked ? amount === '' ? '잠금을 해제하고 실제 잔액을 입력해 주세요.' : '실제 잔액이 저장되어 잠겨 있어요.' : '입력 후 잠금을 누르면 저장돼요. 계산 잔액에는 반영되지 않아요.'}</p>
   {error && <p role="alert">{error}</p>}
  </>
 }
