@@ -20,3 +20,18 @@ Run `pnpm legal:generate` after installing the locked dependencies, review the g
 ## UI
 
 Settings and signup use one shared document source and a native modal. Signup stays mounted; viewing never checks consent. Escape/system back (existing BackNavigation cancel path)/Close dismiss the modal. Long notices scroll inside the viewport. No backend or database changes.
+
+## Policy decisions — 2026-12-01
+
+- Approved: age 14+, effective date 2026-12-01. No retroactive agreement. Age assertion/server validation is not implemented by these document edits.
+- Approved target: operating account/profile/finance records deleted at withdrawal; ordinary request/error logs 30 days; authentication proofs cleaned after expiry/use; remember proof validity up to 30 days; encrypted backups on server AND PC (including restore-protected copies) maximum 30 days. Administrator data-access audit records require separately assessed statutory retention. Validity and physical deletion are different.
+- Correction to earlier draft: actual private backup README says 7 successful backup dates plus one protected restore copy, NOT daily/weekly/monthly copies. PC auto-copy explicitly does not delete old copies. Therefore a 30-day guarantee must NOT be published before deploying/validating retention changes.
+- Actual FE external font request found at index.css line 1 (fonts.googleapis.com -> Google Fonts). Include it alongside Gmail SMTP in external-processing assessment. Do not infer exact countries or contractual entity from a generic privacy policy.
+- Sources: https://policies.google.com/privacy ; https://fonts.google.com/faq ; https://tailscale.com/privacy-policy ; https://www.hostinger.com/legal/privacy-policy ; https://www.law.go.kr/LSW/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1029334869 . Lookup date 2026-12-01.
+
+### Follow-up boundaries
+
+1. BE + FE signup: design age assertion and separate terms/privacy consent contract/version; enforce age 14+ server-side before account creation, preserve existing users without fabricating evidence. No need to collect full birth dates by default.
+2. Private deployment: implement maximum backup age for server + PC + protected restore snapshots without destroying the last recovery option silently; include offline-PC handling and deleted-account restoration rules. Review ordinary request logs and administrator audit records separately. Actual deletion or server changes require a concrete reviewed operational change.
+3. Gmail/Fonts: verify legal entity/contact, countries, timing/method, purpose/retention, transfer basis and refusal consequences. Evaluate self-hosted fonts as an alternative, but do not remove the current fonts or introduce downloads without a separate implementation scope.
+4. Final publication: change draft status only after actual implementation/processing disclosures match. Effective date metadata does not backdate consent.

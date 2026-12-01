@@ -17,7 +17,7 @@ export default function LegalNoticeDialog({kind,onClose}:{kind:LegalDocumentKind
   <header className="legal-dialog-header"><h1 ref={heading} tabIndex={-1} id={id}>{title}</h1><button type="button" className="text-button" onClick={onClose}>닫기</button></header>
   <div className="legal-dialog-content" tabIndex={0} aria-label={`${title} 본문`}>
    {kind==='opensource'?<><p>현재 FE에 포함되는 React 실행 의존성과 빌드 산출물 관련 고지입니다. 아래 원문에 포함된 저작권·조건을 그대로 제공합니다.</p>{notices.map(item=><section key={item.name}><h2>{item.name} {item.version}</h2><p>{item.license}</p><pre>{item.text}</pre></section>)}</>:<>
-    <p className="legal-draft-note" role="note">검토용 초안 · 시행일 미확정 · 게시 전 정책 확인이 필요합니다.</p>
+    <p className="legal-draft-note" role="note">검토용 초안 · 시행일 2026.12.01 · 게시 전 실제 설정·고지 확인이 필요합니다.</p>
     {legalDocuments[kind].sections.map(section=><section key={section.title}><h2>{section.title}</h2><p>{section.body}</p></section>)}
    </>}
   </div>
