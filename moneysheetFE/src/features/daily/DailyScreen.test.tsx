@@ -18,7 +18,7 @@ describe('Daily actual balance', () => {
   const original=api.getDaily.bind(api);
   vi.spyOn(api,'getDaily').mockImplementationOnce(()=>late.promise);
   render(<DataProvider implementation={api}><Daily date="2026-11-17" go={()=>{}}/></DataProvider>);
-  const field=await screen.findByLabelText('실제 계좌 잔액');
+  const field=await screen.findByLabelText('체크카드 계좌 잔액');
   await waitFor(()=>expect(field).toHaveValue('123'));
   expect(field).toHaveAttribute('aria-busy','false');
   expect(field).toBeDisabled();
@@ -31,7 +31,7 @@ describe('Daily actual balance', () => {
   const original=api.getBalanceCheck.bind(api);
   vi.spyOn(api,'getBalanceCheck').mockImplementationOnce(original).mockRejectedValue(new Error('잔액 재조회 실패'));
   render(<DataProvider implementation={api}><Daily date="2026-11-17" go={()=>{}}/></DataProvider>);
-  const field=await screen.findByLabelText('실제 계좌 잔액');
+  const field=await screen.findByLabelText('체크카드 계좌 잔액');
   await waitFor(()=>expect(field).toBeEnabled());
   fireEvent.change(field,{target:{value:'333'}});
   fireEvent.click(screen.getByRole('button',{name:'잔액 잠금'}));
@@ -43,9 +43,9 @@ describe('Daily actual balance', () => {
   const api=createMockDataAccess({today:()=> '2026-11-17'});
   const load=vi.spyOn(api,'getBalanceCheck');
   render(<DataProvider implementation={api}><Daily date="2099-11-01" go={()=>{}}/></DataProvider>);
-  await screen.findByText('미래 날짜의 실제 계좌 잔액은 조회하거나 입력할 수 없어요.');
-  expect(screen.getByLabelText('실제 계좌 잔액')).toBeDisabled();
-  expect(screen.getByLabelText('실제 계좌 잔액')).toHaveAttribute('aria-busy','false');
+  await screen.findByText('미래 날짜의 체크카드 계좌 잔액은 조회하거나 입력할 수 없어요.');
+  expect(screen.getByLabelText('체크카드 계좌 잔액')).toBeDisabled();
+  expect(screen.getByLabelText('체크카드 계좌 잔액')).toHaveAttribute('aria-busy','false');
   expect(load).not.toHaveBeenCalled();
  })
  it.each([
@@ -80,7 +80,7 @@ describe('Daily actual balance', () => {
   const load=vi.spyOn(api,'getBalanceCheck')
   const ui=(refreshToken:number)=><DataProvider implementation={api} refreshToken={refreshToken}><Daily date="2026-11-17" go={()=>{}} /></DataProvider>
   const view=render(ui(0))
-  const field=await screen.findByLabelText('실제 계좌 잔액')
+  const field=await screen.findByLabelText('체크카드 계좌 잔액')
   await waitFor(()=>expect(field).toHaveAttribute('aria-busy','false'))
   await waitFor(()=>expect(field).toHaveValue('100'))
   await api.saveBalanceCheck('2026-11-17',{actualBalance:200,locked:true})
@@ -109,7 +109,7 @@ describe('Daily actual balance', () => {
   const load=vi.spyOn(api,'getBalanceCheck')
   const ui=(date:string,refreshToken:number)=><DataProvider implementation={api} refreshToken={refreshToken}><Daily date={date} go={()=>{}} /></DataProvider>
   const view=render(ui('2026-11-17',0))
-  const field=await screen.findByLabelText('실제 계좌 잔액')
+  const field=await screen.findByLabelText('체크카드 계좌 잔액')
   await waitFor(()=>{expect(field).toHaveValue('100');expect(field).toBeEnabled()})
   const late=deferred<DailyBalanceCheck>()
   load.mockImplementationOnce(()=>late.promise)
@@ -117,10 +117,10 @@ describe('Daily actual balance', () => {
   await waitFor(()=>expect(field).toBeDisabled())
   expect(screen.getByRole('button',{name:'잔액 잠금'})).toBeDisabled()
   view.rerender(ui('2026-11-16',1))
-  await waitFor(()=>expect(screen.getByLabelText('실제 계좌 잔액')).toHaveValue('200'))
+  await waitFor(()=>expect(screen.getByLabelText('체크카드 계좌 잔액')).toHaveValue('200'))
   await act(async()=>late.resolve({date:'2026-11-17',actualBalance:999,locked:true}))
-  expect(screen.getByLabelText('실제 계좌 잔액')).toHaveValue('200')
-  expect(screen.getByLabelText('실제 계좌 잔액')).toBeEnabled()
+  expect(screen.getByLabelText('체크카드 계좌 잔액')).toHaveValue('200')
+  expect(screen.getByLabelText('체크카드 계좌 잔액')).toBeEnabled()
  })
  it('blocks edits during delayed saving and keeps the new date intact', async () => {
   const api=createMockDataAccess({today:()=> '2026-11-17'})
@@ -131,7 +131,7 @@ describe('Daily actual balance', () => {
   const changeDate=vi.fn()
   const ui=(date:string)=><DataProvider implementation={api}><Daily date={date} go={()=>{}} changeDate={changeDate} /></DataProvider>
   const view=render(ui('2026-11-17'))
-  const field=await screen.findByLabelText('실제 계좌 잔액')
+  const field=await screen.findByLabelText('체크카드 계좌 잔액')
   await waitFor(()=>{expect(field).toHaveValue('100');expect(field).toBeEnabled()})
   fireEvent.change(field,{target:{value:'333'}})
   fireEvent.click(screen.getByRole('button',{name:'잔액 잠금'}))
@@ -142,11 +142,11 @@ describe('Daily actual balance', () => {
   fireEvent.click(screen.getByRole('button',{name:'이전 날짜'}))
   expect(changeDate).not.toHaveBeenCalled()
   view.rerender(ui('2026-11-16'))
-  await waitFor(()=>expect(screen.getByLabelText('실제 계좌 잔액')).toHaveValue('200'))
-  expect(screen.getByLabelText('실제 계좌 잔액')).toBeDisabled()
+  await waitFor(()=>expect(screen.getByLabelText('체크카드 계좌 잔액')).toHaveValue('200'))
+  expect(screen.getByLabelText('체크카드 계좌 잔액')).toBeDisabled()
   await act(async()=>late.resolve({date:'2026-11-17',actualBalance:333,locked:true}))
-  await waitFor(()=>expect(screen.getByLabelText('실제 계좌 잔액')).toBeEnabled())
-  expect(screen.getByLabelText('실제 계좌 잔액')).toHaveValue('200')
+  await waitFor(()=>expect(screen.getByLabelText('체크카드 계좌 잔액')).toBeEnabled())
+  expect(screen.getByLabelText('체크카드 계좌 잔액')).toHaveValue('200')
  })
  it('saves zero and lock state, preserves input on failure', async () => {
   const api=createMockDataAccess({today:()=> '2026-11-17'})
@@ -155,7 +155,7 @@ describe('Daily actual balance', () => {
   const unlock=await screen.findByRole('button',{name:'잔액 잠금 해제'})
   await waitFor(()=>expect(unlock).toBeEnabled())
   fireEvent.click(unlock)
-  const field=await screen.findByLabelText('실제 계좌 잔액')
+  const field=await screen.findByLabelText('체크카드 계좌 잔액')
   await waitFor(()=>expect(field).toHaveAttribute('aria-busy','false'))
   await waitFor(()=>expect(field).toBeEnabled())
   fireEvent.change(field,{target:{value:'0'}})
@@ -169,9 +169,9 @@ describe('Daily actual balance', () => {
   expect((await api.getBalanceCheck('2026-11-16')).actualBalance).toBeNull()
   view.unmount()
   const next=render(<DataProvider implementation={api}><Daily date="2026-11-17" go={()=>{}} /></DataProvider>)
-  await waitFor(()=>expect(screen.getByLabelText('실제 계좌 잔액')).toHaveValue('0'))
+  await waitFor(()=>expect(screen.getByLabelText('체크카드 계좌 잔액')).toHaveValue('0'))
   next.rerender(<DataProvider implementation={api}><Daily date="2026-11-16" go={()=>{}} /></DataProvider>)
-  await waitFor(()=>expect(screen.getByLabelText('실제 계좌 잔액')).toHaveValue(''))
+  await waitFor(()=>expect(screen.getByLabelText('체크카드 계좌 잔액')).toHaveValue(''))
  })
 })
 
@@ -180,10 +180,78 @@ it('formats a loaded and saved actual balance with commas while persisting a num
  await api.saveBalanceCheck('2026-11-17',{actualBalance:1234567,locked:false});
  const save=vi.spyOn(api,'saveBalanceCheck');
  render(<DataProvider implementation={api}><Daily date="2026-11-17" go={()=>{}}/></DataProvider>);
- const field=await screen.findByLabelText('실제 계좌 잔액');
+ const field=await screen.findByLabelText('체크카드 계좌 잔액');
  await waitFor(()=>{expect(field).toHaveValue('1,234,567');expect(field).toBeEnabled()});
  fireEvent.change(field,{target:{value:'2345678'}});
  fireEvent.click(screen.getByRole('button',{name:'잔액 잠금'}));
  await waitFor(()=>{expect(field).toHaveValue('2,345,678');expect(field).toBeDisabled()});
  expect(save).toHaveBeenCalledWith('2026-11-17',{actualBalance:2345678,locked:true});
+})
+
+it('marks Daily transaction, memo, and fixed-payment panels with distinct visual tones while keeping fixed remaining',async()=>{
+ const api=createMockDataAccess({today:()=> '2026-11-17'});
+ render(<DataProvider implementation={api}><Daily date="2026-11-17" go={()=>{}}/></DataProvider>);
+ const transactionsPanel=screen.getByRole('button',{name:'내역'}).closest('.mini-panel');
+ const memosPanel=screen.getByRole('button',{name:'메모'}).closest('.mini-panel');
+ const fixedPanel=screen.getByRole('button',{name:/^고정지출/}).closest('.fixed-panel');
+ expect(transactionsPanel).toHaveAttribute('data-tone','transactions');
+ expect(memosPanel).toHaveAttribute('data-tone','memos');
+ expect(fixedPanel).toHaveAttribute('data-tone','fixed');
+ await screen.findByTestId('monthly-fixed-remaining');
+})
+
+it.each([
+ ['positive net', [{ id: '1', direction: 'income' as const, amount: 15000 }, { id: '2', direction: 'expense' as const, amount: 4000 }], '+11,000원'],
+ ['negative net', [{ id: '1', direction: 'income' as const, amount: 3000 }, { id: '2', direction: 'expense' as const, amount: 8500 }], '-5,500원'],
+ ['zero net', [{ id: '1', direction: 'income' as const, amount: 5000 }, { id: '2', direction: 'expense' as const, amount: 5000 }], '0원'],
+ ['empty list', [], '0원'],
+])('shows net transaction total (%s) excluding memos and fixed payments',async(_label,txs,expected)=>{
+ const api=createMockDataAccess({today:()=> '2026-11-17'});
+ const base=await api.getDaily('2026-11-17');
+ vi.spyOn(api,'getDaily').mockResolvedValue({
+  ...base,
+  transactions:txs.map(t=>({id:t.id,date:'2026-11-17',time:'12:00',title:`tx-${t.id}`,amount:t.amount,direction:t.direction,categoryId:null,completedOn:null})),
+  activeMemos:[{id:'m1',date:'2026-11-17',time:'12:00',title:'메모항목',amount:99000,direction:'expense',categoryId:null,completedOn:null}],
+  payments:[{record:{id:'p1',date:'2026-11-17',time:'12:00',title:'월세',amount:500000,direction:'expense',categoryId:null,budgetItemId:'b1',completedOn:null},itemName:'월세',paid:500000,remaining:0,complete:true}],
+ });
+ render(<DataProvider implementation={api}><Daily date="2026-11-17" go={()=>{}}/></DataProvider>);
+ const total=await screen.findByTestId('daily-transactions-total');
+ await waitFor(()=>expect(total).toHaveTextContent(expected));
+ expect(total.closest('.panel-summary')).toHaveTextContent('총 금액');
+})
+
+it('collapses and restores Main balance card while persisting state in localStorage and keeping unsaved edits',async()=>{
+ localStorage.clear();
+ const api=createMockDataAccess({today:()=> '2026-11-17'});
+ await api.saveBalanceCheck('2026-11-17',{actualBalance:null,locked:false});
+ const view=render(<DataProvider implementation={api}><Daily date="2026-11-17" go={()=>{}}/></DataProvider>);
+ const field=await screen.findByLabelText('체크카드 계좌 잔액');
+ await waitFor(()=>expect(field).toBeEnabled());
+ fireEvent.change(field,{target:{value:'45000'}});
+
+ const collapseButton=screen.getByRole('button',{name:'계산 잔액 접기'});
+ expect(collapseButton).toHaveAttribute('aria-expanded','true');
+ fireEvent.click(collapseButton);
+
+ const expandButton=screen.getByRole('button',{name:'계산 잔액 펼치기'});
+ expect(expandButton).toHaveAttribute('aria-expanded','false');
+ expect(screen.getByText('신용카드 사용')).toBeInTheDocument();
+ expect(screen.queryByText('계산 잔액')).not.toBeInTheDocument();
+ expect(document.getElementById('daily-balance-body')).toHaveAttribute('hidden');
+ expect(localStorage.getItem('moneysheet:daily-balance-collapsed:v1')).toBe('true');
+
+ fireEvent.click(expandButton);
+ expect(screen.getByRole('button',{name:'계산 잔액 접기'})).toHaveAttribute('aria-expanded','true');
+ expect(screen.getByText('계산 잔액')).toBeInTheDocument();
+ expect(document.getElementById('daily-balance-body')).not.toHaveAttribute('hidden');
+ expect(screen.getByLabelText('체크카드 계좌 잔액')).toHaveValue('45,000');
+ expect(localStorage.getItem('moneysheet:daily-balance-collapsed:v1')).toBe('false');
+
+ fireEvent.click(screen.getByRole('button',{name:'계산 잔액 접기'}));
+ view.unmount();
+
+ render(<DataProvider implementation={api}><Daily date="2026-11-17" go={()=>{}}/></DataProvider>);
+ expect(screen.getByRole('button',{name:'계산 잔액 펼치기'})).toHaveAttribute('aria-expanded','false');
+ expect(document.getElementById('daily-balance-body')).toHaveAttribute('hidden');
+ localStorage.clear();
 })

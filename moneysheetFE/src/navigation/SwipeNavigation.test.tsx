@@ -37,7 +37,7 @@ it('preserves an unsaved actual balance until swipe navigation is confirmed',asy
  const date=currentMonth()+'-02',api=createMockDataAccess(),move=vi.fn()
  await api.saveBalanceCheck(date,{actualBalance:100,locked:false})
  render(<BackNavigation root={false} busy={false} onHome={vi.fn()}><DataProvider implementation={api}><Daily date={date} go={vi.fn()} changeDate={move}/></DataProvider></BackNavigation>)
- const field=await screen.findByLabelText('실제 계좌 잔액');await waitFor(()=>expect(field).toBeEnabled())
+ const field=await screen.findByLabelText('체크카드 계좌 잔액');await waitFor(()=>expect(field).toBeEnabled())
  fireEvent.change(field,{target:{value:'1200'}})
  swipe(document.querySelector('.daily-content')!);expect(move).not.toHaveBeenCalled()
  fireEvent.click(screen.getByRole('button',{name:'계속 작성'}));expect(field).toHaveValue('1,200')

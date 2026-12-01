@@ -36,11 +36,22 @@
 .notice, .form-help { line-height: 1.65; }
 .form-help { color: var(--secondary); }
 .balance-card { border: 1px solid #deeee4; background: linear-gradient(135deg, #f4faf6, #edf7f1); }
+.balance-card.collapsed { padding-bottom: 11px; }
+.balance-card.collapsed .main-balance { border-bottom: 0; padding-bottom: 0; }
 .main-balance > span { font-size: 12px; color: var(--secondary); }
+.main-balance-actions { display: inline-flex; align-items: center; gap: 8px; }
+.balance-toggle { width: 24px; height: 24px; display: inline-grid; place-items: center; padding: 0; border: 1px solid #d4e6da; border-radius: 7px; background: #fff; color: var(--secondary); font-size: 15px; font-weight: 600; line-height: 1; cursor: pointer; }
 .main-balance strong, .budget-pair strong, .monthly-card strong, .record-title, .record-row strong, .list-total strong, .status-card dd { font-variant-numeric: tabular-nums; }
 .mini-panel, .fixed-panel { border-color: var(--divider); border-radius: var(--radius-md); background: #fff; }
 .panel-heading { color: var(--text); }
 .panel-heading .icon { color: var(--muted); }
+.daily-content .mini-panel, .daily-content .fixed-panel { overflow: hidden; }
+.daily-content .mini-panel[data-tone="transactions"] .panel-heading { background: #fef7d6; }
+.daily-content .mini-panel[data-tone="memos"] .panel-heading { background: #eef1ef; }
+.daily-content .fixed-panel[data-tone="fixed"] .panel-heading { background: #f5efe4; }
+.daily-content .mini-panel:has(.panel-summary) { grid-template-rows: 38px minmax(0, 1fr) auto 36px; }
+.daily-content .panel-summary { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 10px; border-bottom: 1px solid var(--divider); background: #fff; font-size: 11px; color: var(--secondary); }
+.daily-content .panel-summary strong { font: 700 11px 'Inter', sans-serif; font-variant-numeric: tabular-nums; }
 .panel-add { color: var(--primary-dark); font-weight: 600; }
 .monthly-card { border-color: var(--divider); border-radius: 16px; box-shadow: 0 2px 7px rgb(25 50 36 / 3%); }
 .monthly-copy { min-width: 0; }

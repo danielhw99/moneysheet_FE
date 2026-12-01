@@ -15,12 +15,30 @@ import MiniList from '../../components/MiniList'
 import QueryStatus from '../../components/QueryStatus'
 import { currentMonth, localDateValue } from '../../utils/date'
 
+const BALANCE_COLLAPSED_KEY = 'moneysheet:daily-balance-collapsed:v1'
+
+function readBalanceCollapsed() {
+  try {
+    return localStorage.getItem(BALANCE_COLLAPSED_KEY) === 'true'
+  } catch {
+    return false
+  }
+}
+
 export default function Daily({ go, date, changeDate, openRecord, showNavigation = true }: { go: (s: Screen) => void; date: string; changeDate?: (date: string) => void; showNavigation?: boolean; openRecord?: (kind: DailyRecordKind, entry: RecordEntry) => void }) {
   const { pending, mutate } = useDataAccess()
   const swipe = useHorizontalSwipe({ disabled: pending, onSwipe: activateSwipeArrow })
   const query = useDataQuery(`daily:${date}`, api => api.getDaily(date))
   const [actionError, setActionError] = useState('')
+  const [balanceCollapsed, setBalanceCollapsed] = useState(readBalanceCollapsed)
   const foodSettings=useBudgetQuery(date.slice(0,7))
+  const toggleBalanceCollapsed = () => {
+    setBalanceCollapsed(previous => {
+      const next = !previous
+      try { localStorage.setItem(BALANCE_COLLAPSED_KEY, String(next)) } catch { /* ignore */ }
+      return next
+    })
+  }
   const summary = query.data
   const open = (kind: DailyRecordKind, entry: RecordEntry) => {
     if (pending || query.loading || !!query.error) return
@@ -47,6 +65,7 @@ export default function Daily({ go, date, changeDate, openRecord, showNavigation
   </div></>
   const summaryBlocked = query.loading || !!query.error || !summary
   const dayTransactions = summary?.transactions ?? [], activeMemos = summary?.activeMemos ?? [], dayPayments = summary?.payments ?? []
+  const transactionsNet = dayTransactions.reduce((sum, item) => sum + recordValue(item), 0)
   return (
     <main className="app-shell">
       <section className="screen-content daily-content swipe-surface" {...swipe}>
@@ -54,9 +73,26 @@ export default function Daily({ go, date, changeDate, openRecord, showNavigation
         <QueryStatus {...query} quietLoading />
         <QueryStatus loading={false} error={foodSettings.error} retry={foodSettings.retry} />
         {actionError && <p className="query-status" role="alert">{actionError}</p>}
-        <section className="balance-card">
-          <div className="main-balance"><span>Main 계산 잔액</span><strong>{summaryBlocked ? '—' : `${won(summary.mainBalance)}원`}</strong></div>
-          <BalanceCheck key={date} date={date} summaryBlocked={summaryBlocked} />
+        <section className={`balance-card${balanceCollapsed ? ' collapsed' : ''}`}>
+          <div className="main-balance">
+            <span>{balanceCollapsed ? '신용카드 사용' : '계산 잔액'}</span>
+            <div className="main-balance-actions">
+              {!balanceCollapsed && <strong>{summaryBlocked ? '—' : `${won(summary.mainBalance)}원`}</strong>}
+              <button
+                type="button"
+                className="balance-toggle"
+                aria-expanded={!balanceCollapsed}
+                aria-controls="daily-balance-body"
+                aria-label={balanceCollapsed ? '계산 잔액 펼치기' : '계산 잔액 접기'}
+                onClick={toggleBalanceCollapsed}
+              >
+                {balanceCollapsed ? '+' : '-'}
+              </button>
+            </div>
+          </div>
+          <div id="daily-balance-body" hidden={balanceCollapsed}>
+            <BalanceCheck key={date} date={date} summaryBlocked={summaryBlocked} />
+          </div>
         </section>
         <section className="budget-pair">
           <div><span>오늘 여유비</span><strong>{summaryBlocked ? '—' : `${won(summary.freeBalance)}원`}</strong></div>
@@ -67,15 +103,16 @@ export default function Daily({ go, date, changeDate, openRecord, showNavigation
         </section>
         {!summaryBlocked&&date<summary.foodStartDate&&<p className="form-help">식비 시작일({summary.foodStartDate}) 이전이라 오늘 식비는 0원이에요. 내역·메모·실제 잔액은 기록할 수 있어요.</p>}
         <div className="split-panels">
-          <MiniList title="내역" onOpen={() => go('transactions')} addLabel="내역 추가" addDisabled={summaryBlocked || pending} onAdd={() => open('transactions', 'new')}>
+          <MiniList title="내역" tone="transactions" onOpen={() => go('transactions')} addLabel="내역 추가" addDisabled={summaryBlocked || pending} onAdd={() => open('transactions', 'new')}
+            footer={<div className="panel-summary"><span>총 금액</span><strong data-testid="daily-transactions-total" className={!summaryBlocked && transactionsNet !== 0 ? (transactionsNet > 0 ? 'amount-income' : 'amount-expense') : undefined}>{summaryBlocked ? '—' : signedWon(transactionsNet)}</strong></div>}>
             {!summaryBlocked && dayTransactions.length === 0 && <p className="record-empty">해당 날짜의 내역이 없습니다.</p>}{dayTransactions.map(item => <button disabled={summaryBlocked || pending} className="compact-row" key={item.id} onClick={() => open('transactions', { id: item.id })}><span className="truncate">{item.title}</span><b className={item.direction === 'income' ? 'amount-income' : 'amount-expense'}>{signedWon(recordValue(item))}</b></button>)}
           </MiniList>
-          <MiniList title="메모" onOpen={() => go('memos')} addLabel="메모 추가" addDisabled={summaryBlocked || pending} onAdd={() => open('memos', 'new')}>
+          <MiniList title="메모" tone="memos" onOpen={() => go('memos')} addLabel="메모 추가" addDisabled={summaryBlocked || pending} onAdd={() => open('memos', 'new')}>
             {!summaryBlocked && activeMemos.length === 0 && <p className="record-empty">미완료 메모가 없습니다.</p>}
             {activeMemos.map(item => <div className="memo-row" key={item.id}><button className="checkbox" role="checkbox" aria-checked={false} aria-label={`${item.title} 완료`} disabled={pending || query.loading || !!query.error} onClick={() => void toggleMemo(item.id)} /><button className="memo-main" onClick={() => open('memos', { id: item.id })}><span className="truncate">{item.title}</span><b className={item.direction==='income'?'amount-income':'amount-expense'}>{signedWon(recordValue(item))}</b></button></div>)}
           </MiniList>
         </div>
-        <section className="fixed-panel">
+        <section className="fixed-panel" data-tone="fixed">
           <button className="panel-heading" onClick={() => go('fixed-pay')}><strong>고정지출</strong><span className="fixed-heading-summary"><small>고정비 잔액 <b data-testid="monthly-fixed-remaining">{foodSettings.loading || foodSettings.error || !foodSettings.data ? '—' : `${won(foodSettings.data.items.reduce((sum, item) => sum + item.remaining, 0))}원`}</b></small><Icon name="chevron" size={17} /></span></button>
           <div className="fixed-scroll">
             {!summaryBlocked && dayPayments.length === 0 && <p className="record-empty">해당 날짜의 지급 기록이 없습니다.</p>}
@@ -130,10 +167,10 @@ function BalanceCheckForm({ date, initial, blocked, loading, queryFailed, future
  }
  return <>
   <div className="account-balance">
-   <label><span>실제 계좌 잔액</span><span className="balance-amount-field">{loading && <LoadingSpinner/>}<MoneyInput aria-label="실제 계좌 잔액" disabled={locked || pending || saving || blocked} value={amount} onValueChange={value => { setAmount(value); setDirty(true) }} aria-busy={loading} placeholder={loading ? '불러오는 중…' : '미입력'} /></span><b>원</b></label>
+   <label><span>체크카드 계좌 잔액</span><span className="balance-amount-field">{loading && <LoadingSpinner/>}<MoneyInput aria-label="체크카드 계좌 잔액" disabled={locked || pending || saving || blocked} value={amount} onValueChange={value => { setAmount(value); setDirty(true) }} aria-busy={loading} placeholder={loading ? '불러오는 중…' : '미입력'} /></span><b>원</b></label>
    <button type="button" className={locked ? 'lock-button locked' : 'lock-button'} disabled={pending || saving || blocked} onClick={() => void toggle()} aria-label={locked ? '잔액 잠금 해제' : '잔액 잠금'}><Icon name={locked ? 'lock' : 'unlock'} size={17} /></button>
   </div>
-  <p className="helper">{future ? '미래 날짜의 실제 계좌 잔액은 조회하거나 입력할 수 없어요.' : pending ? '저장 중…' : locked ? amount === '' ? '잠금을 해제하고 실제 잔액을 입력해 주세요.' : '실제 잔액이 저장되어 잠겨 있어요.' : '입력 후 잠금을 누르면 저장돼요. 계산 잔액에는 반영되지 않아요.'}</p>
+  <p className="helper">{future ? '미래 날짜의 체크카드 계좌 잔액은 조회하거나 입력할 수 없어요.' : pending ? '저장 중…' : locked ? amount === '' ? '잠금을 해제하고 실제 잔액을 입력해 주세요.' : '실제 잔액이 저장되어 잠겨 있어요.' : '입력 후 잠금을 누르면 저장돼요. 계산 잔액에는 반영되지 않아요.'}</p>
   {error && <p role="alert">{error}</p>}
  </>
 }

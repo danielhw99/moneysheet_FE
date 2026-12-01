@@ -14,7 +14,7 @@ describe.each(['daily','monthly'])('%s 식비 조회 피드백',kind=>{
   const load=vi.spyOn(api,'getBudget').mockImplementation(()=>new Promise((done,fail)=>{resolve=done;reject=fail}))
   const ui=(refreshToken:number)=><DataProvider implementation={api} refreshToken={refreshToken}>{kind==='daily'?<Daily date={month+'-01'} go={vi.fn()}/>:<Monthly month={month} go={vi.fn()} changeMonth={vi.fn()}/>}</DataProvider>
   const view=render(ui(0)),label=kind==='daily'?'오늘 식비 예산':'고정지출 + 식비 예산'
-  if(kind==='daily')await screen.findByText('Main 계산 잔액')
+  if(kind==='daily')await screen.findByText('계산 잔액')
   expect(await screen.findByText('식비 설정 확인 중…')).toBeVisible()
   expect(screen.queryByText(label)).not.toBeInTheDocument()
   await act(async()=>resolve(budget))
