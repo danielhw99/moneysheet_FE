@@ -136,7 +136,7 @@
 .month-summary .summary-free strong { color: var(--primary-dark); }
 .month-summary-loading { grid-template-columns: 1fr; place-items: center; color: var(--secondary); font-size: 12px; cursor: default; }
 
-.daily-content { padding: 0 12px; display: flex; flex-direction: column; }
+.daily-content { padding: 0 12px; display: flex; flex-direction: column; overflow-y: auto; }
 .daily-content > * { flex-shrink: 0; }
 .daily-content > .split-panels { flex: 1 0 218px; height: auto; min-height: 218px; }
 .daily-content > .fixed-panel { flex: 1 0 218px; height: auto; min-height: 218px; }

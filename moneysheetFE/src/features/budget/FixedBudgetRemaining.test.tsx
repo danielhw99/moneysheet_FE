@@ -21,16 +21,17 @@ describe.each(['daily', 'budget'] as const)('%s monthly fixed balance', kind => 
       { id: '2', name: 'subscription', categoryId: null, amount: 25000, paid: 25000, remaining: 0, complete: true },
     ] }))
     const view = render(ui(api))
-    await waitFor(() => expect(screen.getByLabelText('월 고정비 잔액')).toHaveTextContent('30,000원'))
+    await waitFor(() => expect(screen.getByTestId('monthly-fixed-remaining')).toHaveTextContent('30,000원'))
+    if (kind === 'daily') expect(screen.getByRole('button', { name: /30,000/ })).toHaveAccessibleName(/\uace0\uc815\uc9c0\ucd9c/)
     for (const [index, next] of [10000, 20000, 50000, 0].entries()) {
       remaining = next
       view.rerender(ui(api, index + 1))
-      await waitFor(() => expect(screen.getByLabelText('월 고정비 잔액')).toHaveTextContent(next.toLocaleString('ko-KR') + '원'))
+      await waitFor(() => expect(screen.getByTestId('monthly-fixed-remaining')).toHaveTextContent(next.toLocaleString('ko-KR') + '원'))
     }
     empty = true
     view.rerender(ui(api, 5))
     await waitFor(() => expect(api.getBudget).toHaveBeenCalledTimes(6))
-    await waitFor(() => expect(screen.getByLabelText('월 고정비 잔액')).toHaveTextContent('0원'))
+    await waitFor(() => expect(screen.getByTestId('monthly-fixed-remaining')).toHaveTextContent('0원'))
   })
 
   it('hides stale remaining during refetch and failure, then recovers', async () => {
@@ -43,14 +44,14 @@ describe.each(['daily', 'budget'] as const)('%s monthly fixed balance', kind => 
       .mockImplementationOnce(() => new Promise((_resolve, fail) => { reject = fail }))
       .mockResolvedValue(budget)
     const view = render(ui(api))
-    await waitFor(() => expect(screen.getByLabelText('월 고정비 잔액')).toHaveTextContent('10,000원'))
+    await waitFor(() => expect(screen.getByTestId('monthly-fixed-remaining')).toHaveTextContent('10,000원'))
     view.rerender(ui(api, 1))
     await waitFor(() => expect(load).toHaveBeenCalledTimes(2))
-    expect(screen.getByLabelText('월 고정비 잔액')).toHaveTextContent('—')
+    expect(screen.getByTestId('monthly-fixed-remaining')).toHaveTextContent('—')
     await act(async () => reject(new Error('budget unavailable')))
     expect(await screen.findByRole('alert')).toHaveTextContent('budget unavailable')
-    expect(screen.getByLabelText('월 고정비 잔액')).toHaveTextContent('—')
+    expect(screen.getByTestId('monthly-fixed-remaining')).toHaveTextContent('—')
     view.rerender(ui(api, 2))
-    await waitFor(() => expect(screen.getByLabelText('월 고정비 잔액')).toHaveTextContent('10,000원'))
+    await waitFor(() => expect(screen.getByTestId('monthly-fixed-remaining')).toHaveTextContent('10,000원'))
   })
 })

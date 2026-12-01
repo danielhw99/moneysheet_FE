@@ -52,3 +52,11 @@ it('formats pasted digits and preserves large integer precision',async()=>{
  await userEvent.paste('12345678901234567890')
  expect(input).toHaveValue('12,345,678,901,234,567,890')
 })
+
+it.each(['{Backspace}', '{Delete}'])('keeps all digits when only the comma is selected and deleted with %s', async key => {
+ render(<MoneyInput aria-label="amount" defaultValue="12,345"/>)
+ const input=screen.getByLabelText('amount') as HTMLInputElement
+ input.focus(); input.setSelectionRange(2,3)
+ await userEvent.keyboard(key)
+ expect(input).toHaveValue('12,345')
+})

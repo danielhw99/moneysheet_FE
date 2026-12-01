@@ -1,4 +1,4 @@
-import { useState, type InputHTMLAttributes } from 'react'
+import { useEffect, useRef, useState, type InputHTMLAttributes } from 'react'
 
 const validAmountFormat = /^(?:\d+|\d{1,3}(?:,\d{3})+)$/
 const commaCount = (value: string) => (value.match(/,/g) ?? []).length
@@ -11,12 +11,25 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'defaultValue
 // Keep amounts as text to preserve integer precision and validate them at save boundaries.
 export default function MoneyInput({ value, defaultValue = '', onValueChange, onBlur, onPaste, ...props }: Props) {
   const [localValue, setLocalValue] = useState(defaultValue)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const collapsedBeforeEdit = useRef(false)
+  useEffect(() => {
+    const input = inputRef.current
+    if (!input) return
+    const captureSelection = () => { collapsedBeforeEdit.current = input.selectionStart === input.selectionEnd }
+    input.addEventListener('beforeinput', captureSelection)
+    input.addEventListener('keydown', captureSelection)
+    return () => {
+      input.removeEventListener('beforeinput', captureSelection)
+      input.removeEventListener('keydown', captureSelection)
+    }
+  }, [])
   const update = (next: string) => {
     if (!/^[\d,]*$/.test(next)) return
     if (value === undefined) setLocalValue(next)
     onValueChange?.(next)
   }
-  return <input {...props} type="text" inputMode="numeric" value={value ?? localValue}
+  return <input {...props} ref={inputRef} type="text" inputMode="numeric" value={value ?? localValue}
     onChange={event => {
       const input = event.currentTarget, raw = input.value, previous = value ?? localValue
       if (!/^[\d,]*$/.test(raw)) return
@@ -27,7 +40,7 @@ export default function MoneyInput({ value, defaultValue = '', onValueChange, on
       let digits = raw.replace(/,/g, '')
       let beforeCaret = raw.slice(0, input.selectionStart ?? raw.length).replace(/,/g, '').length
       const inputType = (event.nativeEvent as InputEvent).inputType
-      if (digits === previous.replace(/,/g, '') && raw.length < previous.length &&
+      if (collapsedBeforeEdit.current && digits === previous.replace(/,/g, '') && raw.length < previous.length &&
         (inputType === 'deleteContentBackward' || inputType === 'deleteContentForward')) {
         const index = inputType === 'deleteContentBackward' ? beforeCaret - 1 : beforeCaret
         if (index >= 0 && index < digits.length) {
