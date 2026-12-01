@@ -52,3 +52,9 @@ Primary references:
 The privacy draft now follows purpose/items/methods, grounds and choices, children, retention/deletion, third parties, outsourcing/foreign transfers, safeguards, cookies/storage, rights, automated decisions, contact/remedies and policy history. Non-applicable guideline topics are not copied as implemented features. Terms were not changed. No phone number, legal entity, foreign country, retention period or DPA was fabricated. Account deletion and token validity are separated from backup/physical erasure. Email verification source shows a sentDate-based one-day cleanup cutoff; scheduler timing and actual running state remain to verify.
 
 Release is still blocked by the explicitly listed facts and operational/consent gaps. Do not remove draft labeling solely because the document now has formal headings. The historical v1 field remains unchanged and does not establish new consent.
+
+## Open-source notice policy and UI wording — 2026-12-01
+
+The operator requested removal of the visible draft-status wording. Removed that banner and the phrase from displayed document text; internal draft status and all unresolved operational/disclosure records remain. This UI edit is not publication approval or evidence that age/retention/transfer controls have been implemented. Do not silently turn status into approved or remove the factual implementation gaps.
+
+Added component-specific notice policy based on OSI's MIT text (https://opensource.org/license/mit) and the SIL OFL reference (https://openfontlicense.org/). Original generated license texts are unchanged. No blanket license granted for the whole proprietary application; upstream license disclaimers do not release the operator from independent legal duties. External font delivery is distinguished from bundled software; self-hosting/version-pinning fonts would require its own license-file collection. The two official reference links are only requested when explicitly opened by the user.

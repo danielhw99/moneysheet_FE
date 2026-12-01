@@ -15,6 +15,7 @@ it.each(['이용약관','개인정보처리방침','오픈소스 라이선스'])
  const trigger=screen.getByRole('button',{name:title}); trigger.focus();fireEvent.click(trigger)
  const dialog=screen.getByRole('dialog',{name:title})
  expect(dialog).toBeVisible()
+ expect(dialog).not.toHaveTextContent('검토용 초안')
  expect(within(dialog).getByRole('heading',{name:title})).toHaveFocus()
  fireEvent.click(within(dialog).getByRole('button',{name:'닫기'}))
  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -48,4 +49,13 @@ it('includes actual installed runtime package versions and license texts',()=>{
   expect(row?.text).toMatch(/Copyright/i)
  }
  expect(legalDocuments.privacy.status).toBe('draft')
+})
+
+it('shows the component-specific policy alongside unmodified license texts',()=>{
+ render(<Settings type="settings" go={vi.fn()}/>)
+ fireEvent.click(screen.getByRole('button',{name:'오픈소스 라이선스'}))
+ const dialog=screen.getByRole('dialog')
+ expect(dialog).toHaveTextContent('MoneySheet 전체를 하나의 오픈소스 라이선스로 배포한다는 선언이 아닙니다.')
+ expect(within(dialog).getByRole('link',{name:'MIT 라이선스 안내'})).toHaveAttribute('href','https://opensource.org/license/mit')
+ for(const item of notices)expect(dialog.textContent).toContain(item.text)
 })
