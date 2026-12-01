@@ -1,3 +1,5 @@
+import LegalNoticeDialog from '../legal/LegalNoticeDialog'
+import { SIGNUP_PRIVACY_VERSION, type LegalDocumentKind } from '../legal/legalDocuments'
 import { useRef, useState } from 'react'
 import type { Screen } from '../../types/navigation'
 import Icon from '../../components/Icon'
@@ -7,6 +9,7 @@ import EmailVerificationFields from './EmailVerificationFields'
 
 export default function AuthScreen({ go, signup = false }: { go: (s: Screen) => void; signup?: boolean }) {
   const auth = useAuth()
+  const [legal,setLegal] = useState<LegalDocumentKind|null>(null)
   const [email, setEmail] = useState('')
   const [nickname, setNickname] = useState('')
   const [password, setPassword] = useState('')
@@ -38,7 +41,7 @@ export default function AuthScreen({ go, signup = false }: { go: (s: Screen) => 
     try {
       const input = { email: email.trim().toLowerCase(), password }
       if (signup) {
-        await auth.signup({ ...input, nickname: nickname.trim(), privacyPolicyVersion: 'v1', privacyAgreed: agreed, verificationToken })
+        await auth.signup({ ...input, nickname: nickname.trim(), privacyPolicyVersion: SIGNUP_PRIVACY_VERSION, privacyAgreed: agreed, verificationToken })
         go('login')
       } else await auth.login({ ...input, rememberMe })
     } catch (error) {
@@ -78,6 +81,7 @@ export default function AuthScreen({ go, signup = false }: { go: (s: Screen) => 
         <input aria-labelledby="auth-confirmation-label" type="password" name="passwordConfirmation" autoComplete="new-password" placeholder="비밀번호를 다시 입력해 주세요" required disabled={auth.busy} value={confirmation} onChange={event => { setConfirmation(event.target.value); touch('confirmation') }} onBlur={() => touch('confirmation')} aria-invalid={!!fieldError('confirmation')} aria-describedby={fieldError('confirmation') ? 'auth-confirmation-error' : undefined} />
         {fieldError('confirmation') && <small className="field-error" id="auth-confirmation-error">{fieldError('confirmation')}</small>}
       </label>}
+      {signup && <div className="signup-legal-links"><button type="button" className="text-button" disabled={auth.busy} onClick={()=>setLegal('terms')}>이용약관 보기</button><button type="button" className="text-button" disabled={auth.busy} onClick={()=>setLegal('privacy')}>개인정보처리방침 보기</button></div>}
       {signup && <div><label className="policy"><input type="checkbox" required disabled={auth.busy} checked={agreed} onChange={event => { setAgreed(event.target.checked); touch('agreed'); edit('privacyAgreed') }} aria-invalid={!!fieldError('agreed')} /> <span>개인정보처리방침을 확인했으며 동의합니다.</span></label>
         {fieldError('agreed') && <small className="field-error">{fieldError('agreed')}</small>}
       </div>}
@@ -88,5 +92,6 @@ export default function AuthScreen({ go, signup = false }: { go: (s: Screen) => 
       <p className="form-help">{signup ? '이메일 인증을 완료한 뒤 가입해 주세요. 비밀번호 찾기는 아직 지원하지 않아요.' : '이메일과 비밀번호로 로그인해 주세요.'}</p>
     </form>
     <button className="text-button" type="button" disabled={auth.busy} onClick={() => go(signup ? 'login' : 'signup')}>{signup ? '이미 계정이 있어요 · 로그인' : '처음이신가요? 회원가입'}</button>
+    <LegalNoticeDialog kind={legal} onClose={()=>setLegal(null)}/>
   </main>
 }
