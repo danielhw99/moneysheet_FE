@@ -45,6 +45,9 @@
 .daily-content .mini-panel[data-tone="transactions"] .panel-heading { background: #fef7d6; }
 .daily-content .mini-panel[data-tone="memos"] .panel-heading { background: #eef1ef; }
 .daily-content .fixed-panel[data-tone="fixed"] .panel-heading { background: #f5efe4; }
+.daily-content .mini-panel:has(.panel-summary) { grid-template-rows: 38px minmax(0, 1fr) auto 36px; }
+.daily-content .panel-summary { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 10px; border-bottom: 1px solid var(--divider); background: #fff; font-size: 11px; color: var(--secondary); }
+.daily-content .panel-summary strong { font: 700 11px 'Inter', sans-serif; font-variant-numeric: tabular-nums; }
 .panel-add { color: var(--primary-dark); font-weight: 600; }
 .monthly-card { border-color: var(--divider); border-radius: 16px; box-shadow: 0 2px 7px rgb(25 50 36 / 3%); }
 .monthly-copy { min-width: 0; }

@@ -199,3 +199,23 @@ it('marks Daily transaction, memo, and fixed-payment panels with distinct visual
  expect(fixedPanel).toHaveAttribute('data-tone','fixed');
  await screen.findByTestId('monthly-fixed-remaining');
 })
+
+it.each([
+ ['positive net', [{ id: '1', direction: 'income' as const, amount: 15000 }, { id: '2', direction: 'expense' as const, amount: 4000 }], '+11,000원'],
+ ['negative net', [{ id: '1', direction: 'income' as const, amount: 3000 }, { id: '2', direction: 'expense' as const, amount: 8500 }], '-5,500원'],
+ ['zero net', [{ id: '1', direction: 'income' as const, amount: 5000 }, { id: '2', direction: 'expense' as const, amount: 5000 }], '0원'],
+ ['empty list', [], '0원'],
+])('shows net transaction total (%s) excluding memos and fixed payments',async(_label,txs,expected)=>{
+ const api=createMockDataAccess({today:()=> '2026-11-17'});
+ const base=await api.getDaily('2026-11-17');
+ vi.spyOn(api,'getDaily').mockResolvedValue({
+  ...base,
+  transactions:txs.map(t=>({id:t.id,date:'2026-11-17',time:'12:00',title:`tx-${t.id}`,amount:t.amount,direction:t.direction,categoryId:null,completedOn:null})),
+  activeMemos:[{id:'m1',date:'2026-11-17',time:'12:00',title:'메모항목',amount:99000,direction:'expense',categoryId:null,completedOn:null}],
+  payments:[{record:{id:'p1',date:'2026-11-17',time:'12:00',title:'월세',amount:500000,direction:'expense',categoryId:null,budgetItemId:'b1',completedOn:null},itemName:'월세',paid:500000,remaining:0,complete:true}],
+ });
+ render(<DataProvider implementation={api}><Daily date="2026-11-17" go={()=>{}}/></DataProvider>);
+ const total=await screen.findByTestId('daily-transactions-total');
+ await waitFor(()=>expect(total).toHaveTextContent(expected));
+ expect(total.closest('.panel-summary')).toHaveTextContent('총 금액');
+})
