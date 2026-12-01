@@ -45,6 +45,8 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
     : budgetItems.filter(value => !value.complete && value.remaining > 0)
   const allBudgetsComplete = isFixed && !item && budgetItems.length > 0 && selectableBudgets.length === 0
   const selectedBudget = budgetItems.find(value => value.id === budgetItemId)
+  const ownPayment = selectedBudget && item?.budgetItemId === selectedBudget.id ? item.amount : 0
+  const availablePayment = selectedBudget ? Math.max(0, selectedBudget.amount - selectedBudget.paid + ownPayment) : 0
   const managementMonth = initialDate.slice(0, 7)
   useUnsavedChanges(time !== originalTime.current || date !== (item?.date ?? continuation?.date ?? initialDate) || direction !== (item?.direction ?? continuation?.direction ?? 'expense') || amount !== (item ? won(Math.abs(item.amount)) : '') || title !== (item?.title ?? '') || categoryId !== (item?.categoryId ?? continuation?.categoryId ?? null) || budgetItemId !== (item?.budgetItemId ?? ''))
   const submit = async (keepWriting = false) => {
@@ -65,10 +67,8 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
     const validationError = validateRecord(kind, draft, managementMonth)
     if (validationError) { setError(validationError); return }
     if (isFixed && selectedBudget) {
-      const ownPayment = item?.budgetItemId === selectedBudget.id ? item.amount : 0
-      const available = selectedBudget.amount - (selectedBudget.paid - ownPayment)
-      if (value > available) {
-        setError(`지급 가능한 금액은 ${won(Math.max(available, 0))}원이에요. 초과 지급하려면 예산을 먼저 수정해 주세요.`)
+      if (value > availablePayment) {
+        setError(`지급 가능한 금액은 ${won(availablePayment)}원이에요. 초과 지급하려면 예산을 먼저 수정해 주세요.`)
         return
       }
     }
@@ -110,6 +110,10 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
     </>}
     {kind === 'transactions' && <CategoryPicker key={direction} value={categoryId} onChange={setCategoryId} scope="mainTransaction" direction={direction} />}
     <label className="field"><span>{amountLabel}</span><div className="money-input"><MoneyInput aria-label={amountLabel} value={amount} onValueChange={setAmount} required /><b>원</b></div></label>
+    {isFixed && <button type="button" className="secondary-button" disabled={blocked || !selectedBudget || availablePayment <= 0} onClick={() => {
+      if (blocked || !selectedBudget || availablePayment <= 0) return
+      setAmount(won(availablePayment)); setError('')
+    }}>잔액 모두 입력</button>}
     {!isFixed && <label className="field"><span>내용</span><input ref={contentInput} type="text" lang="ko" inputMode="text" value={title} onChange={event => setTitle(event.target.value)} required /></label>}
     {isMemo && <p className="form-help">완료·취소는 메모 목록의 체크박스에서 처리해 주세요.{item?.completedOn ? ` 완료일: ${item.completedOn}` : ''}</p>}
     {error && <p className="field-error" role="alert">{error}</p>}
