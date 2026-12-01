@@ -63,3 +63,16 @@ it('blocks guide activation when saving starts after the menu was opened', async
  await userEvent.click(screen.getByRole('button',{name:'사용 가이드'}))
  expect(openGuide).toHaveBeenCalledTimes(1)
 })
+
+it('opens fixed budget settings and prevents activation while pending', async () => {
+ const openFixed=vi.fn(), props={openGuide:vi.fn(),openFixed}
+ const view=render(<AppSettings {...props}/>)
+ await userEvent.click(screen.getByRole('button',{name:'앱 설정'}))
+ view.rerender(<AppSettings {...props} disabled/>)
+ fireEvent.click(screen.getByRole('button',{name:'고정비 설정'}))
+ expect(openFixed).not.toHaveBeenCalled()
+ view.rerender(<AppSettings {...props}/>)
+ await userEvent.click(screen.getByRole('button',{name:'고정비 설정'}))
+ expect(openFixed).toHaveBeenCalledTimes(1)
+ expect(screen.queryByRole('navigation',{name:'앱 설정 항목'})).not.toBeInTheDocument()
+})

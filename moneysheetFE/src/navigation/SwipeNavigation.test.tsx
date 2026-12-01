@@ -40,7 +40,7 @@ it('preserves an unsaved actual balance until swipe navigation is confirmed',asy
  const field=await screen.findByLabelText('실제 계좌 잔액');await waitFor(()=>expect(field).toBeEnabled())
  fireEvent.change(field,{target:{value:'1200'}})
  swipe(document.querySelector('.daily-content')!);expect(move).not.toHaveBeenCalled()
- fireEvent.click(screen.getByRole('button',{name:'계속 작성'}));expect(field).toHaveValue('1200')
+ fireEvent.click(screen.getByRole('button',{name:'계속 작성'}));expect(field).toHaveValue('1,200')
  swipe(document.querySelector('.daily-content')!)
  await act(async()=>fireEvent.click(screen.getByRole('button',{name:'나가기'})))
  expect(move).toHaveBeenCalledExactlyOnceWith(currentMonth()+'-03')
