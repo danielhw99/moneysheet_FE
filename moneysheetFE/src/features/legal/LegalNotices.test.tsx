@@ -1,3 +1,4 @@
+import { acceptSignupDocuments } from '../../test/acceptSignupDocuments'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { mockDialog } from '../../test/mockDialog'
@@ -15,6 +16,7 @@ it.each(['이용약관','개인정보처리방침','오픈소스 라이선스'])
  const trigger=screen.getByRole('button',{name:title}); trigger.focus();fireEvent.click(trigger)
  const dialog=screen.getByRole('dialog',{name:title})
  expect(dialog).toBeVisible()
+ expect(within(dialog).queryByRole('button',{name:'확인하고 동의'})).not.toBeInTheDocument()
  expect(dialog).not.toHaveTextContent('검토용 초안')
  expect(within(dialog).getByRole('heading',{name:title})).toHaveFocus()
  fireEvent.click(within(dialog).getByRole('button',{name:'닫기'}))
@@ -26,8 +28,8 @@ it('keeps signup inputs and consent unchanged when viewing and dismissing privac
  fireEvent.change(screen.getByLabelText('이메일'),{target:{value:'person@example.com'}})
  fireEvent.change(screen.getByLabelText('닉네임'),{target:{value:'test'}})
  fireEvent.change(screen.getByLabelText('비밀번호'),{target:{value:'password1234'}})
- const consent=screen.getByRole('checkbox')
- fireEvent.click(screen.getByRole('button',{name:'개인정보처리방침 보기'}))
+ const consent=screen.getByRole('checkbox',{name:/개인정보처리방침/})
+ fireEvent.click(screen.getByRole('link',{name:'개인정보처리방침'}))
  expect(screen.getByRole('dialog',{name:'개인정보처리방침'})).toHaveTextContent(legalDocuments.privacy.sections[0].body)
  fireEvent.keyDown(screen.getByRole('dialog'),{key:'Escape'})
  fireEvent(screen.getByRole('dialog'),new Event('cancel',{cancelable:true}))
@@ -36,8 +38,8 @@ it('keeps signup inputs and consent unchanged when viewing and dismissing privac
  expect(screen.getByLabelText('닉네임')).toHaveValue('test')
  expect(screen.getByLabelText('비밀번호')).toHaveValue('password1234')
  expect(consent).not.toBeChecked()
- fireEvent.click(consent)
- fireEvent.click(screen.getByRole('button',{name:'개인정보처리방침 보기'}))
+ acceptSignupDocuments()
+ fireEvent.click(screen.getByRole('link',{name:'개인정보처리방침'}))
  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:'닫기'}))
  expect(consent).toBeChecked()
 })

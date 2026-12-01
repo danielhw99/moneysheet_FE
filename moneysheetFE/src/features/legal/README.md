@@ -58,3 +58,9 @@ Release is still blocked by the explicitly listed facts and operational/consent 
 The operator requested removal of the visible draft-status wording. Removed that banner and the phrase from displayed document text; internal draft status and all unresolved operational/disclosure records remain. This UI edit is not publication approval or evidence that age/retention/transfer controls have been implemented. Do not silently turn status into approved or remove the factual implementation gaps.
 
 Added component-specific notice policy based on OSI's MIT text (https://opensource.org/license/mit) and the SIL OFL reference (https://openfontlicense.org/). Original generated license texts are unchanged. No blanket license granted for the whole proprietary application; upstream license disclaimers do not release the operator from independent legal duties. External font delivery is distinguished from bundled software; self-hosting/version-pinning fonts would require its own license-file collection. The two official reference links are only requested when explicitly opened by the user.
+
+## Signup dual consent — 2026-12-01
+
+Approved UX: each terms/privacy row is a link plus controlled checkbox. The checkbox can only become checked after its document is fully scrolled (or fits without scrolling) and the member explicitly chooses Confirm and agree. Ordinary close/Escape is not agreement; accepted checkboxes can be unchecked. Both are required along with existing email verification/credential validation. Settings stays read-only. The interface tracks viewing completion; it cannot prove actual comprehension.
+
+Scope: FE gating only. Current signup API still carries privacyAgreed and privacyPolicyVersion v1. Terms acceptance is not separately persisted or server-enforced and must not be represented as such. Terms/privacy consent versions/times and backend validation remain a release follow-up. No silent backfill or new policy version was introduced.

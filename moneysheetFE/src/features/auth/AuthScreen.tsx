@@ -16,6 +16,7 @@ export default function AuthScreen({ go, signup = false }: { go: (s: Screen) => 
   const [confirmation, setConfirmation] = useState('')
   const [rememberMe, setRememberMe] = useState(false)
   const [agreed, setAgreed] = useState(false)
+  const [termsAgreed, setTermsAgreed] = useState(false)
   const [verificationToken, setVerificationToken] = useState('')
   const [verificationRevision, setVerificationRevision] = useState(0)
   const [touched, setTouched] = useState({ email: false, nickname: false, password: false, confirmation: false, agreed: false })
@@ -28,7 +29,7 @@ export default function AuthScreen({ go, signup = false }: { go: (s: Screen) => 
     nickname: signup && (!nickname.trim() || nickname.trim().length > 50) ? '닉네임을 1~50자로 입력해 주세요.' : '',
     password: !password.length ? '비밀번호를 입력해 주세요.' : (signup ? length < 10 || length > 20 : length > 128) ? (signup ? '비밀번호는 10~20자로 입력해 주세요.' : '비밀번호는 128자 이내로 입력해 주세요.') : '',
     confirmation: signup && (!confirmation || confirmation !== password) ? '비밀번호가 일치하지 않아요.' : '',
-    agreed: signup && !agreed ? '개인정보처리방침 동의가 필요해요.' : '',
+    agreed: signup && (!agreed || !termsAgreed) ? '이용약관과 개인정보처리방침을 확인하고 동의해 주세요.' : '',
   }
   const canSubmit = Object.values(errors).every(error => !error) && !auth.busy && (!signup || !!verificationToken)
   const touch = (field: keyof typeof touched) => setTouched(previous => ({ ...previous, [field]: true }))
@@ -81,8 +82,15 @@ export default function AuthScreen({ go, signup = false }: { go: (s: Screen) => 
         <input aria-labelledby="auth-confirmation-label" type="password" name="passwordConfirmation" autoComplete="new-password" placeholder="비밀번호를 다시 입력해 주세요" required disabled={auth.busy} value={confirmation} onChange={event => { setConfirmation(event.target.value); touch('confirmation') }} onBlur={() => touch('confirmation')} aria-invalid={!!fieldError('confirmation')} aria-describedby={fieldError('confirmation') ? 'auth-confirmation-error' : undefined} />
         {fieldError('confirmation') && <small className="field-error" id="auth-confirmation-error">{fieldError('confirmation')}</small>}
       </label>}
-      {signup && <div className="signup-legal-links"><button type="button" className="text-button" disabled={auth.busy} onClick={()=>setLegal('terms')}>이용약관 보기</button><button type="button" className="text-button" disabled={auth.busy} onClick={()=>setLegal('privacy')}>개인정보처리방침 보기</button></div>}
-      {signup && <div><label className="policy"><input type="checkbox" required disabled={auth.busy} checked={agreed} onChange={event => { setAgreed(event.target.checked); touch('agreed'); edit('privacyAgreed') }} aria-invalid={!!fieldError('agreed')} /> <span>개인정보처리방침을 확인했으며 동의합니다.</span></label>
+      {signup && <div className="signup-legal-consents">
+        {([{kind:'terms',title:'이용약관',checked:termsAgreed,setChecked:setTermsAgreed},{kind:'privacy',title:'개인정보처리방침',checked:agreed,setChecked:setAgreed}] as const).map(item=><label className="policy" key={item.kind}>
+          <input type="checkbox" required aria-label={`${item.title} 동의 (필수)`} disabled={auth.busy} checked={item.checked} onChange={event=>{
+            touch('agreed');edit('privacyAgreed')
+            if(event.target.checked)setLegal(item.kind)
+            else item.setChecked(false)
+          }}/>
+          <span><a href={`#legal-${item.kind}`} onClick={event=>{event.preventDefault();if(!auth.busy)setLegal(item.kind)}} aria-disabled={auth.busy}>{item.title}</a> 동의 (필수)</span>
+        </label>)}
         {fieldError('agreed') && <small className="field-error">{fieldError('agreed')}</small>}
       </div>}
       {!signup && <div><label className="policy"><input type="checkbox" checked={rememberMe} disabled={auth.busy} onChange={event => setRememberMe(event.target.checked)} /> <span>로그인 유지</span></label>
@@ -92,6 +100,10 @@ export default function AuthScreen({ go, signup = false }: { go: (s: Screen) => 
       <p className="form-help">{signup ? '이메일 인증을 완료한 뒤 가입해 주세요. 비밀번호 찾기는 아직 지원하지 않아요.' : '이메일과 비밀번호로 로그인해 주세요.'}</p>
     </form>
     <button className="text-button" type="button" disabled={auth.busy} onClick={() => go(signup ? 'login' : 'signup')}>{signup ? '이미 계정이 있어요 · 로그인' : '처음이신가요? 회원가입'}</button>
-    <LegalNoticeDialog kind={legal} onClose={()=>setLegal(null)}/>
+    <LegalNoticeDialog kind={legal} disabled={auth.busy} onClose={()=>setLegal(null)} onAgree={()=>{
+      if(legal==='terms')setTermsAgreed(true)
+      if(legal==='privacy')setAgreed(true)
+      touch('agreed');edit('privacyAgreed')
+    }}/>
   </main>
 }

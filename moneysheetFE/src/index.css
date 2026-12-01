@@ -643,3 +643,10 @@
 .legal-draft-note { padding: 12px; border: 1px solid var(--divider); border-radius: var(--radius-sm); background: var(--surface); }
 .signup-legal-links { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 .signup-legal-links .text-button { width: auto; margin: 0; text-align: left; }
+
+.signup-legal-consents { display: flex; flex-direction: column; gap: 10px; }
+.signup-legal-consents a { color: var(--primary-dark); text-decoration: underline; text-underline-offset: 3px; }
+.signup-legal-consents a[aria-disabled="true"] { color: var(--muted); cursor: default; }
+.legal-dialog-footer { flex: none; padding: 10px 16px 16px; border-top: 1px solid var(--divider); }
+.legal-dialog-footer .form-help { margin: 0 0 8px; }
+.legal-dialog-footer .primary-button { width: 100%; margin: 0; }
