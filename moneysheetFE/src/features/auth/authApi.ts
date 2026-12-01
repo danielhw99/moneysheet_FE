@@ -1,7 +1,7 @@
 import { ApiError, httpClient, type HttpClient } from '../../api/httpClient'
 import type { UserProfile } from '../../data/models'
 export type LoginInput = { email: string; password: string; rememberMe?: boolean }
-export type SignupInput = Omit<LoginInput, 'rememberMe'> & { nickname: string; privacyPolicyVersion: string; privacyAgreed: boolean; verificationToken: string }
+export type SignupInput = Omit<LoginInput, 'rememberMe'> & { nickname: string; privacyPolicyVersion: string; privacyAgreed: boolean; termsAgreed: boolean; termsVersion: string; ageConfirmed: boolean; verificationToken: string }
 export type VerificationSent = { challengeId: string; expiresAt: string; resendAfterSeconds: number }
 export type VerificationConfirmed = { verificationToken: string; expiresAt: string }
 export type VerificationConfirmation = { email: string; challengeId: string; code: string }

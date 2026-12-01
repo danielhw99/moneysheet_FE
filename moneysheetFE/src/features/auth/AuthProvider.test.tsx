@@ -1,3 +1,5 @@
+import { acceptSignupDocuments } from '../../test/acceptSignupDocuments'
+import { mockDialog } from '../../test/mockDialog'
 import { StrictMode } from 'react'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -6,6 +8,7 @@ import { AuthProvider, useAuth } from './AuthProvider'
 import AuthScreen from './AuthScreen'
 import { ApiError } from '../../api/httpClient'
 import type { AuthApi } from './authApi'
+mockDialog()
 const profile = { id: '1', email: 'user@example.com', nickname: 'User' }
 function fakeApi(): AuthApi {
   return { me: vi.fn().mockRejectedValue(new ApiError(401, 'UNAUTHENTICATED', 'login')),
@@ -39,7 +42,7 @@ describe('real authentication UI', () => {
     await user.type(await screen.findByLabelText('이메일'), profile.email)
     await user.type(screen.getByLabelText('닉네임'), ' Nick ')
     fireEvent.change(screen.getByLabelText('비밀번호'), { target: { value: '😀'.repeat(9) } })
-    await user.click(screen.getByRole('checkbox'))
+    acceptSignupDocuments();fireEvent.click(screen.getByRole('checkbox',{name:'만 14세 이상입니다 (필수)'}))
     expect(screen.getByRole('button', { name: '가입하기' })).toBeDisabled()
     fireEvent.change(screen.getByLabelText('비밀번호'), { target: { value: '😀'.repeat(15) } })
     fireEvent.change(screen.getByLabelText('비밀번호 확인'), { target: { value: '😀'.repeat(15) } })
@@ -49,7 +52,7 @@ describe('real authentication UI', () => {
     await user.click(screen.getByRole('button', { name: '인증번호 확인' }))
     await screen.findByText('이메일 인증이 완료됐어요.')
     await user.click(screen.getByRole('button', { name: '가입하기' }))
-    await waitFor(() => expect(api.signup).toHaveBeenCalledWith({ email: profile.email, nickname: 'Nick', password: '😀'.repeat(15), privacyPolicyVersion: 'v1', privacyAgreed: true, verificationToken: 'A'.repeat(43) }))
+    await waitFor(() => expect(api.signup).toHaveBeenCalledWith({ email: profile.email, nickname: 'Nick', password: '😀'.repeat(15), privacyPolicyVersion: '2026-12-01', privacyAgreed: true, termsVersion: '2026-12-01', termsAgreed: true, ageConfirmed: true, verificationToken: 'A'.repeat(43) }))
     expect(api.login).not.toHaveBeenCalled()
     expect(screen.queryByText(profile.email)).not.toBeInTheDocument()
   })
@@ -146,9 +149,9 @@ it('preserves signup inputs after nickname conflict and submits only API fields 
  const api=fakeApi();vi.mocked(api.signup).mockRejectedValueOnce(new ApiError(409,'CONFLICT','conflict',[{field:'nickname',message:'이미 사용 중인 닉네임입니다.'}]));start(api,true);
  await screen.findByLabelText('이메일');fireEvent.change(screen.getByLabelText('이메일'),{target:{value:profile.email}});fireEvent.change(screen.getByLabelText('닉네임'),{target:{value:'Nick'}});
  for(const label of ['비밀번호','비밀번호 확인'])fireEvent.change(screen.getByLabelText(label),{target:{value:' secure pass! '}});
- fireEvent.click(screen.getByRole('checkbox'));fireEvent.click(screen.getByRole('button',{name:'인증번호 받기'}));await screen.findByLabelText('인증번호');fireEvent.change(screen.getByLabelText('인증번호'),{target:{value:'012345'}});fireEvent.click(screen.getByRole('button',{name:'인증번호 확인'}));await screen.findByText('이메일 인증이 완료됐어요.');
+ acceptSignupDocuments();fireEvent.click(screen.getByRole('checkbox',{name:'만 14세 이상입니다 (필수)'}));fireEvent.click(screen.getByRole('button',{name:'인증번호 받기'}));await screen.findByLabelText('인증번호');fireEvent.change(screen.getByLabelText('인증번호'),{target:{value:'012345'}});fireEvent.click(screen.getByRole('button',{name:'인증번호 확인'}));await screen.findByText('이메일 인증이 완료됐어요.');
  fireEvent.click(screen.getByRole('button',{name:'가입하기'}));await screen.findByText('이미 사용 중인 닉네임입니다.');expect(screen.getByLabelText('닉네임')).toHaveAttribute('aria-invalid','true');expect(screen.getByLabelText('비밀번호 확인')).toHaveValue(' secure pass! ');
- fireEvent.change(screen.getByLabelText('닉네임'),{target:{value:'Available'}});expect(screen.queryByText('이미 사용 중인 닉네임입니다.')).not.toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'가입하기'}));await waitFor(()=>expect(api.signup).toHaveBeenCalledTimes(2));expect(vi.mocked(api.signup).mock.calls[1][0]).toEqual({email:profile.email,nickname:'Available',password:' secure pass! ',privacyPolicyVersion:'v1',privacyAgreed:true,verificationToken:'A'.repeat(43)});
+ fireEvent.change(screen.getByLabelText('닉네임'),{target:{value:'Available'}});expect(screen.queryByText('이미 사용 중인 닉네임입니다.')).not.toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'가입하기'}));await waitFor(()=>expect(api.signup).toHaveBeenCalledTimes(2));expect(vi.mocked(api.signup).mock.calls[1][0]).toEqual({email:profile.email,nickname:'Available',password:' secure pass! ',privacyPolicyVersion:'2026-12-01',privacyAgreed:true,termsVersion:'2026-12-01',termsAgreed:true,ageConfirmed:true,verificationToken:'A'.repeat(43)});
 })
 
 it('offers an unchecked remember choice and sends its selected value',async()=>{
