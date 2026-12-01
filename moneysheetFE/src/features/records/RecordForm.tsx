@@ -117,7 +117,7 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
     {!isFixed && <label className="field"><span>내용</span><input ref={contentInput} type="text" lang="ko" inputMode="text" value={title} onChange={event => setTitle(event.target.value)} required /></label>}
     {isMemo && <p className="form-help">완료·취소는 메모 목록의 체크박스에서 처리해 주세요.{item?.completedOn ? ` 완료일: ${item.completedOn}` : ''}</p>}
     {error && <p className="field-error" role="alert">{error}</p>}
-    <p className="form-help">{isMemo ? '메모는 Main 잔액에만 반영돼요. 완료한 날짜의 완료 목록에 저장됩니다.' : isFixed ? '지급일은 선택한 예산과 같은 월이어야 해요. 잔여 예산은 저장 후 계산돼요.' : kind === 'transactions' ? '카테고리는 비워둘 수 있어요. 저장한 기록은 다시 접속해도 확인할 수 있어요.' : '월별 수입·그 외 지출 기록입니다.'}</p>
+    {!isFixed && <p className="form-help">{isMemo ? '메모는 Main 잔액에만 반영돼요. 완료한 날짜의 완료 목록에 저장됩니다.' : kind === 'transactions' ? '카테고리는 비워둘 수 있어요. 저장한 기록은 다시 접속해도 확인할 수 있어요.' : '월별 수입·그 외 지출 기록입니다.'}</p>}
     <div className="form-actions"><button type="button" className="secondary-button" data-discard-input onClick={onCancel}>취소</button><button type="submit" className="primary-button">저장</button></div>
     {kind === 'transactions' && <button type="button" className="secondary-button" onClick={() => void submit(true)}>저장 및 계속 이어쓰기</button>}
     {item && <button type="button" className="delete-button" onClick={() => void remove()}>삭제</button>}
