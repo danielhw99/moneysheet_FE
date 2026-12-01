@@ -41,6 +41,10 @@
 .mini-panel, .fixed-panel { border-color: var(--divider); border-radius: var(--radius-md); background: #fff; }
 .panel-heading { color: var(--text); }
 .panel-heading .icon { color: var(--muted); }
+.daily-content .mini-panel, .daily-content .fixed-panel { overflow: hidden; }
+.daily-content .mini-panel[data-tone="transactions"] .panel-heading { background: #fef7d6; }
+.daily-content .mini-panel[data-tone="memos"] .panel-heading { background: #eef1ef; }
+.daily-content .fixed-panel[data-tone="fixed"] .panel-heading { background: #f5efe4; }
 .panel-add { color: var(--primary-dark); font-weight: 600; }
 .monthly-card { border-color: var(--divider); border-radius: 16px; box-shadow: 0 2px 7px rgb(25 50 36 / 3%); }
 .monthly-copy { min-width: 0; }

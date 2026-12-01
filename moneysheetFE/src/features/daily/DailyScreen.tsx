@@ -67,15 +67,15 @@ export default function Daily({ go, date, changeDate, openRecord, showNavigation
         </section>
         {!summaryBlocked&&date<summary.foodStartDate&&<p className="form-help">식비 시작일({summary.foodStartDate}) 이전이라 오늘 식비는 0원이에요. 내역·메모·실제 잔액은 기록할 수 있어요.</p>}
         <div className="split-panels">
-          <MiniList title="내역" onOpen={() => go('transactions')} addLabel="내역 추가" addDisabled={summaryBlocked || pending} onAdd={() => open('transactions', 'new')}>
+          <MiniList title="내역" tone="transactions" onOpen={() => go('transactions')} addLabel="내역 추가" addDisabled={summaryBlocked || pending} onAdd={() => open('transactions', 'new')}>
             {!summaryBlocked && dayTransactions.length === 0 && <p className="record-empty">해당 날짜의 내역이 없습니다.</p>}{dayTransactions.map(item => <button disabled={summaryBlocked || pending} className="compact-row" key={item.id} onClick={() => open('transactions', { id: item.id })}><span className="truncate">{item.title}</span><b className={item.direction === 'income' ? 'amount-income' : 'amount-expense'}>{signedWon(recordValue(item))}</b></button>)}
           </MiniList>
-          <MiniList title="메모" onOpen={() => go('memos')} addLabel="메모 추가" addDisabled={summaryBlocked || pending} onAdd={() => open('memos', 'new')}>
+          <MiniList title="메모" tone="memos" onOpen={() => go('memos')} addLabel="메모 추가" addDisabled={summaryBlocked || pending} onAdd={() => open('memos', 'new')}>
             {!summaryBlocked && activeMemos.length === 0 && <p className="record-empty">미완료 메모가 없습니다.</p>}
             {activeMemos.map(item => <div className="memo-row" key={item.id}><button className="checkbox" role="checkbox" aria-checked={false} aria-label={`${item.title} 완료`} disabled={pending || query.loading || !!query.error} onClick={() => void toggleMemo(item.id)} /><button className="memo-main" onClick={() => open('memos', { id: item.id })}><span className="truncate">{item.title}</span><b className={item.direction==='income'?'amount-income':'amount-expense'}>{signedWon(recordValue(item))}</b></button></div>)}
           </MiniList>
         </div>
-        <section className="fixed-panel">
+        <section className="fixed-panel" data-tone="fixed">
           <button className="panel-heading" onClick={() => go('fixed-pay')}><strong>고정지출</strong><span className="fixed-heading-summary"><small>고정비 잔액 <b data-testid="monthly-fixed-remaining">{foodSettings.loading || foodSettings.error || !foodSettings.data ? '—' : `${won(foodSettings.data.items.reduce((sum, item) => sum + item.remaining, 0))}원`}</b></small><Icon name="chevron" size={17} /></span></button>
           <div className="fixed-scroll">
             {!summaryBlocked && dayPayments.length === 0 && <p className="record-empty">해당 날짜의 지급 기록이 없습니다.</p>}

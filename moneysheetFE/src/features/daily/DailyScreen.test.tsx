@@ -187,3 +187,15 @@ it('formats a loaded and saved actual balance with commas while persisting a num
  await waitFor(()=>{expect(field).toHaveValue('2,345,678');expect(field).toBeDisabled()});
  expect(save).toHaveBeenCalledWith('2026-11-17',{actualBalance:2345678,locked:true});
 })
+
+it('marks Daily transaction, memo, and fixed-payment panels with distinct visual tones while keeping fixed remaining',async()=>{
+ const api=createMockDataAccess({today:()=> '2026-11-17'});
+ render(<DataProvider implementation={api}><Daily date="2026-11-17" go={()=>{}}/></DataProvider>);
+ const transactionsPanel=screen.getByRole('button',{name:'내역'}).closest('.mini-panel');
+ const memosPanel=screen.getByRole('button',{name:'메모'}).closest('.mini-panel');
+ const fixedPanel=screen.getByRole('button',{name:/^고정지출/}).closest('.fixed-panel');
+ expect(transactionsPanel).toHaveAttribute('data-tone','transactions');
+ expect(memosPanel).toHaveAttribute('data-tone','memos');
+ expect(fixedPanel).toHaveAttribute('data-tone','fixed');
+ await screen.findByTestId('monthly-fixed-remaining');
+})
