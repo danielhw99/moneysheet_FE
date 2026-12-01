@@ -41,3 +41,14 @@ Settings and signup use one shared document source and a native modal. Signup st
 Reference: MSIT Digital Content Standard Terms (2022-66), https://www.law.go.kr/admRulLsInfoP.do?admRulSeq=2100000216089 ; MCST Content User Protection Guidelines (2024-16), https://www.law.go.kr/LSW/admRulInfoP.do?admRulSeq=2100000237546 . Search-indexed provisions and official document metadata were consulted; the law.go.kr page body sometimes renders only its navigation. This is a MoneySheet-specific adapted draft, not verbatim adoption, official certification or a conclusion that all digital-commerce rules apply to the current free app.
 
 Rewritten into 17 articles and an effective-date appendix. Includes account/age, service and manual calculations, security, proportionate restrictions/appeals, user content rights, withdrawal, notices, fault-based liability and statutory jurisdiction. Paid purchase/delivery/points/refunds were not copied into a free service that does not implement those transactions. Proposed publication policy: normal terms changes 7 days; adverse/material changes 30 days plus email; no deemed consent; planned full termination notice 30 days. These notice commitments and separate terms acceptance require actual operational implementation before publication. Existing privacy text, age enforcement and API v1 are unchanged by this rewrite.
+
+## Privacy-guideline rewrite — 2026-12-01
+
+Primary references:
+- PIPC, 개인정보 처리방침 작성지침, 2026.4., official PDF downloaded from the attachment at https://www.privacy.go.kr/front/bbs/bbsView.do?bbsNo=BBSMSTR_000000000049&bbscttNo=20885 . Checked original PDF contents and structure, not a third-party template.
+- 표준 개인정보 보호지침, PIPC Notice 2025-4, 2025-04-11: https://www.law.go.kr/행정규칙/표준개인정보보호지침 . This is distinct from an individual ministry's internal privacy rules.
+- 개인정보 보호법 articles 21, 22-2, 26, 28-8, 30 and rights provisions; actual applicability and final disclosure need review, not certification by this code change.
+
+The privacy draft now follows purpose/items/methods, grounds and choices, children, retention/deletion, third parties, outsourcing/foreign transfers, safeguards, cookies/storage, rights, automated decisions, contact/remedies and policy history. Non-applicable guideline topics are not copied as implemented features. Terms were not changed. No phone number, legal entity, foreign country, retention period or DPA was fabricated. Account deletion and token validity are separated from backup/physical erasure. Email verification source shows a sentDate-based one-day cleanup cutoff; scheduler timing and actual running state remain to verify.
+
+Release is still blocked by the explicitly listed facts and operational/consent gaps. Do not remove draft labeling solely because the document now has formal headings. The historical v1 field remains unchanged and does not establish new consent.
