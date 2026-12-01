@@ -25,7 +25,7 @@ export default function AppSelect({ onValueChange, children, disabled, ...props 
  return <>
   <select {...props} ref={trigger} disabled={disabled} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? id : undefined}
    onChange={event => onValueChange(event.target.value)}
-   onPointerDown={event => { event.preventDefault(); show() }}
+   onPointerDown={event => { event.preventDefault() }}
    onClick={event => { event.preventDefault(); show() }}
    onKeyDown={event => { if (['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(event.key)) { event.preventDefault(); show() } }}>
    {children}

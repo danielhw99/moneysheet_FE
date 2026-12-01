@@ -1,3 +1,4 @@
+import { version as appVersion } from '../../../package.json'
 import AccountManagement from './AccountManagement'
 import type { Screen } from '../../types/navigation'
 import Icon from '../../components/Icon'
@@ -11,7 +12,7 @@ export default function SimpleSettings({ type, go }: { type: 'account' | 'settin
         <button><span>이용약관</span><Icon name="chevron" /></button>
         <button><span>개인정보처리방침</span><Icon name="chevron" /></button>
         <button><span>오픈소스 라이선스</span><Icon name="chevron" /></button>
-        <div className="version">moneysheet 버전 1.0.0</div>
+        <div className="version">moneysheet 버전 {appVersion}</div>
       </div>}
     </main>
   )

@@ -451,7 +451,7 @@
 .setup-guide { flex-shrink: 0; display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; margin: 0 12px 8px; border-radius: var(--radius-md); background: var(--primary-soft); }
 .setup-guide b { font-size: 13px; }
 .setup-guide p { font-size: 12px; line-height: 1.6; margin: 4px 0 0; }
-.setup-guide .text-button { flex-shrink: 0; min-height: 36px; font-size: 11px; }
+.setup-guide .text-button { flex-shrink: 0; min-height: 36px; padding-inline: 16px; font-size: 11px; }
 .guide-dialog { box-sizing: border-box; width: min(358px, calc(100vw - 32px)); max-height: min(812px, calc(100dvh - 32px)); margin: auto; border: 1px solid var(--divider); border-radius: var(--radius-lg); padding: 20px; color: var(--text); background: white; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; overflow-wrap: anywhere; }
 .guide-dialog::backdrop { background: rgb(0 0 0 / 40%); }
 .guide-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -542,7 +542,7 @@
 .home-calendar-content .day-cell:nth-last-child(-n+7) { padding-bottom: 68px; }
 .home-calendar-content .day-cell.selected { box-shadow: none; background: #f0f8f3; }
 .home-calendar-content .day-number { align-self: center; }
-.home-calendar-loading { position: absolute; top: 110px; left: 50%; transform: translateX(-50%); border-radius: var(--radius-sm); background: white; box-shadow: 0 2px 10px #0001; pointer-events: none; }
+.home-calendar-loading { position: absolute; z-index: 2; top: 110px; left: 50%; transform: translateX(-50%); border-radius: var(--radius-sm); background: white; box-shadow: 0 2px 10px #0001; pointer-events: none; }
 .signed-in-frame:has(.app-settings-dock) .home-content .home-month-head, .home-month-head { justify-content: space-between; gap: 4px; padding: 0 56px 0 12px; }
 .home-month-head .home-month-picker { display: inline-flex; flex: 1; min-width: 0; gap: 5px; justify-content: flex-start; padding: 0; font-size: clamp(17px, 5vw, 20px); }
 .home-month-picker > span:first-child { white-space: nowrap; }
@@ -592,3 +592,31 @@
 .tutorial-welcome .tutorial-body { text-align:center; }
 .welcome-brand { letter-spacing:3px; font-weight:700; margin-top:24px; }
 .welcome-symbol { font-size:64px; color:#397a60; margin:32px auto; }
+
+/* Compact confirmed items in monthly budget preparation. */
+.setup-saved-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.setup-saved-name { flex: 1 1 100px; min-width: 0; display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
+.setup-saved-name small { color: var(--secondary); }
+.setup-saved-row > strong { white-space: nowrap; font-size: 14px; }
+.setup-saved-actions { display: flex; gap: 6px; margin-left: auto; }
+.setup-saved-actions button { min-width: 44px; min-height: 44px; width: auto; margin: 0; padding: 8px 12px; }
+
+.budget-setup-screen .add-budget { display: block; width: fit-content; max-width: 100%; min-height: 44px; padding-inline: 24px; margin: 12px auto 0; align-self: center; }
+
+.food-settings-fields .food-settings-options > .form-help { margin-block: 12px; }
+
+.tutorial-dialog .tutorial-header .text-button { width: auto; flex: 0 0 auto; min-width: 44px; min-height: 44px; padding: 8px 12px; margin: 0; white-space: nowrap; }
+
+.food-payment-notice { display: flex; align-items: center; gap: 4px; }
+.food-payment-notice > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.food-payment-help { position: relative; flex: 0 0 44px; padding: 0; display: inline-grid; place-items: center; width: 44px; height: 44px; border: 0; background: transparent; color: var(--primary-dark); font-weight: 700; cursor: pointer; }
+.food-payment-help:focus-visible { outline: 2px solid var(--primary-dark); border-radius: 50%; }
+.food-payment-tooltip { position: fixed; z-index: 100; box-sizing: border-box; padding: 14px 16px; border: 1px solid var(--divider); border-radius: 16px; background: white; color: var(--text); box-shadow: 0 6px 24px #19322426; font-size: 12px; line-height: 1.7; overflow-y: auto; overflow-wrap: anywhere; }
+.food-payment-tooltip p { margin: 10px 0 0; }
+
+.food-payment-help::before { content: ""; position: absolute; width: 24px; height: 24px; border: 1px solid #b7cfc1; border-radius: 50%; pointer-events: none; }
+.food-payment-help:hover { background: #e7f2eb; border-radius: 50%; }
+
+.food-payment-instructions { margin-top: 20px; padding: 16px; background: var(--surface); border: 1px solid var(--divider); border-radius: var(--radius-md); color: var(--secondary); font-size: 12px; line-height: 1.7; }
+.food-payment-instructions > b { color: var(--text); }
+.food-payment-instructions p { margin: 10px 0 0; }
