@@ -39,7 +39,14 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
   const isMemo = kind === 'memos'
   const isFixed = kind === 'fixed-pay'
   const amountLabel = isFixed ? '이번 지급액' : isMemo ? direction === 'income' ? '임시 입금 금액' : '임시 출금 금액' : kind === 'transactions' ? direction === 'income' ? '입금 금액' : '지출 금액' : '금액'
-  const selectedBudget = budget?.items.find(value => value.id === budgetItemId)
+  const budgetItems = budget?.items ?? []
+  const selectableBudgets = item
+    ? budgetItems
+    : budgetItems.filter(value => !value.complete && value.remaining > 0)
+  const allBudgetsComplete = isFixed && !item && budgetItems.length > 0 && selectableBudgets.length === 0
+  const selectedBudget = budgetItems.find(value => value.id === budgetItemId)
+  const ownPayment = selectedBudget && item?.budgetItemId === selectedBudget.id ? item.amount : 0
+  const availablePayment = selectedBudget ? Math.max(0, selectedBudget.amount - selectedBudget.paid + ownPayment) : 0
   const managementMonth = initialDate.slice(0, 7)
   useUnsavedChanges(time !== originalTime.current || date !== (item?.date ?? continuation?.date ?? initialDate) || direction !== (item?.direction ?? continuation?.direction ?? 'expense') || amount !== (item ? won(Math.abs(item.amount)) : '') || title !== (item?.title ?? '') || categoryId !== (item?.categoryId ?? continuation?.categoryId ?? null) || budgetItemId !== (item?.budgetItemId ?? ''))
   const submit = async (keepWriting = false) => {
@@ -60,10 +67,8 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
     const validationError = validateRecord(kind, draft, managementMonth)
     if (validationError) { setError(validationError); return }
     if (isFixed && selectedBudget) {
-      const ownPayment = item?.budgetItemId === selectedBudget.id ? item.amount : 0
-      const available = selectedBudget.amount - (selectedBudget.paid - ownPayment)
-      if (value > available) {
-        setError(`지급 가능한 금액은 ${won(Math.max(available, 0))}원이에요. 초과 지급하려면 예산을 먼저 수정해 주세요.`)
+      if (value > availablePayment) {
+        setError(`지급 가능한 금액은 ${won(availablePayment)}원이에요. 초과 지급하려면 예산을 먼저 수정해 주세요.`)
         return
       }
     }
@@ -99,15 +104,20 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
       <div className="field"><span>시간</span><TimePicker value={time} onChange={setTime} disabled={blocked} /></div>
     </div>
     {isFixed && <>
-      <label className="field"><span>고정지출 예산 항목</span><AppSelect aria-label="고정지출 예산 항목" value={budgetItemId} onValueChange={setBudgetItemId}><option value="">항목 선택</option>{(budget?.items ?? []).map(value => <option key={value.id} value={value.id}>{value.name}</option>)}</AppSelect></label>
+      <label className="field"><span>고정지출 예산 항목</span><AppSelect aria-label="고정지출 예산 항목" value={budgetItemId} onValueChange={setBudgetItemId}><option value="">항목 선택</option>{selectableBudgets.map(value => <option key={value.id} value={value.id}>{value.name}</option>)}</AppSelect></label>
+      {allBudgetsComplete && <p className="form-help">이번 달 고정지출 항목이 모두 지급 완료되었어요.</p>}
       {selectedBudget && <div className="read-only-pair"><span>항목 예산<b>{won(selectedBudget.amount)}원</b></span><span>월 누적 지급<b>{won(selectedBudget.paid)}원</b></span></div>}
     </>}
     {kind === 'transactions' && <CategoryPicker key={direction} value={categoryId} onChange={setCategoryId} scope="mainTransaction" direction={direction} />}
     <label className="field"><span>{amountLabel}</span><div className="money-input"><MoneyInput aria-label={amountLabel} value={amount} onValueChange={setAmount} required /><b>원</b></div></label>
+    {isFixed && <button type="button" className="secondary-button" disabled={blocked || !selectedBudget || availablePayment <= 0} onClick={() => {
+      if (blocked || !selectedBudget || availablePayment <= 0) return
+      setAmount(won(availablePayment)); setError('')
+    }}>잔액 모두 입력</button>}
     {!isFixed && <label className="field"><span>내용</span><input ref={contentInput} type="text" lang="ko" inputMode="text" value={title} onChange={event => setTitle(event.target.value)} required /></label>}
     {isMemo && <p className="form-help">완료·취소는 메모 목록의 체크박스에서 처리해 주세요.{item?.completedOn ? ` 완료일: ${item.completedOn}` : ''}</p>}
     {error && <p className="field-error" role="alert">{error}</p>}
-    <p className="form-help">{isMemo ? '메모는 Main 잔액에만 반영돼요. 완료한 날짜의 완료 목록에 저장됩니다.' : isFixed ? '지급일은 선택한 예산과 같은 월이어야 해요. 잔여 예산은 저장 후 계산돼요.' : kind === 'transactions' ? '카테고리는 비워둘 수 있어요. 저장한 기록은 다시 접속해도 확인할 수 있어요.' : '월별 수입·그 외 지출 기록입니다.'}</p>
+    {!isFixed && <p className="form-help">{isMemo ? '메모는 Main 잔액에만 반영돼요. 완료한 날짜의 완료 목록에 저장됩니다.' : kind === 'transactions' ? '카테고리는 비워둘 수 있어요. 저장한 기록은 다시 접속해도 확인할 수 있어요.' : '월별 수입·그 외 지출 기록입니다.'}</p>}
     <div className="form-actions"><button type="button" className="secondary-button" data-discard-input onClick={onCancel}>취소</button><button type="submit" className="primary-button">저장</button></div>
     {kind === 'transactions' && <button type="button" className="secondary-button" onClick={() => void submit(true)}>저장 및 계속 이어쓰기</button>}
     {item && <button type="button" className="delete-button" onClick={() => void remove()}>삭제</button>}

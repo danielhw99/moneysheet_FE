@@ -20,10 +20,10 @@ describe('budget preparation', () => {
     await screen.findByRole('button', { name: '다음' })
     fireEvent.click(screen.getByRole('button', { name: '다음' }))
 
-    for (const label of ['주중 식비', '토요일 식비', '일요일 식비']) fireEvent.change(screen.getByLabelText(label), { target: { value: '11000' } })
+    for (const label of ['주중 하루 식비', '토요일 하루 식비', '일요일 하루 식비']) fireEvent.change(screen.getByLabelText(label), { target: { value: '11000' } })
     fireEvent.click(screen.getByRole('button', { name: '예산 저장' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('저장 실패')
-    expect(screen.getByLabelText('주중 식비')).toHaveValue('11000')
+    expect(screen.getByLabelText('주중 하루 식비')).toHaveValue('11,000')
     expect(api.setupBudget).toHaveBeenCalledWith(currentMonth(), { items: [], foodStartDate:new Date().toLocaleDateString('sv-SE').slice(0,7)+'-01',food: { paymentMode: 'threeInstallments', weekday: 11000, saturday: 11000, sunday: 11000 } })
   })
   it('saves required food with no fixed items', async () => {
@@ -32,8 +32,8 @@ describe('budget preparation', () => {
     api.setupBudget=vi.fn().mockResolvedValue({})
     render(<DataProvider implementation={api}><BudgetSetupScreen month={currentMonth()} onDone={done} onCancel={vi.fn()}/></DataProvider>)
     fireEvent.click(await screen.findByRole('button',{name:'다음'}))
-    for(const name of ['주중 식비','토요일 식비','일요일 식비']) fireEvent.change(screen.getByLabelText(name),{target:{value:'11000'}})
-    expect(screen.getByLabelText('주중 식비')).toBeRequired()
+    for(const name of ['주중 하루 식비','토요일 하루 식비','일요일 하루 식비']) fireEvent.change(screen.getByLabelText(name),{target:{value:'11000'}})
+    expect(screen.getByLabelText('주중 하루 식비')).toBeRequired()
     fireEvent.click(screen.getByRole('button',{name:'예산 저장'}))
     await waitFor(()=>expect(done).toHaveBeenCalledWith(true))
     expect(api.setupBudget).toHaveBeenCalledWith(currentMonth(),{items:[],foodStartDate:new Date().toLocaleDateString('sv-SE').slice(0,7)+'-01',food:{paymentMode:'threeInstallments',weekday:11000,saturday:11000,sunday:11000}})
@@ -103,7 +103,7 @@ describe('budget preparation', () => {
     const done = vi.fn()
     render(<DataProvider implementation={api}><BudgetSetupScreen month={currentMonth()} onDone={done} onCancel={vi.fn()} /></DataProvider>)
     await waitFor(() => expect(done).toHaveBeenCalledWith(false))
-    expect(screen.queryByLabelText('주중 식비')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('주중 하루 식비')).not.toBeInTheDocument()
   })
 
   it('skipping the tutorial never finalizes the budget or loses food input', async () => {
@@ -119,13 +119,13 @@ describe('budget preparation', () => {
     await screen.findByRole('complementary', { name: '첫 예산 설정 안내' })
     fireEvent.click(screen.getByRole('button', { name: '다음' }))
 
-    for (const label of ['주중 식비', '토요일 식비', '일요일 식비']) fireEvent.change(screen.getByLabelText(label), { target: { value: '11000' } })
+    for (const label of ['주중 하루 식비', '토요일 하루 식비', '일요일 하루 식비']) fireEvent.change(screen.getByLabelText(label), { target: { value: '11000' } })
     fireEvent.click(screen.getByRole('button', { name: '확인' }))
     expect(screen.getByTestId('tutorial-state')).toHaveTextContent('skipped')
     expect(api.setupBudget).not.toHaveBeenCalled(); expect(done).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: '예산 저장' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('실패')
-    expect(screen.getByLabelText('주중 식비')).toHaveValue('11000')
+    expect(screen.getByLabelText('주중 하루 식비')).toHaveValue('11,000')
     expect(done).not.toHaveBeenCalled()
     localStorage.clear()
   })
@@ -139,7 +139,7 @@ describe('budget preparation', () => {
     fireEvent.click(screen.getByRole('button', { name: '예산 저장' }))
     expect(await screen.findByRole('alert')).toBeInTheDocument()
 
-    for (const label of ['주중 식비', '토요일 식비', '일요일 식비']) fireEvent.change(screen.getByLabelText(label), { target: { value: '0' } })
+    for (const label of ['주중 하루 식비', '토요일 하루 식비', '일요일 하루 식비']) fireEvent.change(screen.getByLabelText(label), { target: { value: '0' } })
     fireEvent.click(screen.getByRole('button', { name: '예산 저장' }))
     expect(api.setupBudget).not.toHaveBeenCalled()
   })
@@ -170,7 +170,7 @@ describe('budget preparation', () => {
     await act(async () => { reject(new Error('저장 실패')) })
     expect(await screen.findByRole('alert')).toHaveTextContent('저장 실패')
     expect(screen.getByRole('button', { name: '예산 저장' })).toBeEnabled()
-    expect(screen.getByLabelText('주중 식비')).toHaveValue('11000')
+    expect(screen.getByLabelText('주중 하루 식비')).toHaveValue('11000')
   })
 
 })

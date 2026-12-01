@@ -262,3 +262,14 @@ it('preserves a new record when browser Back is cancelled and discards it only a
  expect(await screen.findByText('Main 계산 잔액')).toBeInTheDocument()
  expect(screen.queryByLabelText('지출 금액')).not.toBeInTheDocument()
 })
+
+it('opens fixed budget settings for the month viewed on home',async()=>{
+ render(<App authApi={auth()}/>)
+ await screen.findByRole('button',{name:new RegExp('^'+today+'$')})
+ await userEvent.click(screen.getByRole('button',{name:'이전 달'}))
+ await userEvent.click(screen.getByRole('button',{name:'앱 설정'}))
+ await userEvent.click(screen.getByRole('button',{name:'고정비 설정'}))
+ expect(await screen.findByText('기본지출',{selector:'.topbar-title'})).toBeInTheDocument()
+ const previous=localDateValue(new Date(Number(today.slice(0,4)),Number(today.slice(5,7))-1,0)).slice(0,7)
+ await waitFor(()=>expect(vi.mocked(fetch).mock.calls.filter(([url])=>String(url).includes('/budget')).at(-1)?.[0]).toContain(previous))
+})

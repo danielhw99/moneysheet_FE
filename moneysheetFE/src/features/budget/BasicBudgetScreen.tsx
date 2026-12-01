@@ -76,7 +76,7 @@ export default function BasicBudget({ go, month, locked, setLocked }: { go: (s: 
       {saveError && <p className="query-status" role="alert">{saveError}</p>}
       <div className="budget-columns">
         <section className="budget-column">
-          <div className="column-head fixed-budget-head"><b>고정지출</b><span>합계 <strong>{won(budget.fixedTotal)}원</strong></span><button type="button" className="primary-button add-budget" disabled={pastMonth || futureMonth || pending || query.loading || !!query.error} onClick={() => { if (locked) setLocked(false); setEditing('new') }}>{locked ? '잠금 해제하고 고정비 추가' : '+ 고정비 추가'}</button></div>
+          <div className="column-head fixed-budget-head"><b>고정지출</b><span>합계 <strong>{won(budget.fixedTotal)}원</strong></span><span>고정비 잔액 <strong data-testid="monthly-fixed-remaining">{query.loading || query.error ? '—' : `${won(budget.items.reduce((sum, item) => sum + item.remaining, 0))}원`}</strong></span><button type="button" className="primary-button add-budget" disabled={pastMonth || futureMonth || pending || query.loading || !!query.error} onClick={() => { if (locked) setLocked(false); setEditing('new') }}>{locked ? '잠금 해제하고 고정비 추가' : '+ 고정비 추가'}</button></div>
           <div className="column-scroll">
             {budget.items.length === 0 && <p className="budget-empty">등록한 고정비가 없어요. 위의 고정비 추가 버튼으로 입력하세요.</p>}
             {budget.items.map(item => {

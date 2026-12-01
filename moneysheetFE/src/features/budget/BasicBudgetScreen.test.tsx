@@ -48,7 +48,7 @@ describe('food draft refresh', () => {
     changeServer()
     view.rerender(<DataProvider implementation={api} refreshToken={1}><Editor /></DataProvider>)
     await waitFor(() => expect(api.getBudget).toHaveBeenCalledTimes(2))
-    expect(screen.getByLabelText(/주중/)).toHaveValue('12345')
+    expect(screen.getByLabelText(/주중/)).toHaveValue('12,345')
   })
   it('opens missing current-month setup automatically and keeps edits through prepare refresh', async () => {
     const api = createMockDataAccess()
@@ -57,12 +57,12 @@ describe('food draft refresh', () => {
     api.getBudget = vi.fn().mockRejectedValueOnce(new ApiError(409, 'BUDGET_NOT_READY', '예산 미설정')).mockReturnValueOnce(refreshed)
     api.prepareBudget = vi.fn().mockResolvedValue({ month: currentMonth(), status: 'draft',foodStartDateEditable:true, copiedFromMonth: null, items: [], foodStartDate:new Date().toLocaleDateString('sv-SE').slice(0,7)+'-01',food: { paymentMode: 'threeInstallments', weekday: null, saturday: null, sunday: null } })
     render(<DataProvider implementation={api}><Editor /></DataProvider>)
-    const food = await screen.findByLabelText('주중 식비')
+    const food = await screen.findByLabelText('주중 하루 식비')
     expect(screen.queryByRole('button', { name: '예산 설정 시작' })).not.toBeInTheDocument()
     fireEvent.change(food, { target: { value: '12345' } })
     await waitFor(() => expect(api.getBudget).toHaveBeenCalledTimes(2))
     await act(async () => { finishRefresh(); await refreshed.catch(() => undefined) })
-    expect(screen.getByLabelText('주중 식비')).toHaveValue('12345')
+    expect(screen.getByLabelText('주중 하루 식비')).toHaveValue('12,345')
     expect(api.prepareBudget).toHaveBeenCalledTimes(1)
   })
 
