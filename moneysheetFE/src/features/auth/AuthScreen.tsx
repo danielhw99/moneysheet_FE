@@ -1,5 +1,5 @@
 import LegalNoticeDialog from '../legal/LegalNoticeDialog'
-import { SIGNUP_PRIVACY_VERSION, type LegalDocumentKind } from '../legal/legalDocuments'
+import { SIGNUP_PRIVACY_VERSION, SIGNUP_TERMS_VERSION, type LegalDocumentKind } from '../legal/legalDocuments'
 import { useRef, useState } from 'react'
 import type { Screen } from '../../types/navigation'
 import Icon from '../../components/Icon'
@@ -17,9 +17,10 @@ export default function AuthScreen({ go, signup = false }: { go: (s: Screen) => 
   const [rememberMe, setRememberMe] = useState(false)
   const [agreed, setAgreed] = useState(false)
   const [termsAgreed, setTermsAgreed] = useState(false)
+  const [ageConfirmed, setAgeConfirmed] = useState(false)
   const [verificationToken, setVerificationToken] = useState('')
   const [verificationRevision, setVerificationRevision] = useState(0)
-  const [touched, setTouched] = useState({ email: false, nickname: false, password: false, confirmation: false, agreed: false })
+  const [touched, setTouched] = useState({ email: false, nickname: false, password: false, confirmation: false, termsAgreed: false, privacyAgreed: false, ageConfirmed: false })
   const [serverErrors, setServerErrors] = useState<Record<string, string>>({})
   const [failure, setFailure] = useState('')
   const submitting = useRef(false)
@@ -29,20 +30,22 @@ export default function AuthScreen({ go, signup = false }: { go: (s: Screen) => 
     nickname: signup && (!nickname.trim() || nickname.trim().length > 50) ? '닉네임을 1~50자로 입력해 주세요.' : '',
     password: !password.length ? '비밀번호를 입력해 주세요.' : (signup ? length < 10 || length > 20 : length > 128) ? (signup ? '비밀번호는 10~20자로 입력해 주세요.' : '비밀번호는 128자 이내로 입력해 주세요.') : '',
     confirmation: signup && (!confirmation || confirmation !== password) ? '비밀번호가 일치하지 않아요.' : '',
-    agreed: signup && (!agreed || !termsAgreed) ? '이용약관과 개인정보처리방침을 확인하고 동의해 주세요.' : '',
+    termsAgreed: signup && !termsAgreed ? '이용약관을 확인하고 동의해 주세요.' : '',
+    privacyAgreed: signup && !agreed ? '개인정보처리방침을 확인하고 동의해 주세요.' : '',
+    ageConfirmed: signup && !ageConfirmed ? '만 14세 이상인지 확인해 주세요.' : '',
   }
   const canSubmit = Object.values(errors).every(error => !error) && !auth.busy && (!signup || !!verificationToken)
   const touch = (field: keyof typeof touched) => setTouched(previous => ({ ...previous, [field]: true }))
   const edit = (field: string) => { setFailure(''); setServerErrors(previous => ({ ...previous, [field]: '' })) }
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
-    setTouched({ email: true, nickname: true, password: true, confirmation: true, agreed: true })
+    setTouched({ email: true, nickname: true, password: true, confirmation: true, termsAgreed: true, privacyAgreed: true, ageConfirmed: true })
     if (!canSubmit || submitting.current) return
     submitting.current = true; setFailure(''); setServerErrors({})
     try {
       const input = { email: email.trim().toLowerCase(), password }
       if (signup) {
-        await auth.signup({ ...input, nickname: nickname.trim(), privacyPolicyVersion: SIGNUP_PRIVACY_VERSION, privacyAgreed: agreed, verificationToken })
+        await auth.signup({ ...input, nickname: nickname.trim(), privacyPolicyVersion: SIGNUP_PRIVACY_VERSION, privacyAgreed: agreed, termsAgreed, termsVersion: SIGNUP_TERMS_VERSION, ageConfirmed, verificationToken })
         go('login')
       } else await auth.login({ ...input, rememberMe })
     } catch (error) {
@@ -83,15 +86,24 @@ export default function AuthScreen({ go, signup = false }: { go: (s: Screen) => 
         {fieldError('confirmation') && <small className="field-error" id="auth-confirmation-error">{fieldError('confirmation')}</small>}
       </label>}
       {signup && <div className="signup-legal-consents">
-        {([{kind:'terms',title:'이용약관',checked:termsAgreed,setChecked:setTermsAgreed},{kind:'privacy',title:'개인정보처리방침',checked:agreed,setChecked:setAgreed}] as const).map(item=><label className="policy" key={item.kind}>
-          <input type="checkbox" required aria-label={`${item.title} 동의 (필수)`} disabled={auth.busy} checked={item.checked} onChange={event=>{
-            touch('agreed');edit('privacyAgreed')
-            if(event.target.checked)setLegal(item.kind)
-            else item.setChecked(false)
-          }}/>
-          <span><a href={`#legal-${item.kind}`} onClick={event=>{event.preventDefault();if(!auth.busy)setLegal(item.kind)}} aria-disabled={auth.busy}>{item.title}</a> 동의 (필수)</span>
-        </label>)}
-        {fieldError('agreed') && <small className="field-error">{fieldError('agreed')}</small>}
+        {([{kind:'terms',title:'이용약관',field:'termsAgreed',version:'termsVersion',checked:termsAgreed,setChecked:setTermsAgreed},{kind:'privacy',title:'개인정보처리방침',field:'privacyAgreed',version:'privacyPolicyVersion',checked:agreed,setChecked:setAgreed}] as const).map(item=>{
+          const error=[fieldError(item.field),serverErrors[item.version]].filter(Boolean).join(' ')
+          return <div key={item.kind}>
+            <label className="policy">
+              <input type="checkbox" required aria-label={`${item.title} 동의 (필수)`} aria-invalid={!!error} aria-describedby={error?`auth-${item.kind}-error`:undefined} disabled={auth.busy} checked={item.checked} onChange={event=>{
+                touch(item.field);edit(item.field);edit(item.version)
+                if(event.target.checked)setLegal(item.kind)
+                else item.setChecked(false)
+              }}/>
+              <span><a href={`#legal-${item.kind}`} onClick={event=>{event.preventDefault();if(!auth.busy)setLegal(item.kind)}} aria-disabled={auth.busy}>{item.title}</a> 동의 (필수)</span>
+            </label>
+            {error && <small className="field-error" id={`auth-${item.kind}-error`}>{error}</small>}
+          </div>
+        })}
+        <div>
+          <label className="policy"><input type="checkbox" required aria-label="만 14세 이상입니다 (필수)" checked={ageConfirmed} disabled={auth.busy} aria-invalid={!!fieldError('ageConfirmed')} aria-describedby={fieldError('ageConfirmed')?'auth-age-error':undefined} onChange={event=>{setAgeConfirmed(event.target.checked);touch('ageConfirmed');edit('ageConfirmed')}}/><span>만 14세 이상입니다 (필수)</span></label>
+          {fieldError('ageConfirmed') && <small className="field-error" id="auth-age-error">{fieldError('ageConfirmed')}</small>}
+        </div>
       </div>}
       {!signup && <div><label className="policy"><input type="checkbox" checked={rememberMe} disabled={auth.busy} onChange={event => setRememberMe(event.target.checked)} /> <span>로그인 유지</span></label>
         <p className="form-help">이 브라우저에서 최대 30일간 유지돼요. 공용 기기에서는 선택하지 마세요.</p></div>}
@@ -101,9 +113,8 @@ export default function AuthScreen({ go, signup = false }: { go: (s: Screen) => 
     </form>
     <button className="text-button" type="button" disabled={auth.busy} onClick={() => go(signup ? 'login' : 'signup')}>{signup ? '이미 계정이 있어요 · 로그인' : '처음이신가요? 회원가입'}</button>
     <LegalNoticeDialog kind={legal} disabled={auth.busy} onClose={()=>setLegal(null)} onAgree={()=>{
-      if(legal==='terms')setTermsAgreed(true)
-      if(legal==='privacy')setAgreed(true)
-      touch('agreed');edit('privacyAgreed')
+      if(legal==='terms'){setTermsAgreed(true);touch('termsAgreed');edit('termsAgreed');edit('termsVersion')}
+      if(legal==='privacy'){setAgreed(true);touch('privacyAgreed');edit('privacyAgreed');edit('privacyPolicyVersion')}
     }}/>
   </main>
 }

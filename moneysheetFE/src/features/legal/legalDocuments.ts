@@ -1,5 +1,6 @@
-// Shared display content. Draft revision is NOT a new consent or API version.
-export const SIGNUP_PRIVACY_VERSION = 'v1'
+// New signups explicitly accept these versions; historical user consent is unchanged.
+export const SIGNUP_PRIVACY_VERSION = '2026-12-01'
+export const SIGNUP_TERMS_VERSION = '2026-12-01'
 export type LegalDocumentKind = 'terms' | 'privacy' | 'opensource'
 export const legalDocuments = {
   "terms": {

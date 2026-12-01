@@ -1,5 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
+import { ApiError } from '../../api/httpClient'
+import { acceptSignupDocuments } from '../../test/acceptSignupDocuments'
 import { mockDialog } from '../../test/mockDialog'
 import AuthScreen from '../auth/AuthScreen'
 import LegalNoticeDialog from './LegalNoticeDialog'
@@ -45,12 +47,18 @@ it('preserves input and only enables signup after both documents are explicitly 
  expect(screen.getByRole('button',{name:'확인하고 동의'})).toBeDisabled()
  reachEnd(screen.getByRole('dialog'))
  fireEvent.click(screen.getByRole('button',{name:'확인하고 동의'}))
- expect(privacy).toBeChecked();expect(submit).toBeEnabled()
+ expect(privacy).toBeChecked();expect(submit).toBeDisabled()
+ const age=screen.getByRole('checkbox',{name:'만 14세 이상입니다 (필수)'})
+ expect(age).not.toBeChecked()
+ fireEvent.submit(submit.closest('form')!);expect(auth.signup).not.toHaveBeenCalled()
+ fireEvent.click(age);expect(submit).toBeEnabled()
+ fireEvent.click(age);expect(submit).toBeDisabled()
+ fireEvent.click(age)
  expect(screen.getByLabelText('이메일')).toHaveValue('person@example.com')
  fireEvent.click(terms);expect(terms).not.toBeChecked();expect(submit).toBeDisabled()
  fireEvent.click(terms);reachEnd(screen.getByRole('dialog'));fireEvent.click(screen.getByRole('button',{name:'확인하고 동의'}))
  fireEvent.click(submit)
- await waitFor(()=>expect(auth.signup).toHaveBeenCalledWith(expect.objectContaining({privacyPolicyVersion:'v1',privacyAgreed:true})))
+ await waitFor(()=>expect(auth.signup).toHaveBeenCalledWith(expect.objectContaining({privacyPolicyVersion:'2026-12-01',privacyAgreed:true,termsAgreed:true,termsVersion:'2026-12-01',ageConfirmed:true})))
  expect(go).toHaveBeenCalledWith('login')
 })
 
@@ -63,4 +71,27 @@ it('allows a short document without scrolling and resets completion for a differ
  expect(screen.getByRole('button',{name:'확인하고 동의'})).toBeEnabled()
  view.rerender(<LegalNoticeDialog kind="privacy" onClose={onClose} onAgree={onAgree}/>)
  expect(screen.getByRole('button',{name:'확인하고 동의'})).toBeDisabled()
+})
+
+it.each(['termsAgreed','termsVersion','privacyAgreed','privacyPolicyVersion','ageConfirmed'])('shows %s validation at its consent row and preserves the form',async field=>{
+ auth.signup.mockClear()
+ auth.signup.mockRejectedValueOnce(new ApiError(400,'VALIDATION','validation',[{field,message:`invalid ${field}`}]))
+ const go=vi.fn();render(<AuthScreen signup go={go}/>)
+ for(const [label,value] of [['이메일','person@example.com'],['닉네임','test'],['비밀번호','password1234'],['비밀번호 확인','password1234']])fireEvent.change(screen.getByLabelText(label),{target:{value}})
+ acceptSignupDocuments()
+ fireEvent.click(screen.getByRole('checkbox',{name:'만 14세 이상입니다 (필수)'}))
+ const submit=screen.getByRole('button',{name:'가입하기'})
+ expect(submit).toBeDisabled()
+ fireEvent.click(screen.getByRole('button',{name:'verify'}))
+ fireEvent.click(submit)
+ const checkbox=screen.getByRole('checkbox',{name:field.startsWith('terms')?/이용약관/:field.startsWith('privacy')?/개인정보처리방침/:/만 14세/})
+ await waitFor(()=>expect(checkbox).toHaveAccessibleDescription(`invalid ${field}`))
+ expect(checkbox).toHaveAttribute('aria-invalid','true')
+ expect(checkbox).toBeChecked()
+ expect(screen.getByLabelText('이메일')).toHaveValue('person@example.com')
+ expect(screen.getByLabelText('비밀번호')).toHaveValue('password1234')
+ expect(screen.getByLabelText('닉네임')).toHaveValue('test')
+ expect(go).not.toHaveBeenCalled()
+ fireEvent.click(checkbox)
+ expect(screen.queryByText(`invalid ${field}`)).not.toBeInTheDocument()
 })
