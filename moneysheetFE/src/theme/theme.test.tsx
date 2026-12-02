@@ -24,12 +24,12 @@ it('defaults to light, restores dark and falls back for an invalid stored value'
 })
 
 it('changes the mode in settings and preserves it when settings remount', () => {
- const { unmount } = render(<SettingsScreen type="settings" go={() => {}} />)
+ const { unmount } = render(<SettingsScreen type="display-settings" go={() => {}} />)
  fireEvent.click(screen.getByRole('radio', { name: '다크 모드' }))
  expect(document.documentElement.dataset.theme).toBe('dark')
  expect(localStorage.getItem('moneysheet.theme')).toBe('dark')
  unmount()
- render(<SettingsScreen type="settings" go={() => {}} />)
+ render(<SettingsScreen type="display-settings" go={() => {}} />)
  expect(screen.getByRole('radio', { name: '다크 모드' })).toBeChecked()
  fireEvent.click(screen.getByRole('radio', { name: '라이트 모드' }))
  expect(document.documentElement.dataset.theme).toBe('light')
@@ -39,7 +39,7 @@ it('keeps switching in memory when browser storage is unavailable', () => {
  vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked') })
  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked') })
  expect(() => initializeTheme()).not.toThrow()
- render(<SettingsScreen type="settings" go={() => {}} />)
+ render(<SettingsScreen type="display-settings" go={() => {}} />)
  fireEvent.click(screen.getByRole('radio', { name: '다크 모드' }))
  expect(screen.getByRole('radio', { name: '다크 모드' })).toBeChecked()
  expect(document.documentElement.dataset.theme).toBe('dark')
@@ -65,4 +65,12 @@ it('applies the saved theme before the application module and handles blocked st
  vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked') })
  expect(() => boot(window, document)).not.toThrow()
  expect(document.documentElement.dataset.theme).toBe('light')
+})
+
+it('opens display settings from the settings list', () => {
+ const go = vi.fn()
+ render(<SettingsScreen type="settings" go={go} />)
+ fireEvent.click(screen.getByRole('button', { name: '화면 설정' }))
+ expect(go).toHaveBeenCalledWith('display-settings')
+ expect(screen.queryByRole('radio')).toBeNull()
 })

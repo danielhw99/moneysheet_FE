@@ -21,6 +21,26 @@
  --gray: #59615e;
 }
 :root[data-theme="dark"] {
+ --raised: var(--surface);
+ --canvas: #101512;
+ --tint: #1c3025;
+ --selected: var(--primary-soft);
+ --line: var(--divider);
+ --accent-line: #548368;
+ --accent-ink: var(--primary-dark);
+ --subtle-ink: var(--secondary);
+ --danger-surface: var(--red-soft);
+ --danger-line: #94635e;
+ --warning-surface: #423b21;
+ --warning-ink: #f1d989;
+ --fixed-surface: #3b332b;
+ --memo-dot: var(--text);
+ --glass: rgb(30 40 35 / 91%);
+ --glass-primary: rgb(34 64 47 / 95%);
+ --glass-danger: rgb(71 43 43 / 95%);
+ --elevation-shadow: rgb(0 0 0 / 34%);
+ --shadow-frame: 0 20px 70px rgb(0 0 0 / 38%);
+ --glass-edge: rgb(180 210 191 / 10%);
  --primary: #68c99a;
  --primary-dark: #81d8ae;
  --primary-soft: #203c2e;
@@ -43,7 +63,7 @@
 }
 .theme-settings { margin: 0; padding: 16px 20px; border: 0; border-bottom: 1px solid var(--divider); min-width: 0; }
 .theme-settings legend { padding: 0; color: var(--text); font-weight: 600; }
-.theme-options { display: flex; flex-wrap: wrap; gap: 12px; }
+.theme-options { display: grid; gap: 8px; }
 .theme-option { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 120px; padding: 12px; border: 1px solid var(--divider); border-radius: 12px; background: var(--surface); color: var(--text); cursor: pointer; }
 .theme-option:has(input:checked) { border-color: var(--primary-dark); background: var(--primary-soft); }
 .theme-option input { accent-color: var(--primary-dark); }
