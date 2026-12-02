@@ -57,7 +57,11 @@ it('notifies all mounted consumers and follows another tab changing the preferen
 
 it('applies the saved theme before the application module and handles blocked storage at startup', () => {
  const html = readFileSync('index.html', 'utf8')
- expect(html.indexOf('src="/theme-init.js"')).toBeLessThan(html.indexOf('src="/src/main.tsx"'))
+ const themeScriptPosition = html.indexOf('src="/theme-init.js"')
+ const appScriptPosition = html.indexOf('src="/src/main.tsx"')
+ expect(themeScriptPosition).toBeGreaterThanOrEqual(0)
+ expect(appScriptPosition).toBeGreaterThanOrEqual(0)
+ expect(themeScriptPosition).toBeLessThan(appScriptPosition)
  const boot = new Function('window', 'document', readFileSync('public/theme-init.js', 'utf8'))
  localStorage.setItem('moneysheet.theme', 'dark')
  boot(window, document)
