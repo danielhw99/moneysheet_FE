@@ -66,7 +66,7 @@ export default function RecordList({ kind, go, date, changeDate, initialEntry, o
       onSave={async (input, options, keepWriting) => {
         await mutate(api => editing === 'new' ? api.createRecord({ kind, managementMonth: month, input }, options) : api.updateRecord(editing.id, { kind, managementMonth: month, input }))
         if (keepWriting && kind === 'transactions') {
-          setContinuation(previous => ({ seed: { date: input.date, direction: input.direction, categoryId: input.categoryId }, version: (previous?.version ?? 0) + 1 }))
+          setContinuation(previous => ({ seed: { date: input.date, direction: input.direction, categoryId: input.categoryId, paymentMethodId: input.paymentMethodId ?? null }, version: (previous?.version ?? 0) + 1 }))
           setEditing('new')
         } else finish()
       }}
