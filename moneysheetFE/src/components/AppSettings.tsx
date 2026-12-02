@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import Icon from './Icon'
 import InstallAppGuide from '../pwa/InstallAppGuide'
 
-export default function AppSettings({ openGuide, openCategories, openFood, openFixed, disabled = false }: { openGuide: () => void; openCategories?: () => void; openFood?: () => void; openFixed?: () => void; disabled?: boolean }) {
+export default function AppSettings({ openGuide, openCategories, openPaymentMethods, openFood, openFixed, disabled = false }: { openGuide: () => void; openCategories?: () => void; openPaymentMethods?: () => void; openFood?: () => void; openFixed?: () => void; disabled?: boolean }) {
  const [open, setOpen] = useState(false)
  const [installOpen, setInstallOpen] = useState(false)
  const container = useRef<HTMLDivElement>(null)
@@ -25,6 +25,7 @@ export default function AppSettings({ openGuide, openCategories, openFood, openF
   <button ref={trigger} type="button" className="app-settings-trigger" aria-label="앱 설정" title="앱 설정" aria-expanded={open} aria-controls="app-settings-options" disabled={disabled} onClick={() => setOpen(value => !value)}><Icon name="settings" /></button>
   {open && <nav id="app-settings-options" className="app-settings-dropdown" aria-label="앱 설정 항목">
    <button type="button" disabled={disabled || !openCategories} onClick={() => { if (disabled || !openCategories) return; setOpen(false); trigger.current?.focus(); openCategories() }}>카테고리 관리</button>
+   {openPaymentMethods && <button type="button" disabled={disabled} onClick={() => { if (disabled) return; setOpen(false); trigger.current?.focus(); openPaymentMethods() }}>결제수단 관리</button>}
    {openFixed && <button type="button" disabled={disabled} onClick={()=>{if(disabled)return;setOpen(false);trigger.current?.focus();openFixed()}}>고정비 설정</button>}
    {openFood && <button type="button" disabled={disabled} onClick={()=>{if(disabled)return;setOpen(false);trigger.current?.focus();openFood()}}>식비 설정</button>}
    <button type="button" disabled={disabled} onClick={() => { if (disabled) return; setOpen(false); trigger.current?.focus(); openGuide() }}>사용 가이드</button>

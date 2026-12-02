@@ -76,3 +76,16 @@ it('opens fixed budget settings and prevents activation while pending', async ()
  expect(openFixed).toHaveBeenCalledTimes(1)
  expect(screen.queryByRole('navigation',{name:'앱 설정 항목'})).not.toBeInTheDocument()
 })
+
+it('opens payment method management and prevents activation while pending', async () => {
+ const openPaymentMethods=vi.fn(), props={openGuide:vi.fn(),openPaymentMethods}
+ const view=render(<AppSettings {...props}/>)
+ await userEvent.click(screen.getByRole('button',{name:'앱 설정'}))
+ view.rerender(<AppSettings {...props} disabled/>)
+ fireEvent.click(screen.getByRole('button',{name:'결제수단 관리'}))
+ expect(openPaymentMethods).not.toHaveBeenCalled()
+ view.rerender(<AppSettings {...props}/>)
+ await userEvent.click(screen.getByRole('button',{name:'결제수단 관리'}))
+ expect(openPaymentMethods).toHaveBeenCalledTimes(1)
+ expect(screen.queryByRole('navigation',{name:'앱 설정 항목'})).not.toBeInTheDocument()
+})
