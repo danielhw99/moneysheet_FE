@@ -255,3 +255,18 @@ it('collapses and restores Main balance card while persisting state in localStor
  expect(document.getElementById('daily-balance-body')).toHaveAttribute('hidden');
  localStorage.clear();
 })
+
+it('displays payment method name on Daily fixed payments and shows 미지정 for legacy null',async()=>{
+ const api=createMockDataAccess({today:()=> '2026-11-17'});
+ const base=await api.getDaily('2026-11-17');
+ vi.spyOn(api,'getDaily').mockResolvedValue({
+  ...base,
+  payments:[
+   {record:{id:'p1',date:'2026-11-17',time:'12:00',title:'월세',amount:500000,direction:'expense',categoryId:null,budgetItemId:'b1',paymentMethodId:'1',completedOn:null},itemName:'월세',paid:500000,remaining:0,complete:true},
+   {record:{id:'p2',date:'2026-11-17',time:'12:00',title:'보험',amount:30000,direction:'expense',categoryId:null,budgetItemId:'b2',paymentMethodId:null,completedOn:null},itemName:'보험',paid:30000,remaining:10000,complete:false},
+  ],
+ });
+ render(<DataProvider implementation={api}><Daily date="2026-11-17" go={()=>{}}/></DataProvider>);
+ expect(await screen.findByText(/지급 완료 · 신용카드/)).toBeInTheDocument();
+ expect(screen.getByText(/잔여 10,000원 · 미지정/)).toBeInTheDocument();
+})

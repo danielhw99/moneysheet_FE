@@ -116,3 +116,18 @@ it('names the fixed-item selector explicitly and blocks amounts above the remain
  await userEvent.type(screen.getByLabelText('이번 지급액'),'4001');await userEvent.click(screen.getByRole('button',{name:'저장'}))
  expect(await screen.findByRole('alert')).toHaveTextContent('지급 가능한 금액은 4,000원');expect(create).not.toHaveBeenCalled()
 })
+
+it('shows payment method names, renders legacy null as 미지정, and reflects renames on past months',async()=>{
+ const service=api();
+ service.getRecords.mockResolvedValue(page([
+  {...row('1','점심','2026-10-02'),paymentMethodId:'1'},
+  {...row('2','과거기록','2026-10-02'),paymentMethodId:null},
+ ]));
+ const view=render(<View service={service} selected="2026-10-02"/>);
+ expect(await screen.findByText(/신용카드/)).toBeInTheDocument();
+ expect(screen.getByText(/미지정/)).toBeInTheDocument();
+
+ await service.updatePaymentMethod('1',{name:'주력카드'});
+ view.rerender(<View service={service} selected="2026-10-02" refreshToken={1}/>);
+ expect(await screen.findByText(/주력카드/)).toBeInTheDocument();
+})

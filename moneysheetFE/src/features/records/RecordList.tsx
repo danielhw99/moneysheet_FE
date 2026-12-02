@@ -35,13 +35,14 @@ export default function RecordList({ kind, go, date, changeDate, initialEntry, o
   const month = date.slice(0, 7)
   const recordQuery:RecordQuery=kind==='memos'?{kind,date,memoStatus:memoTab}:monthly?{kind,month}:{kind,date}
   const query = useDataQuery(`records:${kind}:${date}:${memoTab}:${entry === 'new' ? 'new' : entry?.id ?? 'list'}`, async api => {
-    const [list,budget,categories,entryRecord]=await Promise.all([
+    const [list,budget,categories,paymentMethods,entryRecord]=await Promise.all([
       entry ? Promise.resolve(null) : api.getRecords(recordQuery),
       kind==='fixed-pay'?api.getBudget(month):Promise.resolve(null),
       kind==='transactions'?api.getCategories({scope:'mainTransaction'}):Promise.resolve([]),
+      !monthly ? api.getPaymentMethods() : Promise.resolve([]),
       entry && entry !== 'new' ? api.getRecord(kind, month, entry.id) : Promise.resolve(null),
     ])
-    return {list,budget,categories,entryRecord}
+    return {list,budget,categories,paymentMethods,entryRecord}
   })
   const data=query.data
   const editing = continuation !== null || entry === 'new' ? 'new' : entry ? data?.entryRecord ?? null : listEditing
@@ -86,9 +87,11 @@ export default function RecordList({ kind, go, date, changeDate, initialEntry, o
         {rows.map(item => {
           const category = data?.categories.find(category => category.id === item.categoryId)
           const budgetItem = data?.budget?.items.find(value => value.id === item.budgetItemId)
-          const detail = kind === 'memos' ? item.completedOn === date ? '완료일 ' + item.completedOn : '작성일 ' + item.date
-            : kind === 'fixed-pay' ? budgetItem ? budgetItem.complete ? '월 기준 지급 완료' : `월 기준 잔여 ${won(budgetItem.remaining)}원` : '예산 항목 없음'
-            : kind === 'transactions' ? category?.name ?? '미분류' : item.date
+          const paymentMethod = item.paymentMethodId ? data?.paymentMethods.find(method => method.id === item.paymentMethodId) : null
+          const paymentLabel = paymentMethod?.name ?? '미지정'
+          const detail = kind === 'memos' ? `${item.completedOn === date ? '완료일 ' + item.completedOn : '작성일 ' + item.date} · ${paymentLabel}`
+            : kind === 'fixed-pay' ? `${budgetItem ? budgetItem.complete ? '월 기준 지급 완료' : `월 기준 잔여 ${won(budgetItem.remaining)}원` : '예산 항목 없음'} · ${paymentLabel}`
+            : kind === 'transactions' ? `${category?.name ?? '미분류'} · ${paymentLabel}` : item.date
           return <div className={`record-row ${kind === 'memos' ? `memo-record-row ${item.completedOn === date ? 'memo-completed' : ''}` : ''}`} key={item.id}>
             {kind === 'memos' ? <label className="memo-record-check"><input type="checkbox" disabled={pending || query.loading || !!query.error} checked={item.completedOn === date} onChange={() => void toggleMemo(item)} aria-label={item.title + (item.completedOn === date ? ' 완료 취소' : ' 완료')} /></label>
               : <span className="record-date">{monthly ? Number(item.date.slice(8)) + '일' : item.time}</span>}

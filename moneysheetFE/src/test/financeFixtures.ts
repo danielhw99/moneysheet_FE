@@ -7,6 +7,6 @@ export const daily=(date=today)=>({foodStartDate:date.slice(0,7)+'-01',date,main
 export const home=(m=month)=>({foodStartDate:m+'-01',month:m,asOfDate:m===month?today:`${m}-${daysInMonth(m)}`,expense:monthly(m).totalExpense,freeBalance:2000,days:Array.from({length:daysInMonth(m)},(_,i)=>({date:`${m}-${String(i+1).padStart(2,'0')}`,entries:[]}))})
 export function financeResponse(url:RequestInfo|URL) {
  const u=new URL(String(url),'http://localhost'),path=u.pathname,m=path.match(/months\/(\d{4}-\d{2})/)?.[1]??u.searchParams.get('month')??month
- const body=path.endsWith('/auth/csrf')?{token:'csrf',headerName:'X-CSRF-TOKEN'}:path.endsWith('/me')?profile:path.endsWith('/budget')?budget(m):path.endsWith('/summaries/home')?home(m):path.endsWith('/summaries/daily')?daily(u.searchParams.get('date')??today):path.endsWith('/summaries/monthly')?monthly(m):path.endsWith('/categories')?{items:[]}:{rows:[],nextCursor:null,expenseTotal:0,incomeTotal:0,total:0,pendingMemoTotal:0}
+ const body=path.endsWith('/auth/csrf')?{token:'csrf',headerName:'X-CSRF-TOKEN'}:path.endsWith('/me')?profile:path.endsWith('/budget')?budget(m):path.endsWith('/summaries/home')?home(m):path.endsWith('/summaries/daily')?daily(u.searchParams.get('date')??today):path.endsWith('/summaries/monthly')?monthly(m):path.endsWith('/categories')?{items:[]}:path.endsWith('/payment-methods')?{items:[{id:'1',name:'신용카드'},{id:'2',name:'체크카드'},{id:'3',name:'현금'}]}:{rows:[],nextCursor:null,expenseTotal:0,incomeTotal:0,total:0,pendingMemoTotal:0}
  return new Response(JSON.stringify(body))
 }
