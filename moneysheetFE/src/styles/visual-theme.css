@@ -1,15 +1,5 @@
 /* MoneySheet visual layer. Navigation geometry and financial meanings stay intact. */
 :root {
-  --primary: #2b9566;
-  --primary-dark: #20774f;
-  --primary-soft: #eaf6ef;
-  --background: #ffffff;
-  --surface: #f6f8f7;
-  --surface-strong: #edf2ef;
-  --text: #222825;
-  --secondary: #626e67;
-  --muted: #68746c;
-  --divider: #e5ebe7;
   --radius-sm: 9px;
   --radius-md: 14px;
   --radius-lg: 20px;
