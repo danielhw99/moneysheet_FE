@@ -1,4 +1,10 @@
-import type { Category, RecordStore, MoneyRecord, BudgetItem, UserProfile } from '../models'
+import type { Category, RecordStore, MoneyRecord, BudgetItem, PaymentMethod, UserProfile } from '../models'
+
+export const initialPaymentMethods: PaymentMethod[] = [
+  { id: '1', name: '신용카드' },
+  { id: '2', name: '체크카드' },
+  { id: '3', name: '현금' },
+]
 
 export const initialCategories: Category[] = [
   ...[['housing', '주거'], ['phone', '통신'], ['subscription', '구독'], ['insurance', '보험'], ['allowance', '여유비']].map(([id, name]) => ({ id, name, scope: 'fixedBudget' as const })),

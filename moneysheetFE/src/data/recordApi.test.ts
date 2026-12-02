@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest'
 import { createHttpClient } from '../api/httpClient'
 import { createRecordApi } from './recordApi'
 const month='2026-11'
-const record={id:'9007199254740993',date:'2026-11-02',time:'12:30',title:'Meal',amount:9000,direction:'expense' as const,categoryId:null}
+const record={id:'9007199254740993',date:'2026-11-02',time:'12:30',title:'Meal',amount:9000,direction:'expense' as const,categoryId:null,paymentMethodId:'12'}
 const draft={...record,completedOn:null}
 it('forwards the creation key outside the transaction JSON body',async()=>{
  const {api,requests}=setup(record)
@@ -30,16 +30,27 @@ function setup(value: unknown, status=200) {
 it('preserves int64 string IDs, sends domain-specific fields and uses the explicit month',async()=>{
  const {api,requests}=setup(record)
  expect(await api.createRecord({kind:'transactions',managementMonth:month,input:draft})).toMatchObject({...record,completedOn:null})
- expect(requests[0]).toMatchObject({path:'/api/v1/months/2026-11/transactions',method:'POST',body:{date:record.date,time:record.time,title:record.title,amount:9000,direction:'expense' as const,categoryId:null}})
+ expect(requests[0]).toMatchObject({path:'/api/v1/months/2026-11/transactions',method:'POST',body:{date:record.date,time:record.time,title:record.title,amount:9000,direction:'expense' as const,categoryId:null,paymentMethodId:'12'}})
  expect(requests[0].body).not.toHaveProperty('completedOn'); expect(requests[0].headers.get('X-CSRF-TOKEN')).toBe('csrf')
 })
 it('maps separate cash-flow and payment DTOs instead of sending the common UI record',async()=>{
  const income=setup({id:'8',date:record.date,time:record.time,title:'Salary',amount:100,kind:'income'})
  const result=await income.api.createRecord({kind:'income',managementMonth:month,input:{...draft,title:'Salary',amount:100,direction:'income'}})
  expect(result).toMatchObject({direction:'income',categoryId:null,completedOn:null});expect(income.requests[0].body).toEqual({date:record.date,time:record.time,title:'Salary',amount:100,kind:'income'})
- const paid=setup({id:'9',date:record.date,time:record.time,title:'Rent',amount:100,budgetItemId:'51'})
- expect(await paid.api.createRecord({kind:'fixed-pay',managementMonth:month,input:{...draft,title:'Rent',amount:100,budgetItemId:'51'}})).toMatchObject({direction:'expense',budgetItemId:'51'})
- expect(paid.requests[0].body).toEqual({date:record.date,time:record.time,title:'Rent',amount:100,budgetItemId:'51'})
+ const paid=setup({id:'9',date:record.date,time:record.time,title:'Rent',amount:100,budgetItemId:'51',paymentMethodId:'12'})
+ expect(await paid.api.createRecord({kind:'fixed-pay',managementMonth:month,input:{...draft,title:'Rent',amount:100,budgetItemId:'51',paymentMethodId:'12'}})).toMatchObject({direction:'expense',budgetItemId:'51',paymentMethodId:'12'})
+ expect(paid.requests[0].body).toEqual({date:record.date,time:record.time,title:'Rent',amount:100,budgetItemId:'51',paymentMethodId:'12'})
+})
+it('requires paymentMethodId on transaction and fixed-pay writes while allowing null on memos and legacy reads',async()=>{
+ const {api,requests}=setup({...record,paymentMethodId:null})
+ await expect(api.getRecord('transactions',month,record.id)).resolves.toMatchObject({paymentMethodId:null})
+ for(const kind of ['transactions','fixed-pay'] as const) {
+  await expect(api.createRecord({kind,managementMonth:month,input:{...draft,budgetItemId:kind==='fixed-pay'?'51':undefined,paymentMethodId:null}})).rejects.toMatchObject({code:'VALIDATION'})
+ }
+ expect(requests).toHaveLength(1)
+ const memoNull=setup({...draft,paymentMethodId:null})
+ await expect(memoNull.api.updateRecord(record.id,{kind:'memos',managementMonth:month,input:{...draft,paymentMethodId:null}})).resolves.toMatchObject({paymentMethodId:null})
+ expect(memoNull.requests[0].body).toMatchObject({paymentMethodId:null})
 })
 it('binds list filters/cursor and returns server totals without deriving them from a page',async()=>{
  const {api,requests}=setup({rows:[{...record,kind:'extraExpense'}],nextCursor:'signed.cursor',expenseTotal:50000,incomeTotal:0,total:-50000})

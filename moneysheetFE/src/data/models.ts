@@ -1,9 +1,11 @@
 export type Direction = 'expense' | 'income'
 export type ListKind = 'transactions' | 'memos' | 'fixed-pay' | 'income' | 'extra'
 export type Category = { id: string; name: string; scope: 'fixedBudget' | 'mainTransaction'; direction?: Direction }
+export type PaymentMethod = { id: string; name: string }
+export type PaymentMethodInput = Pick<PaymentMethod, 'name'>
 export type MoneyRecord = {
   id: string; date: string; time: string; title: string; amount: number; direction: Direction;
-  categoryId: string | null; budgetItemId?: string; completedOn: string | null;
+  categoryId: string | null; budgetItemId?: string; paymentMethodId?: string | null; completedOn: string | null;
 }
 export type RecordDraft = Omit<MoneyRecord, 'id'>
 export type RecordStore = Record<ListKind, MoneyRecord[]>
