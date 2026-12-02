@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { setTheme, useTheme } from '../../theme/theme'
 import LegalNoticeDialog from '../legal/LegalNoticeDialog'
 import type { LegalDocumentKind } from '../legal/legalDocuments'
 import { version as appVersion } from '../../../package.json'
@@ -7,12 +8,29 @@ import type { Screen } from '../../types/navigation'
 import Icon from '../../components/Icon'
 import Header from '../../components/Header'
 
-export default function SimpleSettings({ type, go }: { type: 'account' | 'settings'; go: (s: Screen) => void }) {
+export default function SimpleSettings({ type, go }: { type: 'account' | 'settings' | 'display-settings'; go: (s: Screen) => void }) {
+  const theme = useTheme()
   const [legal,setLegal] = useState<LegalDocumentKind|null>(null)
+  if (type === 'display-settings') return (
+    <main className="detail-shell settings-screen">
+      <Header title="화면 설정" onBack={() => go('settings')} />
+      <div className="settings-menu">
+        <fieldset className="theme-settings">
+          <legend>화면 모드</legend>
+          <div className="theme-options">
+            <label className="theme-option"><input type="radio" name="theme" value="light" checked={theme === 'light'} onChange={() => setTheme('light')} />라이트 모드</label>
+            <label className="theme-option"><input type="radio" name="theme" value="dark" checked={theme === 'dark'} onChange={() => setTheme('dark')} />다크 모드</label>
+          </div>
+          <p>이 기기의 브라우저에 저장되며 로그인 전 화면에도 적용돼요.</p>
+        </fieldset>
+      </div>
+    </main>
+  )
   return (
     <main className="detail-shell settings-screen">
       <Header title={type === 'account' ? '계정관리' : '설정'} onBack={() => go('my')} />
       {type === 'account' ? <AccountManagement /> : <div className="menu-list settings-menu">
+        <button type="button" onClick={() => go('display-settings')}><span>화면 설정</span><Icon name="chevron" /></button>
         <button type="button" onClick={()=>setLegal('terms')}><span>이용약관</span><Icon name="chevron" /></button>
         <button type="button" onClick={()=>setLegal('privacy')}><span>개인정보처리방침</span><Icon name="chevron" /></button>
         <button type="button" onClick={()=>setLegal('opensource')}><span>오픈소스 라이선스</span><Icon name="chevron" /></button>

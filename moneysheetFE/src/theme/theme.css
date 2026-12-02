@@ -1,0 +1,71 @@
+/* Shared theme colors. Layout tokens stay in the existing visual layer. */
+:root {
+ --primary: #2b9566;
+ --primary-dark: #20774f;
+ --primary-soft: #eaf6ef;
+ --background: #ffffff;
+ --surface: #f6f8f7;
+ --surface-strong: #edf2ef;
+ --text: #222825;
+ --secondary: #626e67;
+ --muted: #68746c;
+ --divider: #e5ebe7;
+ --blue: #3478c9;
+ --blue-soft: #eaf2fb;
+ --red: #d75a55;
+ --red-soft: #fceeed;
+ --field-error: #b42318;
+ --amount-income: #b42318;
+ --amount-expense: #2463a5;
+ --green: #2e9d68;
+ --gray: #59615e;
+}
+:root[data-theme="dark"] {
+ --raised: var(--surface);
+ --canvas: #101512;
+ --tint: #1c3025;
+ --selected: var(--primary-soft);
+ --line: var(--divider);
+ --accent-line: #548368;
+ --accent-ink: var(--primary-dark);
+ --subtle-ink: var(--secondary);
+ --danger-surface: var(--red-soft);
+ --danger-line: #94635e;
+ --warning-surface: #423b21;
+ --warning-ink: #f1d989;
+ --fixed-surface: #3b332b;
+ --memo-dot: var(--text);
+ --glass: rgb(30 40 35 / 91%);
+ --glass-primary: rgb(34 64 47 / 95%);
+ --glass-danger: rgb(71 43 43 / 95%);
+ --elevation-shadow: rgb(0 0 0 / 34%);
+ --shadow-frame: 0 20px 70px rgb(0 0 0 / 38%);
+ --glass-edge: rgb(180 210 191 / 10%);
+ --primary: #68c99a;
+ --primary-dark: #81d8ae;
+ --primary-soft: #203c2e;
+ --background: #151c19;
+ --surface: #1e2823;
+ --surface-strong: #29362e;
+ --text: #edf4ef;
+ --secondary: #bccbc1;
+ --muted: #a0b3a7;
+ --divider: #3b4c41;
+ --blue: #8abaff;
+ --blue-soft: #22394d;
+ --red: #ffaaa4;
+ --red-soft: #472b2b;
+ --field-error: #ffaaa4;
+ --amount-income: #ffaaa4;
+ --amount-expense: #8abaff;
+ --green: #68c99a;
+ --gray: #bccbc1;
+}
+.theme-settings { margin: 0; padding: 16px 20px; border: 0; border-bottom: 1px solid var(--divider); min-width: 0; }
+.theme-settings legend { padding: 0; color: var(--text); font-weight: 600; }
+.theme-options { display: grid; gap: 8px; }
+.theme-option { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 120px; padding: 12px; border: 1px solid var(--divider); border-radius: 12px; background: var(--surface); color: var(--text); cursor: pointer; }
+.theme-option:has(input:checked) { border-color: var(--primary-dark); background: var(--primary-soft); }
+.theme-option input { accent-color: var(--primary-dark); }
+.theme-option:focus-within { outline: 2px solid var(--primary-dark); outline-offset: 2px; }
+.theme-settings p { margin: 10px 0 0; color: var(--secondary); font-size: 12px; }

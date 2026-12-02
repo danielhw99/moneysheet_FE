@@ -14,6 +14,7 @@ export type Screen =
   | 'account'
   | 'profile'
   | 'settings'
+  | 'display-settings'
   | 'food-settings'
   | 'categories'
   | 'fixed-categories'
