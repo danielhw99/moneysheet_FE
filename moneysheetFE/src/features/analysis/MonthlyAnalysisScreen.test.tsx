@@ -76,3 +76,16 @@ it('shows unpaid items with no empty chart segments and blocks draft detail read
  expect(await screen.findByText('이 월의 예산 설정을 먼저 완료해 주세요.')).toBeInTheDocument()
  expect(api.getFixedAnalysis).toHaveBeenCalledTimes(1)
 })
+
+it('labels the income pie distinctly while keeping expense and fixed payment wording',async()=>{
+ setup();await screen.findByText('실제 결제수단 사용액')
+ fireEvent.click(screen.getByRole('tab',{name:'내역'}))
+ expect(await screen.findByText('사용 금액')).toBeInTheDocument()
+ fireEvent.click(screen.getByRole('button',{name:'입금'}))
+ expect(await screen.findByText('입금 금액')).toBeInTheDocument()
+ expect(screen.queryByText('사용 금액')).not.toBeInTheDocument()
+ fireEvent.click(screen.getByRole('button',{name:'지출'}))
+ expect(await screen.findByText('사용 금액')).toBeInTheDocument()
+ fireEvent.click(screen.getByRole('tab',{name:'고정비'}))
+ expect(await screen.findByText('사용 금액')).toBeInTheDocument()
+})

@@ -11,8 +11,8 @@ export function ChartToggle({ mode, change }: { mode: ChartMode; change: (mode: 
   </svg>
  </button>
 }
-export default function AnalysisChart({ rows, total, mode }: { rows: readonly AnalysisGroup[]; total: number; mode: ChartMode }) {
- if(total===0)return <p className="analysis-empty">표시할 사용 금액이 없어요.</p>
+export default function AnalysisChart({ rows, total, mode, label }: { rows: readonly AnalysisGroup[]; total: number; mode: ChartMode; label: string }) {
+ if(total===0)return <p className="analysis-empty">표시할 {label}이 없어요.</p>
  const used=rows.map((row,index)=>({...row,index})).filter(row=>row.amount>0)
  let offset=0
  if(mode==='bar')return <div className="analysis-bars" role="img" aria-label="막대 차트">
@@ -21,7 +21,7 @@ export default function AnalysisChart({ rows, total, mode }: { rows: readonly An
  return <svg className="analysis-pie" viewBox="0 0 120 120" role="img" aria-label="원형 차트">
   <title>총 {won(total)}원</title>
   {used.map(row=>{const share=row.amount/total*100,start=offset;offset+=share;return <circle key={row.id??'null'} cx="60" cy="60" r="44" fill="none" stroke={chartColor(row.index)} strokeWidth="14" pathLength="100" strokeDasharray={`${share} ${100-share}`} strokeDashoffset={-start} transform="rotate(-90 60 60)"/>})}
-  <text x="60" y="58" textAnchor="middle" className="analysis-pie-label">사용 금액</text>
+  <text x="60" y="58" textAnchor="middle" className="analysis-pie-label">{label}</text>
   <text x="60" y="70" textAnchor="middle" className="analysis-pie-total" style={{fontVariantNumeric:'tabular-nums'} as CSSProperties}>{won(total)}원</text>
  </svg>
 }

@@ -76,7 +76,7 @@ function Transactions({month,direction,setDirection,groupBy,setGroupBy,mode,setM
   </div>
   <label className="analysis-filter">분석 기준<AppSelect aria-label="내역 분석 기준" value={groupBy} disabled={pending} onValueChange={value=>{if(value==='category'||value==='paymentMethod')setGroupBy(value)}}><option value="category">{direction==='income'?'입금 카테고리별':'카테고리별'}</option><option value="paymentMethod">{direction==='income'?'입금 방법별':'결제수단별'}</option></AppSelect></label>
   <QueryStatus {...query}/>{data&&<section className="analysis-card"><div className="analysis-chart-heading"><h2>{direction==='income'?'입금':'지출'} 합계 <span className={direction==='income'?'amount-income':'amount-expense'}>{won(data.total)}원</span></h2><ChartToggle mode={mode} change={setMode}/></div>
-   <AnalysisChart rows={data.rows} total={data.total} mode={mode}/><AnalysisBreakdownList rows={data.rows} total={data.total}/>
+   <AnalysisChart rows={data.rows} total={data.total} mode={mode} label={direction==='income'?'입금 금액':'사용 금액'}/><AnalysisBreakdownList rows={data.rows} total={data.total}/>
   </section>}
  </>
 }
@@ -88,7 +88,7 @@ function FixedPayments({month,groupBy,setGroupBy,mode,setMode}:{month:string;gro
   <QueryStatus {...query}/>{data&&<section className="analysis-card"><dl className="analysis-totals">
    <div><dt>고정비 예산</dt><dd>{won(data.budgetTotal)}원</dd></div><div><dt>실제 지급액</dt><dd className="amount-expense">{won(data.paidTotal)}원</dd></div><div className="analysis-net"><dt>고정비 잔액</dt><dd>{won(data.remainingTotal)}원</dd></div>
   </dl><div className="analysis-chart-heading"><h2>{groupBy==='budgetItem'?'항목별 지급액':'결제수단별 지급액'}</h2><ChartToggle mode={mode} change={setMode}/></div>
-  <AnalysisChart rows={data.rows} total={data.paidTotal} mode={mode}/><AnalysisBreakdownList rows={data.rows} total={data.paidTotal}/>
+  <AnalysisChart rows={data.rows} total={data.paidTotal} mode={mode} label="사용 금액"/><AnalysisBreakdownList rows={data.rows} total={data.paidTotal}/>
   </section>}
  </>
 }
