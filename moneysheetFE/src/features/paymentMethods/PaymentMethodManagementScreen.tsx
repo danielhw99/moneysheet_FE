@@ -12,6 +12,8 @@ import QueryStatus from '../../components/QueryStatus'
 
 export default function PaymentMethodManagementScreen({ go }: { go: (screen: Screen) => void }) {
   const { pending, mutate } = useDataAccess()
+  const [direction, setDirection] = useState<'expense' | 'income'>('expense')
+  const label = direction === 'income' ? '입금 방법' : '지출 결제수단'
   const [editing, setEditing] = useState<string | null>(null)
   const [name, setName] = useState('')
   const [adding, setAdding] = useState(false)
@@ -20,7 +22,7 @@ export default function PaymentMethodManagementScreen({ go }: { go: (screen: Scr
   const [deleteTarget, setDeleteTarget] = useState<Readonly<PaymentMethod> | null>(null)
   const content = useRef<HTMLElement>(null)
 
-  const query = useDataQuery('payment-methods', api => api.getPaymentMethods())
+  const query = useDataQuery(`payment-methods:${direction}`, api => api.getPaymentMethods(direction))
 
   useEffect(() => {
     if (editing && !query.loading && !query.error && query.data && !query.data.some(item => item.id === editing)) {
@@ -61,7 +63,7 @@ export default function PaymentMethodManagementScreen({ go }: { go: (screen: Scr
     setError('')
     try {
       if (editing) await mutate(api => api.updatePaymentMethod(editing, { name: validName(name) }))
-      else await mutate(api => api.createPaymentMethod({ name: validName(newName) }))
+      else await mutate(api => api.createPaymentMethod({ name: validName(newName), direction }))
       reset()
     } catch (failure) {
       fail(failure)
@@ -89,17 +91,21 @@ export default function PaymentMethodManagementScreen({ go }: { go: (screen: Scr
     <main className="detail-shell category-management-screen">
       <Header title="결제수단 관리" onBack={() => { if (!pending) go('home') }} />
       <section className="category-management-content" ref={content} tabIndex={-1} aria-label="결제수단 관리 영역">
+        <div className="segment wide" role="group" aria-label="방법 구분">
+          <button type="button" className={direction === 'expense' ? 'active' : ''} disabled={pending || adding || !!editing || !!deleteTarget} onClick={() => { reset(); setDirection('expense') }}>지출 결제수단</button>
+          <button type="button" className={direction === 'income' ? 'active' : ''} disabled={pending || adding || !!editing || !!deleteTarget} onClick={() => { reset(); setDirection('income') }}>입금 방법</button>
+        </div>
         <QueryStatus {...query} quietLoading={!!query.data} />
         {!adding && !editing && (
           <button type="button" className="primary-button" disabled={blocked} onClick={() => { reset(); setAdding(true) }}>
-            결제수단 추가
+            {label} 추가
           </button>
         )}
         {adding && (
           <form onSubmit={save} noValidate>
             <fieldset className="form-fields" disabled={blocked}>
               <label className="field">
-                <span>새 결제수단 이름</span>
+                <span>새 {direction === 'income' ? '입금 방법' : '결제수단'} 이름</span>
                 <input
                   autoFocus
                   value={newName}
@@ -132,7 +138,7 @@ export default function PaymentMethodManagementScreen({ go }: { go: (screen: Scr
           </div>
         )}
         {!query.loading && !query.error && rows.length === 0 && (
-          <p className="record-empty">등록한 결제수단이 없습니다.</p>
+          <p className="record-empty">등록한 {label}이 없습니다.</p>
         )}
         <ul className="category-management-list">
           {rows.map(item => (
@@ -141,7 +147,7 @@ export default function PaymentMethodManagementScreen({ go }: { go: (screen: Scr
                 <form onSubmit={save} noValidate>
                   <fieldset className="form-fields" disabled={blocked}>
                     <label className="field">
-                      <span>결제수단 이름 수정</span>
+                      <span>{direction === 'income' ? '입금 방법' : '결제수단'} 이름 수정</span>
                       <input
                         autoFocus
                         value={name}
@@ -189,8 +195,8 @@ export default function PaymentMethodManagementScreen({ go }: { go: (screen: Scr
         </ul>
       </section>
       <FeedbackDialog
-        open={deleteTarget !== null} mode="confirm" title="결제수단 삭제"
-        description={deleteTarget ? `‘${deleteTarget.name}’\n해당 결제수단이 삭제됩니다. 연결된 기록의 결제수단은 미지정으로 표시되며, 기록과 금액은 유지됩니다.` : ''}
+        open={deleteTarget !== null} mode="confirm" title={`${label} 삭제`}
+        description={deleteTarget ? `‘${deleteTarget.name}’\n해당 방법이 삭제됩니다. 연결된 기록의 방법은 미지정으로 표시되며, 기록과 금액은 유지됩니다.` : ''}
         confirmLabel="삭제" danger confirmDisabled={blocked}
         onConfirm={() => deleteTarget ? remove(deleteTarget) : undefined}
         onClose={() => setDeleteTarget(null)} fallbackFocusRef={content} focusAfterConfirm="fallback"

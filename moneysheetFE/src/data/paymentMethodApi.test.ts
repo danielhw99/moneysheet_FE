@@ -23,20 +23,20 @@ function setup(value: unknown, status = 200) {
 it('lists payment methods and validates positive integer IDs and names', async () => {
   const { api, requests } = setup({
     items: [
-      { id: '1', name: '신용카드' },
-      { id: '2', name: '체크카드' },
+      { id: '1', name: '신용카드', direction: 'expense' },
+      { id: '2', name: '체크카드', direction: 'expense' },
     ],
   })
   expect(await api.getPaymentMethods()).toEqual([
-    { id: '1', name: '신용카드' },
-    { id: '2', name: '체크카드' },
+    { id: '1', name: '신용카드', direction: 'expense' },
+    { id: '2', name: '체크카드', direction: 'expense' },
   ])
-  expect(requests[0].path).toBe('/api/v1/payment-methods')
+  expect(requests[0].path).toBe('/api/v1/payment-methods?direction=expense')
 
   for (const invalidPayload of [
     {},
-    { items: [{ id: '0', name: '현금' }] },
-    { items: [{ id: '1', name: '' }] },
+    { items: [{ id: '0', name: '현금', direction: 'expense' }] },
+    { items: [{ id: '1', name: '', direction: 'expense' }] },
     { items: [{ id: '1', name: 'a'.repeat(101) }] },
   ]) {
     await expect(setup(invalidPayload).api.getPaymentMethods()).rejects.toMatchObject({ code: 'PROTOCOL' })
@@ -44,17 +44,17 @@ it('lists payment methods and validates positive integer IDs and names', async (
 })
 
 it('creates and updates payment methods with trimmed names and CSRF protection', async () => {
-  const created = setup({ id: '12', name: '교통카드' })
-  expect(await created.api.createPaymentMethod({ name: '  교통카드  ' })).toEqual({ id: '12', name: '교통카드' })
+  const created = setup({ id: '12', name: '교통카드', direction: 'expense' })
+  expect(await created.api.createPaymentMethod({ name: '  교통카드  ' })).toEqual({ id: '12', name: '교통카드', direction: 'expense' })
   expect(created.requests[0]).toMatchObject({
     path: '/api/v1/payment-methods',
     method: 'POST',
-    body: { name: '교통카드' },
+    body: { name: '교통카드', direction: 'expense' },
   })
   expect(created.requests[0].headers.get('X-CSRF-TOKEN')).toBe('csrf')
 
-  const updated = setup({ id: '12', name: '모바일카드' })
-  expect(await updated.api.updatePaymentMethod('12', { name: '  모바일카드  ' })).toEqual({ id: '12', name: '모바일카드' })
+  const updated = setup({ id: '12', name: '모바일카드', direction: 'expense' })
+  expect(await updated.api.updatePaymentMethod('12', { name: '  모바일카드  ' })).toEqual({ id: '12', name: '모바일카드', direction: 'expense' })
   expect(updated.requests[0]).toMatchObject({
     path: '/api/v1/payment-methods/12',
     method: 'PATCH',
@@ -63,7 +63,7 @@ it('creates and updates payment methods with trimmed names and CSRF protection',
 })
 
 it('rejects empty or oversized names locally before sending HTTP requests', async () => {
-  const { api, requests } = setup({ id: '1', name: '현금' })
+  const { api, requests } = setup({ id: '1', name: '현금', direction: 'expense' })
   for (const bad of ['', '   ', '가'.repeat(101)]) {
     await expect(api.createPaymentMethod({ name: bad })).rejects.toMatchObject({ code: 'VALIDATION' })
     await expect(api.updatePaymentMethod('1', { name: bad })).rejects.toMatchObject({ code: 'VALIDATION' })
@@ -106,10 +106,25 @@ it('deletes default and custom methods while retaining records and monetary tota
   for (const { kind, record } of linked) expect(await mock.getRecord(kind, '2026-12', record.id)).toEqual({ ...record, paymentMethodId: null })
   expect(await mock.getRecord('transactions', '2026-12', unrelated.id)).toEqual(unrelated)
   expect(await mock.getMonthly('2026-12')).toEqual(before)
-  expect(await mock.getPaymentMethods()).not.toContainEqual({ id: '1', name: '신용카드' })
+  expect(await mock.getPaymentMethods()).not.toContainEqual({ id: '1', name: '신용카드', direction: 'expense' })
   await expect(mock.deletePaymentMethod('1')).rejects.toMatchObject({ code: 'NOT_FOUND' })
   await expect(mock.deletePaymentMethod('unknown')).rejects.toMatchObject({ code: 'NOT_FOUND' })
   const custom = await mock.createPaymentMethod({ name: 'custom' })
   await mock.deletePaymentMethod(custom.id)
   expect(await mock.getPaymentMethods()).not.toContainEqual(custom)
+})
+
+it('keeps income and expense methods independent and clears Monthly references on deletion', async () => {
+  const api = createMockDataAccess({ today: () => '2026-12-03' })
+  const income = await api.getPaymentMethods('income')
+  expect(income.map(row => row.name).sort()).toEqual(['체크카드', '계좌이체', '현금'].sort())
+  const cash = income.find(row => row.name === '현금')!
+  const expenseCash = (await api.getPaymentMethods('expense')).find(row => row.name === '현금')!
+  expect(cash.id).not.toBe(expenseCash.id)
+  expect(await api.createPaymentMethod({ name: '현금', direction: 'income' })).toEqual(cash)
+  const draft = {date:'2026-12-03',time:'12:00',title:'income',amount:100,direction:'income' as const,categoryId:null,completedOn:null,paymentMethodId:cash.id}
+  const row = await api.createRecord({kind:'income',managementMonth:'2026-12',input:draft})
+  await expect(api.createRecord({kind:'income',managementMonth:'2026-12',input:{...draft,paymentMethodId:expenseCash.id}})).rejects.toMatchObject({code:'VALIDATION'})
+  await api.deletePaymentMethod(cash.id)
+  expect(await api.getRecord('income','2026-12',row.id)).toMatchObject({amount:100,paymentMethodId:null})
 })

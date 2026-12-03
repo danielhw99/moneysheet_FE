@@ -29,7 +29,7 @@ it.each([
   if(direction==='income'&&(kind==='transactions'||kind==='memos'))await userEvent.click(screen.getByRole('button',{name:kind==='memos'?'임시 입금':'입금'}))
   if(kind==='fixed-pay')await userEvent.selectOptions(screen.getByLabelText('고정지출 예산 항목'),'51')
   else await userEvent.type(screen.getByLabelText('내용'),'Lunch')
-  if(kind==='transactions'||kind==='fixed-pay'){const pm=screen.getByRole('combobox',{name:'결제수단'});await waitFor(()=>expect(pm).toBeEnabled());await userEvent.selectOptions(pm,'1')}
+  if(kind!=='memos'){const pm=screen.getByRole('combobox',{name:direction==='income'?'입금 방법':'결제수단'});await waitFor(()=>expect(pm).toBeEnabled());await userEvent.selectOptions(pm,direction==='income'?'4':'1')}
   await userEvent.type(screen.getByLabelText(label),amount)
  }
  await open('9000');await userEvent.click(screen.getByRole('button',{name:'저장'}));await screen.findByRole('alert')

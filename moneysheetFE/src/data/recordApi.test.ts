@@ -34,9 +34,9 @@ it('preserves int64 string IDs, sends domain-specific fields and uses the explic
  expect(requests[0].body).not.toHaveProperty('completedOn'); expect(requests[0].headers.get('X-CSRF-TOKEN')).toBe('csrf')
 })
 it('maps separate cash-flow and payment DTOs instead of sending the common UI record',async()=>{
- const income=setup({id:'8',date:record.date,time:record.time,title:'Salary',amount:100,kind:'income'})
+ const income=setup({id:'8',date:record.date,time:record.time,title:'Salary',amount:100,kind:'income',paymentMethodId:'12'})
  const result=await income.api.createRecord({kind:'income',managementMonth:month,input:{...draft,title:'Salary',amount:100,direction:'income'}})
- expect(result).toMatchObject({direction:'income',categoryId:null,completedOn:null});expect(income.requests[0].body).toEqual({date:record.date,time:record.time,title:'Salary',amount:100,kind:'income'})
+ expect(result).toMatchObject({direction:'income',categoryId:null,completedOn:null});expect(income.requests[0].body).toEqual({date:record.date,time:record.time,title:'Salary',amount:100,kind:'income',paymentMethodId:'12'})
  const paid=setup({id:'9',date:record.date,time:record.time,title:'Rent',amount:100,budgetItemId:'51',paymentMethodId:'12'})
  expect(await paid.api.createRecord({kind:'fixed-pay',managementMonth:month,input:{...draft,title:'Rent',amount:100,budgetItemId:'51',paymentMethodId:'12'}})).toMatchObject({direction:'expense',budgetItemId:'51',paymentMethodId:'12'})
  expect(paid.requests[0].body).toEqual({date:record.date,time:record.time,title:'Rent',amount:100,budgetItemId:'51',paymentMethodId:'12'})

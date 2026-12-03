@@ -32,7 +32,7 @@ export default function Daily({ go, date, changeDate, openRecord, showNavigation
   const [actionError, setActionError] = useState('')
   const [balanceCollapsed, setBalanceCollapsed] = useState(readBalanceCollapsed)
   const foodSettings=useBudgetQuery(date.slice(0,7))
-  const paymentMethods = useDataQuery('payment-methods', api => api.getPaymentMethods())
+  const paymentMethods = useDataQuery('payment-methods:expense', api => api.getPaymentMethods('expense'))
   const paymentLabel = (id?: string | null) => id ? (paymentMethods.data?.find(method => method.id === id)?.name ?? '미지정') : '미지정'
   const toggleBalanceCollapsed = () => {
     setBalanceCollapsed(previous => {

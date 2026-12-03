@@ -4,7 +4,8 @@ import { array, id, inputId, invalid, object, protocol, text } from './apiValida
 
 function readPaymentMethod(value: unknown): PaymentMethod {
   const row = object(value)
-  return { id: id(row.id), name: text(row.name, 100) }
+  if (row.direction !== 'income' && row.direction !== 'expense') return protocol()
+  return { id: id(row.id), name: text(row.name, 100), direction: row.direction }
 }
 
 function validatePaymentMethodName(raw: string): string {
@@ -18,13 +19,17 @@ export function createPaymentMethodApi(client: HttpClient = httpClient) {
     async deletePaymentMethod(key: string): Promise<void> {
       await client.delete(`/payment-methods/${inputId(key)}`)
     },
-    async getPaymentMethods(): Promise<readonly Readonly<PaymentMethod>[]> {
-      const response = object(await client.get('/payment-methods'))
-      return array(response.items).map(readPaymentMethod)
+    async getPaymentMethods(direction: 'income' | 'expense' = 'expense'): Promise<readonly Readonly<PaymentMethod>[]> {
+      if (direction !== 'income' && direction !== 'expense') return invalid()
+      const response = object(await client.get(`/payment-methods?direction=${direction}`))
+      const rows = array(response.items).map(readPaymentMethod)
+      if (rows.some(row => row.direction !== direction)) return protocol()
+      return rows
     },
     async createPaymentMethod(input: PaymentMethodInput): Promise<Readonly<PaymentMethod>> {
+      if (input.direction !== undefined && input.direction !== 'income' && input.direction !== 'expense') return invalid()
       const name = validatePaymentMethodName(input.name)
-      return readPaymentMethod(await client.post('/payment-methods', { name }))
+      return readPaymentMethod(await client.post('/payment-methods', { name, direction: input.direction ?? 'expense' }))
     },
     async updatePaymentMethod(key: string, input: PaymentMethodInput): Promise<Readonly<PaymentMethod>> {
       const name = validatePaymentMethodName(input.name)

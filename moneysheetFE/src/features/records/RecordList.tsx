@@ -39,7 +39,7 @@ export default function RecordList({ kind, go, date, changeDate, initialEntry, o
       entry ? Promise.resolve(null) : api.getRecords(recordQuery),
       kind==='fixed-pay'?api.getBudget(month):Promise.resolve(null),
       kind==='transactions'?api.getCategories({scope:'mainTransaction'}):Promise.resolve([]),
-      !monthly ? api.getPaymentMethods() : Promise.resolve([]),
+      monthly ? api.getPaymentMethods(kind === 'income' ? 'income' : 'expense') : kind === 'fixed-pay' ? api.getPaymentMethods('expense') : Promise.all([api.getPaymentMethods('expense'), api.getPaymentMethods('income')]).then(lists => lists.flat()),
       entry && entry !== 'new' ? api.getRecord(kind, month, entry.id) : Promise.resolve(null),
     ])
     return {list,budget,categories,paymentMethods,entryRecord}
@@ -91,7 +91,7 @@ export default function RecordList({ kind, go, date, changeDate, initialEntry, o
           const paymentLabel = paymentMethod?.name ?? '미지정'
           const detail = kind === 'memos' ? `${item.completedOn === date ? '완료일 ' + item.completedOn : '작성일 ' + item.date} · ${paymentLabel}`
             : kind === 'fixed-pay' ? `${budgetItem ? budgetItem.complete ? '월 기준 지급 완료' : `월 기준 잔여 ${won(budgetItem.remaining)}원` : '예산 항목 없음'} · ${paymentLabel}`
-            : kind === 'transactions' ? `${category?.name ?? '미분류'} · ${paymentLabel}` : item.date
+            : kind === 'transactions' ? `${category?.name ?? '미분류'} · ${paymentLabel}` : `${item.date} · ${paymentLabel}`
           return <div className={`record-row ${kind === 'memos' ? `memo-record-row ${item.completedOn === date ? 'memo-completed' : ''}` : ''}`} key={item.id}>
             {kind === 'memos' ? <label className="memo-record-check"><input type="checkbox" disabled={pending || query.loading || !!query.error} checked={item.completedOn === date} onChange={() => void toggleMemo(item)} aria-label={item.title + (item.completedOn === date ? ' 완료 취소' : ' 완료')} /></label>
               : <span className="record-date">{monthly ? Number(item.date.slice(8)) + '일' : item.time}</span>}

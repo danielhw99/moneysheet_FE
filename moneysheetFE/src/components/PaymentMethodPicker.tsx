@@ -8,18 +8,21 @@ import { errorMessage, useDataAccess } from '../data/DataProvider'
 import { useDataQuery } from '../data/useDataQuery'
 
 export default function PaymentMethodPicker({
+  direction = 'expense',
   value,
   onChange,
   optional = false,
   legacyUnset = false,
 }: {
+  direction?: 'income' | 'expense'
   value: string | null
   onChange: (id: string | null) => void
   optional?: boolean
   legacyUnset?: boolean
 }) {
   const { pending, mutate } = useDataAccess()
-  const query = useDataQuery('payment-methods', api => api.getPaymentMethods())
+  const query = useDataQuery(`payment-methods:${direction}`, api => api.getPaymentMethods(direction))
+  const label = direction === 'income' ? '입금 방법' : '결제수단'
   const statusId = useId()
   const [adding, setAdding] = useState(false)
   const [name, setName] = useState('')
@@ -38,11 +41,11 @@ export default function PaymentMethodPicker({
   const add = async () => {
     if (pending) return
     if (!name.trim()) {
-      setError('결제수단 이름을 입력해 주세요.')
+      setError(`${label} 이름을 입력해 주세요.`)
       return
     }
     try {
-      const method = await mutate(api => api.createPaymentMethod({ name }))
+      const method = await mutate(api => api.createPaymentMethod({ name, direction }))
       setCreated(method)
       onChange(method.id)
       cancel()
@@ -54,10 +57,10 @@ export default function PaymentMethodPicker({
   return (
     <div className="category-picker">
       <label className="field">
-        <span>결제수단{optional ? ' (선택)' : ''}</span>
+        <span>{label}{optional ? ' (선택)' : ''}</span>
         <span className="category-select-field">
           <AppSelect
-            aria-label={optional ? '결제수단 (선택)' : '결제수단'}
+            aria-label={optional ? `${label} (선택)` : label}
             value={value ?? ''}
             disabled={pending || query.loading || !query.data}
             aria-busy={query.loading}
@@ -73,19 +76,19 @@ export default function PaymentMethodPicker({
           >
             <option value="">
               {query.loading && !query.data
-                ? '결제수단 불러오는 중…'
+                ? `${label} 불러오는 중…`
                 : optional
                   ? '미선택'
                   : legacyUnset
-                    ? '미지정 (결제수단 선택)'
-                    : '결제수단 선택'}
+                    ? `미지정 (${label} 선택)`
+                    : `${label} 선택`}
             </option>
             {displayed.map(item => (
               <option key={item.id} value={item.id}>
                 {item.name}
               </option>
             ))}
-            <option value="__add__">＋ 결제수단 추가</option>
+            <option value="__add__">＋ {label} 추가</option>
           </AppSelect>
           {query.loading && <LoadingSpinner />}
         </span>
@@ -97,9 +100,9 @@ export default function PaymentMethodPicker({
       )}
       {adding && (
         <fieldset className="category-add" disabled={pending}>
-          <legend>결제수단 추가</legend>
+          <legend>{label} 추가</legend>
           <label className="field">
-            <span>새 결제수단 이름</span>
+            <span>새 {label} 이름</span>
             <input
               autoFocus
               value={name}

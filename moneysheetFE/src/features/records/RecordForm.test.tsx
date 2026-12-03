@@ -192,3 +192,18 @@ it('requires payment method on transactions and fixed-pay including legacy null 
   )
   expect(screen.queryByRole('combobox', { name: /결제수단/ })).not.toBeInTheDocument()
 })
+
+it.each([['income','입금 방법','5'],['extra','결제수단','1']] as const)('requires the correct method when writing Monthly %s', async (kind,label,selected) => {
+  const onSave=vi.fn().mockResolvedValue(undefined)
+  render(<DataProvider implementation={createMockDataAccess()}><RecordForm kind={kind} initialDate="2026-11-10" budget={null} refreshing={false} onSave={onSave} onDelete={vi.fn()} onCancel={vi.fn()} /></DataProvider>)
+  const field=await screen.findByRole('combobox',{name:label})
+  await waitFor(()=>expect(field).toBeEnabled())
+  expect(within(field).queryByRole('option',{name:kind==='income'?'신용카드':'계좌이체'})).not.toBeInTheDocument()
+  fireEvent.change(screen.getByLabelText(kind==='income'?'금액':'금액'),{target:{value:'100'}})
+  fireEvent.change(screen.getByLabelText('내용'),{target:{value:'Monthly'}})
+  fireEvent.click(screen.getByRole('button',{name:'저장'}))
+  expect(onSave).not.toHaveBeenCalled()
+  fireEvent.change(field,{target:{value:selected}})
+  fireEvent.click(screen.getByRole('button',{name:'저장'}))
+  await waitFor(()=>expect(onSave).toHaveBeenCalledWith(expect.objectContaining({paymentMethodId:selected,direction:kind==='income'?'income':'expense'}),expect.any(Object)))
+})
