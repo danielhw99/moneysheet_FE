@@ -21,7 +21,7 @@ it('opens Monthly analysis, keeps Monthly selected, and does not enter setup for
  fireEvent.click(await screen.findByRole('button',{name:/월별 분석/}))
  expect(await screen.findByText('실제 결제수단 사용액')).toBeInTheDocument()
  expect(screen.getByRole('button',{name:'Monthly'})).toHaveAttribute('aria-current','page')
- fireEvent.click(screen.getByRole('button',{name:'이전 생성 월'}))
+ fireEvent.change(screen.getByLabelText('분석 월'),{target:{value:prior}})
  expect(await screen.findByText('이 월의 예산 설정을 먼저 완료해 주세요.')).toBeInTheDocument()
  await waitFor(()=>expect(requests.some(path=>path.includes(prior)&&path.endsWith('/budget'))).toBe(true))
  await act(async()=>{})
