@@ -32,7 +32,7 @@ export default function MonthlyAnalysisScreen({ month, changeMonth, go }: { mont
      {available.map(row=><option key={row.month} value={row.month}>{row.month.slice(0,4)}년 {Number(row.month.slice(5))}월{row.status==='draft'?' · 예산 준비 중':''}</option>)}
     </AppSelect>
     <button className="icon-button flip" type="button" aria-label="다음 생성 월" disabled={pending||index<=0} onClick={()=>changeMonth(available[index-1].month)}><Icon name="back"/></button>
-    <button type="button" className="text-button analysis-refresh" aria-label="생성 월 다시 조회" disabled={pending||months.loading} onClick={months.retry}>새로고침</button>
+    <button type="button" className="icon-button analysis-refresh" aria-label="생성 월 다시 조회" disabled={pending||months.loading} onClick={months.retry}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M20 8a8 8 0 1 0 0 8M20 3v5h-5"/></svg></button>
    </div>
    <QueryStatus {...months}/>
    {!!months.data&&!months.loading&&!months.error&&(!available.length?<p className="analysis-empty">아직 생성된 월이 없어요.</p>:!selected?<p className="analysis-empty">선택한 월은 생성된 월 목록에 없어요.</p>:selected.status==='draft'?<p className="analysis-empty">이 월의 예산 설정을 먼저 완료해 주세요.</p>:<>

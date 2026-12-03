@@ -1,9 +1,9 @@
 .analysis-screen { display: flex; flex-direction: column; }
 .analysis-screen > .topbar { flex-shrink: 0; }
 .analysis-content { min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 12px 16px 20px; }
-.analysis-month-controls { display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; align-items: center; gap: 6px; }
+.analysis-month-controls { display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px 36px; align-items: center; gap: 6px; }
 .analysis-month-controls select { width: 100%; text-align: center; min-height: 44px; border: 1px solid var(--divider); border-radius: 12px; background: var(--surface); color: var(--text); font-weight: 600; padding: 4px; }
-.analysis-refresh { grid-column: 1 / -1; justify-self: end; min-height: 32px; }
+.analysis-refresh { min-width: 36px; min-height: 44px; }
 .analysis-tabs { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px; border-bottom: 1px solid var(--divider); margin: 4px 0 16px; }
 .analysis-tabs button { min-height: 44px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--secondary); font: inherit; font-weight: 600; }
 .analysis-tabs button[aria-selected="true"] { color: var(--primary-dark); border-bottom-color: var(--primary-dark); }

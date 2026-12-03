@@ -63,3 +63,16 @@ it('keeps late responses from overwriting a newer direction and offers retry',as
  expect(await screen.findByRole('alert')).toHaveTextContent('분석 조회 실패')
  fireEvent.click(screen.getByRole('button',{name:'다시 불러오기'}));await screen.findAllByText('미지정')
 })
+
+it('shows unpaid items with no empty chart segments and blocks draft detail reads',async()=>{
+ const {api}=setup();await screen.findByText('실제 결제수단 사용액')
+ vi.mocked(api.getFixedAnalysis).mockResolvedValue({month:m,groupBy:'budgetItem',budgetTotal:200,paidTotal:0,remainingTotal:200,rows:[{id:'1',name:'미지급 항목',amount:0,budget:200,remaining:200}]})
+ fireEvent.click(screen.getByRole('tab',{name:'고정비'}))
+ expect(await screen.findByText('미지급 항목')).toBeInTheDocument()
+ expect(screen.getByText('표시할 사용 금액이 없어요.')).toBeInTheDocument()
+ expect(screen.queryByRole('img')).not.toBeInTheDocument()
+ vi.mocked(api.getAnalysisMonths).mockResolvedValue([{month:m,status:'draft'}])
+ fireEvent.click(screen.getByRole('button',{name:'생성 월 다시 조회'}))
+ expect(await screen.findByText('이 월의 예산 설정을 먼저 완료해 주세요.')).toBeInTheDocument()
+ expect(api.getFixedAnalysis).toHaveBeenCalledTimes(1)
+})
