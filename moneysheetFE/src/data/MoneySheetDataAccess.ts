@@ -1,3 +1,4 @@
+﻿import type { AnalysisDataAccess } from './analysisModels'
 import type { BudgetItem, BudgetItemInput, Category, CategoryInput, FoodBudget, ListKind, MoneyRecord, PaymentMethod, PaymentMethodInput, RecordDraft, UserProfile } from './models'
 
 // FE integration contract only. HTTP URLs, transport DTOs and authentication are not specified here.
@@ -34,7 +35,7 @@ export type CategoryQuery = { scope?: Category['scope']; direction?: Category['d
 export type RecordWrite = { kind: ListKind; managementMonth: string; input: RecordDraft }
 
 export type DailyBalanceCheck = Readonly<{ date: string; actualBalance: number | null; locked: boolean }>
-export interface MoneySheetDataAccess {
+export interface MoneySheetDataAccess extends AnalysisDataAccess {
   getBalanceCheck(date: string): Promise<DailyBalanceCheck>
   saveBalanceCheck(date: string, input: { actualBalance: number | null; locked: boolean }): Promise<DailyBalanceCheck>
   prepareBudget(month: string): Promise<import('./budgetApi').BudgetPreparation>

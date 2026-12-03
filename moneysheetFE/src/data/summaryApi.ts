@@ -5,6 +5,12 @@ import { readRecord } from './recordApi'
 import { protocol, object, safe, positiveTotal, date, text, array, month, bool } from './apiValidation'
 import { validDate, daysInMonth } from '../utils/date'
 
+export function readMonthlySummary(value: unknown, selected: string): MonthlySummary {
+ const d=object(value)
+ if(d.month!==selected)return protocol()
+ return {foodStartDate:readFoodStartDate(d.foodStartDate,selected),month:selected,income:positiveTotal(d.income),extra:positiveTotal(d.extra),fixedBudget:positiveTotal(d.fixedBudget),foodBudget:positiveTotal(d.foodBudget),basicTotal:positiveTotal(d.basicTotal),totalExpense:positiveTotal(d.totalExpense),net:safe(d.net)}
+}
+
 export function createSummaryApi(client: HttpClient = httpClient) {
  return {
   async getDaily(selected: string): Promise<DailySummary> {
@@ -22,9 +28,7 @@ export function createSummaryApi(client: HttpClient = httpClient) {
    return {foodStartDate:readFoodStartDate(d.foodStartDate,m),date:selected,mainBalance:safe(d.mainBalance),freeBalance:safe(d.freeBalance),foodBudget:positiveTotal(d.foodBudget),carryoverFreeBalance:safe(d.carryoverFreeBalance),availableBeforeSpending:safe(d.availableBeforeSpending),remainingFood:positiveTotal(d.remainingFood),expenseTotal:positiveTotal(d.expenseTotal),incomeTotal:positiveTotal(d.incomeTotal),transactions,activeMemos,payments}
   },
   async getMonthly(selected: string): Promise<MonthlySummary> {
-   const d=object(await client.get('/summaries/monthly?'+new URLSearchParams({month:month(selected)})))
-   if(d.month!==selected) return protocol()
-   return {foodStartDate:readFoodStartDate(d.foodStartDate,selected),month:selected,income:positiveTotal(d.income),extra:positiveTotal(d.extra),fixedBudget:positiveTotal(d.fixedBudget),foodBudget:positiveTotal(d.foodBudget),basicTotal:positiveTotal(d.basicTotal),totalExpense:positiveTotal(d.totalExpense),net:safe(d.net)}
+   return readMonthlySummary(await client.get('/summaries/monthly?'+new URLSearchParams({month:month(selected)})),selected)
   },
   async getHome(selected: string): Promise<HomeSummary> {
    const d=object(await client.get('/summaries/home?'+new URLSearchParams({month:month(selected)}))),asOfDate=date(d.asOfDate)
