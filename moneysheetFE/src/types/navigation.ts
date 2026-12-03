@@ -4,6 +4,7 @@ export type Screen =
   | 'home'
   | 'daily'
   | 'monthly'
+  | 'analysis'
   | 'my'
   | 'transactions'
   | 'memos'
