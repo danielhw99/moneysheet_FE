@@ -3,6 +3,9 @@ import FeedbackDialog from '../components/FeedbackDialog'
 
 type Register = (key: symbol, dirty: boolean) => () => void
 const Context = createContext<Register | null>(null)
+const NavigationContext = createContext<((action: () => void) => void) | null>(null)
+const navigateImmediately = (action: () => void) => action()
+export function useConfirmNavigation() { return useContext(NavigationContext) ?? navigateImmediately }
 const MARK = 'moneysheetBackGuard'
 
 export function useUnsavedChanges(dirty: boolean) {
@@ -58,7 +61,7 @@ export function BackNavigation({children,root,busy,onHome}:{children:ReactNode;r
   return()=>{document.removeEventListener('click',click,true);window.removeEventListener('popstate',pop);window.removeEventListener('beforeunload',unload)}
  },[request])
  const value=useMemo(()=>register,[register])
- return <Context.Provider value={value}>{children}
+ return <Context.Provider value={value}><NavigationContext.Provider value={request}>{children}
   {notice && <p className="exit-notice" role="status">{notice}</p>}
   <FeedbackDialog open={!!leaveAction} confirmDisabled={busy} mode="confirm" title="작성 중인 내용이 있어요" description="저장하지 않은 변경사항은 사라집니다. 나가시겠어요?" cancelLabel="계속 작성" confirmLabel="나가기" onClose={()=>setLeaveAction(null)} onConfirm={()=>leaveAction?.()}/>
   <FeedbackDialog open={exitOpen} confirmDisabled={busy} mode="confirm" title="Moneysheet를 정말 나가겠습니까?" description="" cancelLabel="계속 사용" confirmLabel="종료" onClose={()=>setExitOpen(false)} onConfirm={()=>{
@@ -66,5 +69,5 @@ export function BackNavigation({children,root,busy,onHome}:{children:ReactNode;r
    if(hadPrevious.current)window.history.go(-2)
    else {window.close();leaving.current=false;setNotice('창이 닫히지 않으면 휴대폰의 홈 버튼이나 앱 전환 화면에서 닫아 주세요.')}
   }}/>
- </Context.Provider>
+ </NavigationContext.Provider></Context.Provider>
 }

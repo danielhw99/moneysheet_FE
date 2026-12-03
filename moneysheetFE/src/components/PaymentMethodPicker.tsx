@@ -29,7 +29,7 @@ export default function PaymentMethodPicker({
   const [error, setError] = useState('')
   const [created, setCreated] = useState<Readonly<PaymentMethod> | null>(null)
   const choices = query.data ?? []
-  const displayed = created && !choices.some(item => item.id === created.id) ? [...choices, created] : choices
+  const displayed = created && created.direction === direction && !choices.some(item => item.id === created.id) ? [...choices, created] : choices
   useUnsavedChanges(adding && name !== '')
 
   const cancel = () => {

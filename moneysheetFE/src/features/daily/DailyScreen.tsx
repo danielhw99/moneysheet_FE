@@ -33,7 +33,12 @@ export default function Daily({ go, date, changeDate, openRecord, showNavigation
   const [balanceCollapsed, setBalanceCollapsed] = useState(readBalanceCollapsed)
   const foodSettings=useBudgetQuery(date.slice(0,7))
   const paymentMethods = useDataQuery('payment-methods:expense', api => api.getPaymentMethods('expense'))
-  const paymentLabel = (id?: string | null) => id ? (paymentMethods.data?.find(method => method.id === id)?.name ?? '미지정') : '미지정'
+  const paymentLabel = (id?: string | null) => {
+    if (paymentMethods.loading) return '결제수단 불러오는 중…'
+    if (paymentMethods.error) return '결제수단 확인 실패'
+    if (!paymentMethods.data) return '결제수단 확인 중…'
+    return id ? (paymentMethods.data.find(method => method.id === id)?.name ?? '미지정') : '미지정'
+  }
   const toggleBalanceCollapsed = () => {
     setBalanceCollapsed(previous => {
       const next = !previous
@@ -117,6 +122,7 @@ export default function Daily({ go, date, changeDate, openRecord, showNavigation
         <section className="fixed-panel" data-tone="fixed">
           <button className="panel-heading" onClick={() => go('fixed-pay')}><strong>고정지출</strong><span className="fixed-heading-summary"><small>고정비 잔액 <b data-testid="monthly-fixed-remaining">{foodSettings.loading || foodSettings.error || !foodSettings.data ? '—' : `${won(foodSettings.data.items.reduce((sum, item) => sum + item.remaining, 0))}원`}</b></small><Icon name="chevron" size={17} /></span></button>
           <div className="fixed-scroll">
+            {paymentMethods.error && <QueryStatus loading={false} error={paymentMethods.error} retry={paymentMethods.retry} />}
             {!summaryBlocked && dayPayments.length === 0 && <p className="record-empty">해당 날짜의 지급 기록이 없습니다.</p>}
             {dayPayments.map(payment => <button className="fixed-row" key={payment.record.id} onClick={() => open('fixed-pay', { id: payment.record.id })}><span><b>{payment.itemName}</b><small className={payment.complete ? 'complete' : ''}>{payment.complete ? '지급 완료' : `잔여 ${won(payment.remaining)}원`} · {paymentLabel(payment.record.paymentMethodId)}</small></span><strong className="amount-expense">{won(payment.record.amount)}원</strong></button>)}
           </div>

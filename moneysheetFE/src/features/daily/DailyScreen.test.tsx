@@ -270,3 +270,20 @@ it('displays payment method name on Daily fixed payments and shows 미지정 for
  expect(await screen.findByText(/지급 완료 · 신용카드/)).toBeInTheDocument();
  expect(screen.getByText(/잔여 10,000원 · 미지정/)).toBeInTheDocument();
 })
+
+it('shows payment-method loading and failure with retry before displaying a resolved name', async () => {
+ const api=createMockDataAccess({today:()=> '2026-11-17'})
+ const summary=await api.getDaily('2026-11-17')
+ const record={id:'999',date:'2026-11-17',time:'12:00',title:'지급',amount:100,direction:'expense' as const,categoryId:null,completedOn:null,paymentMethodId:'1',budgetItemId:'1'}
+ vi.spyOn(api,'getDaily').mockResolvedValue({...summary,payments:[{record,itemName:'조회 테스트',paid:100,remaining:100,complete:false}]})
+ let reject!:(error:Error)=>void
+ const load=vi.spyOn(api,'getPaymentMethods').mockImplementationOnce(()=>new Promise((_,fail)=>{reject=fail}))
+ render(<DataProvider implementation={api}><Daily date="2026-11-17" go={vi.fn()}/></DataProvider>)
+ await screen.findByText(/결제수단 불러오는 중/)
+ await act(async()=>reject(new Error('방법 조회 실패')))
+ expect(await screen.findByRole('alert')).toHaveTextContent('방법 조회 실패')
+ expect(screen.getByText(/결제수단 확인 실패/)).toBeInTheDocument()
+ fireEvent.click(screen.getByRole('button',{name:'다시 불러오기'}))
+ await screen.findByText(/신용카드/)
+ expect(load).toHaveBeenCalledTimes(2)
+})

@@ -1,3 +1,5 @@
+import { BackNavigation, useUnsavedChanges } from '../navigation/BackNavigation'
+import { mockDialog } from '../test/mockDialog'
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
@@ -88,4 +90,22 @@ it('opens payment method management and prevents activation while pending', asyn
  await userEvent.click(screen.getByRole('button',{name:'결제수단 관리'}))
  expect(openPaymentMethods).toHaveBeenCalledTimes(1)
  expect(screen.queryByRole('navigation',{name:'앱 설정 항목'})).not.toBeInTheDocument()
+})
+
+mockDialog()
+it('confirms unsaved payment-method navigation even after the menu is removed', async () => {
+ const openPaymentMethods=vi.fn()
+ function Dirty() { useUnsavedChanges(true); return <input aria-label="작성 중 입력" defaultValue="보존"/> }
+ const tree=(show:boolean)=><BackNavigation root={false} busy={false} onHome={vi.fn()}><Dirty/>{show&&<AppSettings openGuide={vi.fn()} openPaymentMethods={openPaymentMethods}/>}</BackNavigation>
+ const view=render(tree(true))
+ await userEvent.click(screen.getByRole('button',{name:'앱 설정'}))
+ await userEvent.click(screen.getByRole('button',{name:'결제수단 관리'}))
+ expect(openPaymentMethods).not.toHaveBeenCalled()
+ await userEvent.click(screen.getByRole('button',{name:'계속 작성'}))
+ expect(screen.getByLabelText('작성 중 입력')).toHaveValue('보존')
+ await userEvent.click(screen.getByRole('button',{name:'앱 설정'}))
+ await userEvent.click(screen.getByRole('button',{name:'결제수단 관리'}))
+ view.rerender(tree(false))
+ await userEvent.click(screen.getByRole('button',{name:'나가기'}))
+ expect(openPaymentMethods).toHaveBeenCalledTimes(1)
 })

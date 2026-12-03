@@ -176,7 +176,7 @@ export default function PaymentMethodManagementScreen({ go }: { go: (screen: Scr
                     <button
                       type="button"
                       className="text-button"
-                      disabled={blocked}
+                      disabled={blocked || adding || editing !== null}
                       aria-label={`${item.name} 수정`}
                       onClick={() => {
                         reset()

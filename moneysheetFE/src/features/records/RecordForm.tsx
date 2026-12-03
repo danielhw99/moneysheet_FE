@@ -40,7 +40,6 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
   useEffect(() => { if (continuation && !blocked) contentInput.current?.focus() }, [continuation, blocked])
   const isMemo = kind === 'memos'
   const isFixed = kind === 'fixed-pay'
-  const hasPaymentMethod = true
   const paymentMethodRequired = !isMemo
   const methodDirection = kind === 'income' ? 'income' : isFixed || kind === 'extra' ? 'expense' : direction
   const amountLabel = isFixed ? '이번 지급액' : isMemo ? direction === 'income' ? '임시 입금 금액' : '임시 출금 금액' : kind === 'transactions' ? direction === 'income' ? '입금 금액' : '지출 금액' : '금액'
@@ -53,7 +52,7 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
   const ownPayment = selectedBudget && item?.budgetItemId === selectedBudget.id ? item.amount : 0
   const availablePayment = selectedBudget ? Math.max(0, selectedBudget.amount - selectedBudget.paid + ownPayment) : 0
   const managementMonth = initialDate.slice(0, 7)
-  useUnsavedChanges(time !== originalTime.current || date !== (item?.date ?? continuation?.date ?? initialDate) || direction !== (item?.direction ?? continuation?.direction ?? 'expense') || amount !== (item ? won(Math.abs(item.amount)) : '') || title !== (item?.title ?? '') || categoryId !== (item?.categoryId ?? continuation?.categoryId ?? null) || (hasPaymentMethod && paymentMethodId !== (item?.paymentMethodId ?? continuation?.paymentMethodId ?? null)) || budgetItemId !== (item?.budgetItemId ?? ''))
+  useUnsavedChanges(time !== originalTime.current || date !== (item?.date ?? continuation?.date ?? initialDate) || direction !== (item?.direction ?? continuation?.direction ?? 'expense') || amount !== (item ? won(Math.abs(item.amount)) : '') || title !== (item?.title ?? '') || categoryId !== (item?.categoryId ?? continuation?.categoryId ?? null) || (paymentMethodId !== (item?.paymentMethodId ?? continuation?.paymentMethodId ?? null)) || budgetItemId !== (item?.budgetItemId ?? ''))
   const submit = async (keepWriting = false) => {
     if (blocked || working.current || composing.current) return
     if (isFixed && !selectedBudget) {
@@ -71,7 +70,7 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
       amount: value,
       categoryId: kind === 'transactions' ? categoryId : null,
       budgetItemId: isFixed ? budgetItemId : undefined,
-      ...(hasPaymentMethod ? { paymentMethodId } : {}),
+      paymentMethodId,
       completedOn: isMemo ? item?.completedOn ?? null : null,
     }
     const validationError = validateRecord(kind, draft, managementMonth)
@@ -114,7 +113,7 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
       <div className="field"><span>시간</span><TimePicker value={time} onChange={setTime} disabled={blocked} /></div>
     </div>
     {isFixed && <>
-      <div className="record-selection-row"><label className="field"><span>고정지출 예산 항목</span><AppSelect aria-label="고정지출 예산 항목" value={budgetItemId} onValueChange={setBudgetItemId}><option value="">항목 선택</option>{selectableBudgets.map(value => <option key={value.id} value={value.id}>{value.name}</option>)}</AppSelect></label><PaymentMethodPicker key={`method:${methodDirection}`} direction={methodDirection} value={paymentMethodId} onChange={setPaymentMethodId} optional={isMemo} legacyUnset={!!item && item.paymentMethodId == null} /></div>
+      <div className="record-selection-row"><label className="field"><span>고정지출 예산 항목</span><AppSelect aria-label="고정지출 예산 항목" value={budgetItemId} onValueChange={setBudgetItemId}><option value="">항목 선택</option>{selectableBudgets.map(value => <option key={value.id} value={value.id}>{value.name}</option>)}</AppSelect></label><PaymentMethodPicker key={`method:${methodDirection}`} direction={methodDirection} value={paymentMethodId} onChange={setPaymentMethodId} legacyUnset={!!item && item.paymentMethodId == null} /></div>
       {allBudgetsComplete && <p className="form-help">이번 달 고정지출 항목이 모두 지급 완료되었어요.</p>}
       {selectedBudget && <div className="read-only-pair"><span>항목 예산<b>{won(selectedBudget.amount)}원</b></span><span>월 누적 지급<b>{won(selectedBudget.paid)}원</b></span></div>}
     </>}

@@ -44,8 +44,8 @@ it('maps separate cash-flow and payment DTOs instead of sending the common UI re
 it('requires paymentMethodId on transaction and fixed-pay writes while allowing null on memos and legacy reads',async()=>{
  const {api,requests}=setup({...record,paymentMethodId:null})
  await expect(api.getRecord('transactions',month,record.id)).resolves.toMatchObject({paymentMethodId:null})
- for(const kind of ['transactions','fixed-pay'] as const) {
-  await expect(api.createRecord({kind,managementMonth:month,input:{...draft,budgetItemId:kind==='fixed-pay'?'51':undefined,paymentMethodId:null}})).rejects.toMatchObject({code:'VALIDATION'})
+ for(const kind of ['transactions','fixed-pay','income','extra'] as const) {
+  await expect(api.createRecord({kind,managementMonth:month,input:{...draft,direction:kind==='income'?'income':'expense',budgetItemId:kind==='fixed-pay'?'51':undefined,paymentMethodId:null}})).rejects.toMatchObject({code:'VALIDATION'})
  }
  expect(requests).toHaveLength(1)
  const memoNull=setup({...draft,paymentMethodId:null})

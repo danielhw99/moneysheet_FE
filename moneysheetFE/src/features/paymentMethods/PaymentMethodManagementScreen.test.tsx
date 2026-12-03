@@ -109,3 +109,17 @@ it('switches to the independent income list and creates an income method', async
   expect((await api.getPaymentMethods('income')).some(row=>row.name==='급여계좌')).toBe(true)
   expect((await api.getPaymentMethods('expense')).some(row=>row.name==='급여계좌')).toBe(false)
 })
+
+it('disables other edit buttons while an add or edit form is open', async () => {
+ const api=createMockDataAccess()
+ render(<DataProvider implementation={api}><PaymentMethodManagementScreen go={vi.fn()}/></DataProvider>)
+ await screen.findByText('신용카드')
+ await userEvent.click(screen.getByRole('button',{name:'지출 결제수단 추가'}))
+ await userEvent.type(screen.getByLabelText('새 결제수단 이름'),'추가 초안')
+ expect(screen.getByRole('button',{name:'현금 수정'})).toBeDisabled()
+ await userEvent.click(screen.getByRole('button',{name:'취소'}))
+ await userEvent.click(screen.getByRole('button',{name:'신용카드 수정'}))
+ await userEvent.type(screen.getByLabelText('결제수단 이름 수정'),' 편집')
+ expect(screen.getByRole('button',{name:'현금 수정'})).toBeDisabled()
+ expect(screen.getByLabelText('결제수단 이름 수정')).toHaveValue('신용카드 편집')
+})
