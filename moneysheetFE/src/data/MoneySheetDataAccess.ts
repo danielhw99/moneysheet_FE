@@ -1,4 +1,4 @@
-import type { BudgetItem, BudgetItemInput, Category, CategoryInput, FoodBudget, ListKind, MoneyRecord, RecordDraft, UserProfile } from './models'
+import type { BudgetItem, BudgetItemInput, Category, CategoryInput, FoodBudget, ListKind, MoneyRecord, PaymentMethod, PaymentMethodInput, RecordDraft, UserProfile } from './models'
 
 // FE integration contract only. HTTP URLs, transport DTOs and authentication are not specified here.
 export type BudgetItemSummary = Readonly<BudgetItem & { paid: number; remaining: number; complete: boolean }>
@@ -48,6 +48,10 @@ export interface MoneySheetDataAccess {
   createCategory(input: CategoryInput): Promise<Readonly<Category>>
   updateCategory(id: string, input: { name: string }): Promise<Readonly<Category>>
   deleteCategory(id: string): Promise<void>
+  deletePaymentMethod(id: string): Promise<void>
+  getPaymentMethods(direction?: 'income' | 'expense'): Promise<readonly Readonly<PaymentMethod>[]>
+  createPaymentMethod(input: PaymentMethodInput): Promise<Readonly<PaymentMethod>>
+  updatePaymentMethod(id: string, input: PaymentMethodInput): Promise<Readonly<PaymentMethod>>
   getRecords(query: RecordQuery): Promise<RecordsSummary>
   getRecord(kind: ListKind, month: string, id: string): Promise<Readonly<MoneyRecord>>
   createRecord(request: RecordWrite, options?: import('./writeAttempt').CreateOptions): Promise<Readonly<MoneyRecord>>

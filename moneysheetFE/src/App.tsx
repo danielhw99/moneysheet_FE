@@ -21,6 +21,7 @@ import RecordList from './features/records/RecordList'
 import BottomNav from './components/BottomNav'
 import AppSettings from './components/AppSettings'
 import CategoryManagement, { CategorySettingsScreen } from './features/categories/CategoryManagementScreen'
+import PaymentMethodManagement from './features/paymentMethods/PaymentMethodManagementScreen'
 import QueryStatus from './components/QueryStatus'
 import LoadingStatus from './components/LoadingStatus'
 import { useBudgetQuery, useDataQuery } from './data/useDataQuery'
@@ -54,7 +55,7 @@ function Screens() {
   }
   const setupNotice = <><p className="notice">이 월에는 완료된 예산이 없어요. 이번 달 예산을 먼저 설정해 주세요.</p><button className="primary-button" onClick={() => { changeDate(localDateValue(new Date())); go('basic') }}>이번 달 예산 설정</button></>
   const basic = <BasicBudget key={month} go={go} month={month} locked={budgetLocks[month] ?? true} setLocked={locked => setBudgetLocks(previous => ({ ...previous, [month]: locked }))} />
-  const business = !['my','account','profile','settings','display-settings','food-settings','categories','fixed-categories','transaction-categories'].includes(screen)
+  const business = !['my','account','profile','settings','display-settings','food-settings','categories','fixed-categories','transaction-categories','payment-methods'].includes(screen)
   let view: React.ReactNode, ownNavigation = false
   if (screen === 'my') { view = <My go={go} showNavigation={false} reserveNavigationSpace />; ownNavigation = true }
   else if (screen === 'account' || screen === 'settings' || screen === 'display-settings') view = <SimpleSettings type={screen} go={go} />
@@ -62,6 +63,7 @@ function Screens() {
   else if (screen === 'food-settings') view = <FoodSettingsScreen key={month} month={month} go={go}/>
   else if (screen === 'categories') view = <CategorySettingsScreen go={go} />
   else if (screen === 'fixed-categories' || screen === 'transaction-categories') view = <CategoryManagement key={screen} scope={screen === 'fixed-categories' ? 'fixedBudget' : 'mainTransaction'} go={go} />
+  else if (screen === 'payment-methods') view = <PaymentMethodManagement go={go} />
   else if (business && readiness.lastErrorCode === 'BUDGET_NOT_READY' && month === currentMonth()) view = basic
   else if (business && (!readiness.data || (readiness.error && screen !== 'basic'))) {
     if (screen === 'home') {
@@ -82,10 +84,10 @@ function Screens() {
   else if (screen === 'transactions' || screen === 'memos' || screen === 'fixed-pay' || screen === 'income' || screen === 'extra') view = <RecordList key={`${screen}:${recordDate}:${recordEntry === 'new' ? 'new' : recordEntry?.id ?? 'list'}`} kind={screen} go={go} date={recordDate} changeDate={changeDate} initialEntry={recordEntry} onCloseEntry={() => go('daily')} />
   const navScreen = guide?.guideOpen ? 'monthly'
     : ['my', 'profile', 'account', 'settings', 'display-settings'].includes(screen) ? 'my'
-    : ['basic', 'income', 'extra', 'categories', 'fixed-categories', 'transaction-categories', 'food-settings'].includes(screen) ? 'monthly'
+    : ['basic', 'income', 'extra', 'categories', 'fixed-categories', 'transaction-categories', 'payment-methods', 'food-settings'].includes(screen) ? 'monthly'
     : ['transactions', 'memos', 'fixed-pay'].includes(screen) ? 'daily' : screen
   return <BackNavigation root={screen === 'home'} busy={pending || auth.busy} onHome={() => go('home')}><div className="prototype"><div className="phone-frame signed-in-frame">
-    {screen !== 'my' && <AppSettings key={screen} disabled={pending || auth.busy} openGuide={() => guide?.openGuide()} openCategories={() => go('categories')} openFood={() => go('food-settings')} openFixed={() => go('basic')} />}
+    {screen !== 'my' && <AppSettings key={screen} disabled={pending || auth.busy} openGuide={() => guide?.openGuide()} openCategories={() => go('categories')} openPaymentMethods={() => go('payment-methods')} openFood={() => go('food-settings')} openFixed={() => go('basic')} />}
     {auth.notice && <p className="session-note" role="status">{auth.notice}</p>}
     <div className={`workspace-content ${ownNavigation ? '' : 'with-workspace-nav'}`}>{view}<BottomNav screen={navScreen} go={go} /></div>
     <GuideDialog onFinish={() => go('home')} />

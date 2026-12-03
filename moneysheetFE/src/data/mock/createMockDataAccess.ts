@@ -1,6 +1,6 @@
 import { DataAccessError, type MoneySheetDataAccess, type RecordWrite } from '../MoneySheetDataAccess'
-import type { BudgetItem, BudgetItemInput, Category, MonthlyBudget, MoneyRecord } from '../models'
-import { initialBudget, initialCategories, initialRecords, initialFoodBudget, demoProfile } from './fixtures'
+import type { BudgetItem, BudgetItemInput, Category, MonthlyBudget, MoneyRecord, PaymentMethod } from '../models'
+import { initialBudget, initialCategories, initialPaymentMethods, initialRecords, initialFoodBudget, demoProfile } from './fixtures'
 import { validDate, validateRecord, daysInMonth, foodThrough } from './rules'
 import { budgetSummary, dailySummary, monthlySummary, recordsSummary, homeSummary } from './queries'
 
@@ -28,6 +28,8 @@ export function createMockDataAccess(options: { today?: () => string; createId?:
   const createId = options.createId ?? defaultCreateId
   const records = clone(initialRecords(today().slice(0, 7)))
   const categories = clone(initialCategories)
+  const paymentMethods = clone(initialPaymentMethods)
+  const sortPaymentMethods = (items: PaymentMethod[]) => [...items].sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id))
   const budgets: Record<string, MonthlyBudget> = {}
   const balanceChecks = new Map<string, { date: string; actualBalance: number | null; locked: boolean }>()
   const getBudget = (month: string): MonthlyBudget => {
@@ -69,6 +71,9 @@ export function createMockDataAccess(options: { today?: () => string; createId?:
       if (paid > budgetItem.amount) fail('잔여 예산을 초과해 지급할 수 없어요. 예산을 먼저 수정해 주세요.')
     }
     if (kind === 'transactions' && input.categoryId && !categories.some(item => item.id === input.categoryId && item.scope === 'mainTransaction' && item.direction === input.direction)) fail('입출금 구분에 맞는 카테고리를 선택해 주세요.')
+    if (input.paymentMethodId != null && !paymentMethods.some(item => item.id === input.paymentMethodId)) throw new DataAccessError('NOT_FOUND', '결제수단을 찾을 수 없어요.')
+    if (kind !== 'memos' && input.paymentMethodId == null) fail('결제수단을 선택해 주세요.')
+    if (input.paymentMethodId && paymentMethods.find(item => item.id === input.paymentMethodId)?.direction !== input.direction) fail('입출금 방향에 맞는 방법을 선택해 주세요.')
     if (kind === 'income' && input.direction !== 'income' || (kind === 'extra' || kind === 'fixed-pay') && input.direction !== 'expense') fail('기록 종류에 맞는 입출금 구분을 선택해 주세요.')
   }
   const saveMemo = (id: string, completedOn: string | null) => {
@@ -154,6 +159,35 @@ export function createMockDataAccess(options: { today?: () => string; createId?:
       categories.splice(index, 1)
       for (const budget of Object.values(budgets)) for (const item of budget.fixed) if (item.categoryId === id) item.categoryId = null
       for (const item of records.transactions) if (item.categoryId === id) item.categoryId = null
+    },
+    async deletePaymentMethod(id) {
+      const index = paymentMethods.findIndex(item => item.id === id)
+      if (index < 0) throw new DataAccessError('NOT_FOUND', '결제수단을 찾을 수 없어요.')
+      paymentMethods.splice(index, 1)
+      for (const kind of ['transactions', 'memos', 'fixed-pay', 'income', 'extra'] as const) {
+        for (const item of records[kind]) if (item.paymentMethodId === id) item.paymentMethodId = null
+      }
+    },
+    async getPaymentMethods(direction = 'expense') {
+      return clone(sortPaymentMethods(paymentMethods.filter(item => item.direction === direction)))
+    },
+    async createPaymentMethod(input) {
+      const name = input.name.trim()
+      if (!name || [...name].length > 100 || [...name.toLowerCase()].length > 100) fail('결제수단 이름은 1~100자로 입력해 주세요.')
+      const existing = paymentMethods.find(item => item.direction === (input.direction ?? 'expense') && item.name.toLowerCase() === name.toLowerCase())
+      if (existing) return clone(existing)
+      const created: PaymentMethod = { id: createId(), name, direction: input.direction ?? 'expense' }
+      paymentMethods.push(created)
+      return clone(created)
+    },
+    async updatePaymentMethod(id, input) {
+      const current = paymentMethods.find(item => item.id === id)
+      if (!current) throw new DataAccessError('NOT_FOUND', '결제수단을 찾을 수 없어요.')
+      const name = input.name.trim()
+      if (!name || [...name].length > 100 || [...name.toLowerCase()].length > 100) fail('결제수단 이름은 1~100자로 입력해 주세요.')
+      if (paymentMethods.some(item => item.id !== id && item.direction === current.direction && item.name.toLowerCase() === name.toLowerCase())) throw new DataAccessError('CONFLICT', '이미 사용 중인 이름입니다.')
+      current.name = name
+      return clone(current)
     },
     async getRecords(query) {
       if (query.date) { if (!validDate(query.date)) fail('날짜를 확인해 주세요.') }

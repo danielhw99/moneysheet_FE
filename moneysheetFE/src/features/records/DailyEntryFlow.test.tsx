@@ -6,7 +6,7 @@ import Daily from '../daily/DailyScreen'
 import RecordList from './RecordList'
 import type { MoneyRecord } from '../../data/models'
 const date='2026-11-02'
-const record:MoneyRecord={id:'501',date,time:'12:30',title:'Existing',amount:100,direction:'expense',categoryId:null,budgetItemId:'51',completedOn:null}
+const record:MoneyRecord={id:'501',date,time:'12:30',title:'Existing',amount:100,direction:'expense',categoryId:null,budgetItemId:'51',paymentMethodId:'1',completedOn:null}
 const page={rows:[],nextCursor:null,expenseTotal:0,incomeTotal:0,total:0,pendingMemoTotal:0}
 function service(){
  const api=createMockDataAccess({today:()=>date})

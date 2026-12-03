@@ -19,6 +19,7 @@ export type Screen =
   | 'categories'
   | 'fixed-categories'
   | 'transaction-categories'
+  | 'payment-methods'
 
 export type DailyRecordKind = 'transactions' | 'memos' | 'fixed-pay'
 export type RecordEntry = 'new' | { id: string }

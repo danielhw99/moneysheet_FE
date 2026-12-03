@@ -6,7 +6,7 @@ import RecordList from './RecordList'
 import RecordForm from './RecordForm'
 import type { MoneyRecord } from '../../data/models'
 const date='2026-11-02'
-const row:MoneyRecord={id:'51',date:'2026-11-01',time:'01:23',title:'이전 기록',amount:200,direction:'income',categoryId:'31',completedOn:null}
+const row:MoneyRecord={id:'51',date:'2026-11-01',time:'01:23',title:'이전 기록',amount:200,direction:'income',categoryId:'31',paymentMethodId:'1',completedOn:null}
 function service(){
  const api=createMockDataAccess({today:()=>date})
  vi.spyOn(api,'getCategories').mockResolvedValue([{id:'31',name:'용돈',scope:'mainTransaction',direction:'income'}])
@@ -40,6 +40,7 @@ it('keeps failed continuation input/key then uses a fresh key for the next recor
  render(<DataProvider implementation={api}><RecordList kind="transactions" date={date} changeDate={vi.fn()} go={vi.fn()} initialEntry="new" onCloseEntry={close}/></DataProvider>)
  fireEvent.change(await screen.findByLabelText('내용'),{target:{value:'점심'}})
  fireEvent.change(screen.getByLabelText('지출 금액'),{target:{value:'100'}})
+ const pm=screen.getByRole('combobox',{name:'결제수단'});await waitFor(()=>expect(pm).toBeEnabled());fireEvent.change(pm,{target:{value:'1'}})
  const button=screen.getByRole('button',{name:'저장 및 계속 이어쓰기'})
  await waitFor(()=>expect(button).toBeEnabled());fireEvent.click(button)
  await screen.findByText('response lost')
@@ -60,6 +61,7 @@ it('prevents Enter submission while composing Korean and admits a later normal s
  render(<DataProvider implementation={api}><RecordForm kind="transactions" initialDate={date} budget={null} refreshing={false} onSave={save} onDelete={vi.fn()} onCancel={vi.fn()}/></DataProvider>)
  const input=screen.getByLabelText('내용')
  fireEvent.change(screen.getByLabelText('지출 금액'),{target:{value:'100'}})
+ const pm=screen.getByRole('combobox',{name:'결제수단'});await waitFor(()=>expect(pm).toBeEnabled());fireEvent.change(pm,{target:{value:'1'}})
  fireEvent.compositionStart(input);fireEvent.change(input,{target:{value:'한글'}})
  expect(fireEvent.keyDown(input,{key:'Enter',code:'Enter',keyCode:229,isComposing:true})).toBe(false)
  fireEvent.submit(input.closest('form')!)
@@ -99,6 +101,7 @@ it('admits only one write while continuation is pending and preserves failure in
  render(<DataProvider implementation={api}><RecordForm kind="transactions" initialDate={date} budget={null} refreshing={false} onSave={save} onDelete={vi.fn()} onCancel={vi.fn()}/></DataProvider>)
  const input=screen.getByLabelText('내용')
  fireEvent.change(input,{target:{value:'지출'}});fireEvent.change(screen.getByLabelText('지출 금액'),{target:{value:'100'}})
+ const pm=screen.getByRole('combobox',{name:'결제수단'});await waitFor(()=>expect(pm).toBeEnabled());fireEvent.change(pm,{target:{value:'1'}})
  const button=screen.getByRole('button',{name:'저장 및 계속 이어쓰기'})
  fireEvent.click(button);fireEvent.click(button);fireEvent.submit(input.closest('form')!)
  expect(save).toHaveBeenCalledTimes(1);expect(button).toBeDisabled()

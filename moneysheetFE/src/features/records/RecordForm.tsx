@@ -9,10 +9,11 @@ import { validateRecord } from '../../data/validation'
 import { daysInMonth, localTimeValue } from '../../utils/date'
 import { useDataAccess, errorMessage } from '../../data/DataProvider'
 import CategoryPicker from '../../components/CategoryPicker'
+import PaymentMethodPicker from '../../components/PaymentMethodPicker'
 import { won } from '../../utils/money'
 import { createWriteAttempt, type CreateOptions } from '../../data/writeAttempt'
 
-export type RecordContinuation = Pick<RecordDraft, 'date' | 'direction' | 'categoryId'>
+export type RecordContinuation = Pick<RecordDraft, 'date' | 'direction' | 'categoryId' | 'paymentMethodId'>
 
 export default function RecordForm({ kind, item, initialDate, budget, refreshing, continuation, onSave, onDelete, onCancel }: {
   kind: ListKind; item?: Readonly<MoneyRecord>; initialDate: string; budget: BudgetSummary | null; refreshing: boolean;
@@ -24,6 +25,7 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
   const [time, setTime] = useState(() => item?.time ?? localTimeValue(new Date()))
   const [direction, setDirection] = useState<Direction>(item?.direction ?? continuation?.direction ?? 'expense')
   const [categoryId, setCategoryId] = useState<string | null>(item?.categoryId ?? continuation?.categoryId ?? null)
+  const [paymentMethodId, setPaymentMethodId] = useState<string | null>(item?.paymentMethodId ?? continuation?.paymentMethodId ?? null)
   const [amount, setAmount] = useState(item ? won(Math.abs(item.amount)) : '')
   const [title, setTitle] = useState(item?.title ?? '')
   const [budgetItemId, setBudgetItemId] = useState(item?.budgetItemId ?? '')
@@ -38,6 +40,8 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
   useEffect(() => { if (continuation && !blocked) contentInput.current?.focus() }, [continuation, blocked])
   const isMemo = kind === 'memos'
   const isFixed = kind === 'fixed-pay'
+  const paymentMethodRequired = !isMemo
+  const methodDirection = kind === 'income' ? 'income' : isFixed || kind === 'extra' ? 'expense' : direction
   const amountLabel = isFixed ? '이번 지급액' : isMemo ? direction === 'income' ? '임시 입금 금액' : '임시 출금 금액' : kind === 'transactions' ? direction === 'income' ? '입금 금액' : '지출 금액' : '금액'
   const budgetItems = budget?.items ?? []
   const selectableBudgets = item
@@ -48,11 +52,15 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
   const ownPayment = selectedBudget && item?.budgetItemId === selectedBudget.id ? item.amount : 0
   const availablePayment = selectedBudget ? Math.max(0, selectedBudget.amount - selectedBudget.paid + ownPayment) : 0
   const managementMonth = initialDate.slice(0, 7)
-  useUnsavedChanges(time !== originalTime.current || date !== (item?.date ?? continuation?.date ?? initialDate) || direction !== (item?.direction ?? continuation?.direction ?? 'expense') || amount !== (item ? won(Math.abs(item.amount)) : '') || title !== (item?.title ?? '') || categoryId !== (item?.categoryId ?? continuation?.categoryId ?? null) || budgetItemId !== (item?.budgetItemId ?? ''))
+  useUnsavedChanges(time !== originalTime.current || date !== (item?.date ?? continuation?.date ?? initialDate) || direction !== (item?.direction ?? continuation?.direction ?? 'expense') || amount !== (item ? won(Math.abs(item.amount)) : '') || title !== (item?.title ?? '') || categoryId !== (item?.categoryId ?? continuation?.categoryId ?? null) || (paymentMethodId !== (item?.paymentMethodId ?? continuation?.paymentMethodId ?? null)) || budgetItemId !== (item?.budgetItemId ?? ''))
   const submit = async (keepWriting = false) => {
     if (blocked || working.current || composing.current) return
     if (isFixed && !selectedBudget) {
       setError('고정지출 예산 항목을 선택해 주세요.')
+      return
+    }
+    if (paymentMethodRequired && !paymentMethodId) {
+      setError(methodDirection === 'income' ? '입금 방법을 선택해 주세요.' : '결제수단을 선택해 주세요.')
       return
     }
     if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(amount.trim())) { setError('금액은 1원 이상의 원 단위 정수로 입력해 주세요.'); return }
@@ -62,6 +70,7 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
       amount: value,
       categoryId: kind === 'transactions' ? categoryId : null,
       budgetItemId: isFixed ? budgetItemId : undefined,
+      paymentMethodId,
       completedOn: isMemo ? item?.completedOn ?? null : null,
     }
     const validationError = validateRecord(kind, draft, managementMonth)
@@ -96,20 +105,22 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
     }}>
     <fieldset className="form-fields" disabled={blocked}>
     {(kind === 'transactions' || isMemo) && <div className="segment wide direction-segment" data-selected={direction} role="group" aria-label={isMemo ? '메모 입출금 구분' : '거래 구분'}>
-      <button type="button" data-direction="expense" className={direction === 'expense' ? 'active' : ''} aria-pressed={direction === 'expense'} onClick={() => { setDirection('expense'); if (direction !== 'expense') setCategoryId(null) }}>{isMemo ? '임시 출금' : '지출'}</button>
-      <button type="button" data-direction="income" className={direction === 'income' ? 'active' : ''} aria-pressed={direction === 'income'} onClick={() => { setDirection('income'); if (direction !== 'income') setCategoryId(null) }}>{isMemo ? '임시 입금' : '입금'}</button>
+      <button type="button" data-direction="expense" className={direction === 'expense' ? 'active' : ''} aria-pressed={direction === 'expense'} onClick={() => { setDirection('expense'); if (direction !== 'expense') { setCategoryId(null); setPaymentMethodId(null) } }}>{isMemo ? '임시 출금' : '지출'}</button>
+      <button type="button" data-direction="income" className={direction === 'income' ? 'active' : ''} aria-pressed={direction === 'income'} onClick={() => { setDirection('income'); if (direction !== 'income') { setCategoryId(null); setPaymentMethodId(null) } }}>{isMemo ? '임시 입금' : '입금'}</button>
     </div>}
     <div className="record-date-time">
       <label className="field"><span>날짜</span><input type="date" value={date} min={managementMonth + '-01'} max={managementMonth + '-' + daysInMonth(managementMonth)} onChange={event => setDate(event.target.value)} required /></label>
       <div className="field"><span>시간</span><TimePicker value={time} onChange={setTime} disabled={blocked} /></div>
     </div>
     {isFixed && <>
-      <label className="field"><span>고정지출 예산 항목</span><AppSelect aria-label="고정지출 예산 항목" value={budgetItemId} onValueChange={setBudgetItemId}><option value="">항목 선택</option>{selectableBudgets.map(value => <option key={value.id} value={value.id}>{value.name}</option>)}</AppSelect></label>
+      <div className="record-selection-row"><label className="field"><span>고정지출 예산 항목</span><AppSelect aria-label="고정지출 예산 항목" value={budgetItemId} onValueChange={setBudgetItemId}><option value="">항목 선택</option>{selectableBudgets.map(value => <option key={value.id} value={value.id}>{value.name}</option>)}</AppSelect></label><PaymentMethodPicker key={`method:${methodDirection}`} direction={methodDirection} value={paymentMethodId} onChange={setPaymentMethodId} legacyUnset={!!item && item.paymentMethodId == null} /></div>
       {allBudgetsComplete && <p className="form-help">이번 달 고정지출 항목이 모두 지급 완료되었어요.</p>}
       {selectedBudget && <div className="read-only-pair"><span>항목 예산<b>{won(selectedBudget.amount)}원</b></span><span>월 누적 지급<b>{won(selectedBudget.paid)}원</b></span></div>}
     </>}
-    {kind === 'transactions' && <CategoryPicker key={direction} value={categoryId} onChange={setCategoryId} scope="mainTransaction" direction={direction} />}
-    <label className="field"><span>{amountLabel}</span><div className="money-input"><MoneyInput aria-label={amountLabel} value={amount} onValueChange={setAmount} required /><b>원</b></div></label>
+    {kind === 'transactions' && <div className="record-selection-row"><CategoryPicker key={direction} value={categoryId} onChange={setCategoryId} scope="mainTransaction" direction={direction} /><PaymentMethodPicker key={`method:${methodDirection}`} direction={methodDirection} value={paymentMethodId} onChange={setPaymentMethodId} optional={isMemo} legacyUnset={!!item && item.paymentMethodId == null} /></div>}
+
+    {(kind === 'income' || kind === 'extra') && <PaymentMethodPicker key={`method:${methodDirection}`} direction={methodDirection} value={paymentMethodId} onChange={setPaymentMethodId} legacyUnset={!!item && item.paymentMethodId == null} />}
+    <div className={isMemo ? "record-selection-row" : undefined}><label className="field"><span>{amountLabel}</span><div className="money-input"><MoneyInput aria-label={amountLabel} value={amount} onValueChange={setAmount} required /><b>원</b></div></label>{isMemo && <PaymentMethodPicker key={`method:${methodDirection}`} direction={methodDirection} value={paymentMethodId} onChange={setPaymentMethodId} optional={isMemo} legacyUnset={!!item && item.paymentMethodId == null} />}</div>
     {isFixed && <button type="button" className="secondary-button" disabled={blocked || !selectedBudget || availablePayment <= 0} onClick={() => {
       if (blocked || !selectedBudget || availablePayment <= 0) return
       setAmount(won(availablePayment)); setError('')

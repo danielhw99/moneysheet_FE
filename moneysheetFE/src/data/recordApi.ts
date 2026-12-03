@@ -7,6 +7,8 @@ import { protocol, invalid, object, safe, positiveTotal, money, id, date, text, 
 
 const paths: Record<ListKind,string> = { transactions:'transactions', memos:'memos', 'fixed-pay':'fixed-payments', income:'cash-flows', extra:'cash-flows' }
 const base = (kind: ListKind, m: string) => paths[kind] ? `/months/${month(m)}/${paths[kind]}` : invalid()
+const hasPaymentMethod = (kind: ListKind) => ['transactions', 'memos', 'fixed-pay', 'income', 'extra'].includes(kind)
+
 export function readRecord(kind: ListKind, value: unknown, expectedMonth: string): MoneyRecord {
   const d=object(value), occurred=date(d.date)
   if(occurred.slice(0,7)!==expectedMonth || typeof d.time!=='string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(d.time)) return protocol()
@@ -17,19 +19,21 @@ export function readRecord(kind: ListKind, value: unknown, expectedMonth: string
   }
   if((kind==='income' && d.kind!=='income') || (kind==='extra' && d.kind!=='extraExpense')) return protocol()
   const categoryId=kind==='transactions'?(d.categoryId===null?null:id(d.categoryId)):null
+  const paymentMethodId=hasPaymentMethod(kind)?(d.paymentMethodId===null||d.paymentMethodId===undefined?null:id(d.paymentMethodId)):undefined
   const completedOn=kind==='memos'?(d.completedOn===null?null:date(d.completedOn)):null
   if(completedOn && (completedOn<occurred || completedOn.slice(0,7)!==expectedMonth)) return protocol()
   return { id:id(d.id),date:occurred,time:d.time,title:text(d.title),amount:money(d.amount),direction,categoryId,completedOn,
+    ...(hasPaymentMethod(kind)?{paymentMethodId}:{}),
     ...(kind==='fixed-pay'?{budgetItemId:id(d.budgetItemId)}:{}) }
 }
 function body(kind: ListKind, input: RecordDraft, m: string) {
   const error=validateRecord(kind,input,m)
   if(error) return invalid(error)
   const common={date:input.date,time:input.time,title:input.title.trim(),amount:input.amount}
-  if(kind==='transactions') return {...common,direction:input.direction,categoryId:input.categoryId===null?null:inputId(input.categoryId)}
-  if(kind==='memos') return {...common,direction:input.direction}
-  if(kind==='fixed-pay') return {...common,budgetItemId:input.budgetItemId?inputId(input.budgetItemId):invalid('고정비 항목을 선택해 주세요.')}
-  return {...common,kind:kind==='income'?'income':'extraExpense'}
+  if(kind==='transactions') return {...common,direction:input.direction,categoryId:input.categoryId===null?null:inputId(input.categoryId),paymentMethodId:input.paymentMethodId?inputId(input.paymentMethodId):invalid('결제수단을 선택해 주세요.')}
+  if(kind==='memos') return {...common,direction:input.direction,paymentMethodId:input.paymentMethodId==null?null:inputId(input.paymentMethodId)}
+  if(kind==='fixed-pay') return {...common,budgetItemId:input.budgetItemId?inputId(input.budgetItemId):invalid('고정비 항목을 선택해 주세요.'),paymentMethodId:input.paymentMethodId?inputId(input.paymentMethodId):invalid('결제수단을 선택해 주세요.')}
+  return {...common,kind:kind==='income'?'income':'extraExpense',paymentMethodId:input.paymentMethodId?inputId(input.paymentMethodId):invalid('결제수단 또는 입금 방법을 선택해 주세요.')}
 }
 export function createRecordApi(client: HttpClient = httpClient) {
   const saved = (value: unknown, request: RecordWrite, key?:string, currentReplay=false) => {
