@@ -19,7 +19,7 @@ export default function Monthly({ go, month, changeMonth, showNavigation = true 
   const { basicTotal = 0, totalExpense = 0, net = 0, income = 0, extra = 0 } = data ?? {}
   return (
     <main className="app-shell">
-      <section className="screen-content">
+      <section className="screen-content monthly-content">
         <div className="month-head monthly-head">
           <button className="icon-button" aria-label="이전 달" onClick={() => changeMonth(-1)}><Icon name="back" /></button>
           <strong className="month-picker">{month.slice(0, 4)}년 {Number(month.slice(5))}월</strong>
@@ -43,6 +43,7 @@ export default function Monthly({ go, month, changeMonth, showNavigation = true 
           <dl><div><dt>총수입</dt><dd className="amount-income">{won(income)}원</dd></div><div><dt>총지출</dt><dd className="amount-expense">{won(totalExpense)}원</dd></div><div className="net"><dt>순증감</dt><dd>{net >= 0 ? '+' : '-'}{won(Math.abs(net))}원</dd></div></dl>
           <p>순증감은 월 수입에서 총지출을 뺀 금액이에요.</p>
         </section>}
+        <button type="button" className="monthly-card monthly-analysis-entry" onClick={()=>go('analysis')}><span className="section-icon"><Icon name="monthly"/></span><span className="monthly-copy"><b>월별 분석</b><small>월 현황 · 내역 · 고정비</small></span><Icon name="chevron" size={17}/></button>
       </section>
       {showNavigation && <BottomNav screen="monthly" go={go} />}
     </main>

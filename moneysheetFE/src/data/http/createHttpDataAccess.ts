@@ -1,3 +1,4 @@
+import { createAnalysisApi } from '../analysisApi'
 import { httpClient, type HttpClient } from '../../api/httpClient'
 import { createAuthApi } from '../../features/auth/authApi'
 import { createSummaryApi } from '../summaryApi'
@@ -9,6 +10,7 @@ import type { MoneySheetDataAccess } from '../MoneySheetDataAccess'
 
 export function createHttpDataAccess(client: HttpClient = httpClient): MoneySheetDataAccess {
   return {
+    ...createAnalysisApi(client),
     ...createBalanceCheckApi(client),
     ...createBudgetApi(client),
     ...createPaymentMethodApi(client),

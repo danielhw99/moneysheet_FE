@@ -1,3 +1,4 @@
+import { createMockAnalysis } from './analysis'
 import { DataAccessError, type MoneySheetDataAccess, type RecordWrite } from '../MoneySheetDataAccess'
 import type { BudgetItem, BudgetItemInput, Category, MonthlyBudget, MoneyRecord, PaymentMethod } from '../models'
 import { initialBudget, initialCategories, initialPaymentMethods, initialRecords, initialFoodBudget, demoProfile } from './fixtures'
@@ -86,6 +87,7 @@ export function createMockDataAccess(options: { today?: () => string; createId?:
   }
 
   return {
+    ...createMockAnalysis(budgets, records, categories, paymentMethods),
     async getBalanceCheck(date) {
       if (!validDate(date) || date > today()) fail('올바른 날짜를 선택해 주세요.')
       return clone(balanceChecks.get(date) ?? { date, actualBalance: null, locked: true })
