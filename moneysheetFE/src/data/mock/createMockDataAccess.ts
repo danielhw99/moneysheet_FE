@@ -159,6 +159,14 @@ export function createMockDataAccess(options: { today?: () => string; createId?:
       for (const budget of Object.values(budgets)) for (const item of budget.fixed) if (item.categoryId === id) item.categoryId = null
       for (const item of records.transactions) if (item.categoryId === id) item.categoryId = null
     },
+    async deletePaymentMethod(id) {
+      const index = paymentMethods.findIndex(item => item.id === id)
+      if (index < 0) throw new DataAccessError('NOT_FOUND', '결제수단을 찾을 수 없어요.')
+      paymentMethods.splice(index, 1)
+      for (const kind of ['transactions', 'memos', 'fixed-pay'] as const) {
+        for (const item of records[kind]) if (item.paymentMethodId === id) item.paymentMethodId = null
+      }
+    },
     async getPaymentMethods() {
       return clone(sortPaymentMethods(paymentMethods))
     },

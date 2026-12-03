@@ -15,7 +15,7 @@ function setup(value: unknown, status = 200) {
       body: options?.body ? JSON.parse(String(options.body)) : null,
       headers: new Headers(options?.headers),
     })
-    return new Response(JSON.stringify(value), { status })
+    return new Response(status === 204 ? null : JSON.stringify(value), { status })
   })
   return { api: createPaymentMethodApi(createHttpClient({ fetcher })), requests }
 }
@@ -82,4 +82,34 @@ it('supports default items, case-insensitive reuse, and conflict checks in mock 
   expect(await mock.updatePaymentMethod(card.id, { name: 'Card' })).toEqual(card)
   await expect(mock.updatePaymentMethod(card.id, { name: '현금' })).rejects.toMatchObject({ code: 'CONFLICT' })
   await expect(mock.updatePaymentMethod('999', { name: '기타' })).rejects.toMatchObject({ code: 'NOT_FOUND' })
+})
+
+
+it('deletes with empty 204, CSRF, validation and missing-target errors', async () => {
+  const { api, requests } = setup(null, 204)
+  await expect(api.deletePaymentMethod('12')).resolves.toBeUndefined()
+  expect(requests[0]).toMatchObject({ path: '/api/v1/payment-methods/12', method: 'DELETE', body: null })
+  expect(requests[0].headers.get('X-CSRF-TOKEN')).toBe('csrf')
+  await expect(api.deletePaymentMethod('bad-id')).rejects.toMatchObject({ code: 'VALIDATION' })
+  expect(requests).toHaveLength(1)
+  await expect(setup({ code: 'NOT_FOUND', message: 'missing' }, 404).api.deletePaymentMethod('99')).rejects.toMatchObject({ status: 404 })
+})
+
+it('deletes default and custom methods while retaining records and monetary totals', async () => {
+  let seq = 100
+  const mock = createMockDataAccess({ today: () => '2026-12-03', createId: () => String(++seq) })
+  const base = { date: '2026-12-03', time: '12:00', title: 'linked', amount: 100, direction: 'expense' as const, categoryId: null, completedOn: null, paymentMethodId: '1' }
+  const linked = await Promise.all((['transactions', 'memos', 'fixed-pay'] as const).map(kind => mock.createRecord({ kind, managementMonth: '2026-12', input: { ...base, ...(kind === 'fixed-pay' ? { budgetItemId: 'rent' } : {}) } }).then(record => ({ kind, record }))))
+  const unrelated = await mock.createRecord({ kind: 'transactions', managementMonth: '2026-12', input: { ...base, paymentMethodId: '2' } })
+  const before = await mock.getMonthly('2026-12')
+  await mock.deletePaymentMethod('1')
+  for (const { kind, record } of linked) expect(await mock.getRecord(kind, '2026-12', record.id)).toEqual({ ...record, paymentMethodId: null })
+  expect(await mock.getRecord('transactions', '2026-12', unrelated.id)).toEqual(unrelated)
+  expect(await mock.getMonthly('2026-12')).toEqual(before)
+  expect(await mock.getPaymentMethods()).not.toContainEqual({ id: '1', name: '신용카드' })
+  await expect(mock.deletePaymentMethod('1')).rejects.toMatchObject({ code: 'NOT_FOUND' })
+  await expect(mock.deletePaymentMethod('unknown')).rejects.toMatchObject({ code: 'NOT_FOUND' })
+  const custom = await mock.createPaymentMethod({ name: 'custom' })
+  await mock.deletePaymentMethod(custom.id)
+  expect(await mock.getPaymentMethods()).not.toContainEqual(custom)
 })

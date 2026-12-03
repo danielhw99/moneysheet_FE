@@ -15,6 +15,9 @@ function validatePaymentMethodName(raw: string): string {
 
 export function createPaymentMethodApi(client: HttpClient = httpClient) {
   return {
+    async deletePaymentMethod(key: string): Promise<void> {
+      await client.delete(`/payment-methods/${inputId(key)}`)
+    },
     async getPaymentMethods(): Promise<readonly Readonly<PaymentMethod>[]> {
       const response = object(await client.get('/payment-methods'))
       return array(response.items).map(readPaymentMethod)

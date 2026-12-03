@@ -1,6 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useUnsavedChanges } from '../../navigation/BackNavigation'
 import type { Screen } from '../../types/navigation'
+import type { PaymentMethod } from '../../data/models'
+import { DataAccessError } from '../../data/MoneySheetDataAccess'
+import FeedbackDialog from '../../components/FeedbackDialog'
 import { ApiError } from '../../api/httpClient'
 import { errorMessage, useDataAccess } from '../../data/DataProvider'
 import { useDataQuery } from '../../data/useDataQuery'
@@ -14,6 +17,8 @@ export default function PaymentMethodManagementScreen({ go }: { go: (screen: Scr
   const [adding, setAdding] = useState(false)
   const [newName, setNewName] = useState('')
   const [error, setError] = useState('')
+  const [deleteTarget, setDeleteTarget] = useState<Readonly<PaymentMethod> | null>(null)
+  const content = useRef<HTMLElement>(null)
 
   const query = useDataQuery('payment-methods', api => api.getPaymentMethods())
 
@@ -63,6 +68,19 @@ export default function PaymentMethodManagementScreen({ go }: { go: (screen: Scr
     }
   }
 
+  const remove = async (item: Readonly<PaymentMethod>) => {
+    if (blocked) throw new Error('목록 확인이 끝난 뒤 다시 시도해 주세요.')
+    setError('')
+    try {
+      await mutate(api => api.deletePaymentMethod(item.id))
+      if (editing === item.id) { setEditing(null); setName('') }
+    } catch (failure) {
+      fail(failure)
+      if ((failure instanceof ApiError || failure instanceof DataAccessError) && failure.code === 'NOT_FOUND') query.retry()
+      throw failure
+    }
+  }
+
   useUnsavedChanges(
     (adding && newName !== '') || (editing !== null && name !== (query.data?.find(item => item.id === editing)?.name ?? '')),
   )
@@ -70,7 +88,7 @@ export default function PaymentMethodManagementScreen({ go }: { go: (screen: Scr
   return (
     <main className="detail-shell category-management-screen">
       <Header title="결제수단 관리" onBack={() => { if (!pending) go('home') }} />
-      <section className="category-management-content" aria-label="결제수단 관리 영역">
+      <section className="category-management-content" ref={content} tabIndex={-1} aria-label="결제수단 관리 영역">
         <QueryStatus {...query} quietLoading={!!query.data} />
         {!adding && !editing && (
           <button type="button" className="primary-button" disabled={blocked} onClick={() => { reset(); setAdding(true) }}>
@@ -141,6 +159,7 @@ export default function PaymentMethodManagementScreen({ go }: { go: (screen: Scr
                       <button type="submit" className="primary-button">
                         저장
                       </button>
+                      <button type="button" className="text-button delete-button" aria-label={`${item.name} 삭제`} onClick={() => setDeleteTarget(item)}>삭제</button>
                     </div>
                   </fieldset>
                 </form>
@@ -161,6 +180,7 @@ export default function PaymentMethodManagementScreen({ go }: { go: (screen: Scr
                     >
                       수정
                     </button>
+                    <button type="button" className="text-button delete-button" disabled={blocked} aria-label={`${item.name} 삭제`} onClick={() => setDeleteTarget(item)}>삭제</button>
                   </div>
                 </div>
               )}
@@ -168,6 +188,13 @@ export default function PaymentMethodManagementScreen({ go }: { go: (screen: Scr
           ))}
         </ul>
       </section>
+      <FeedbackDialog
+        open={deleteTarget !== null} mode="confirm" title="결제수단 삭제"
+        description={deleteTarget ? `‘${deleteTarget.name}’\n해당 결제수단이 삭제됩니다. 연결된 기록의 결제수단은 미지정으로 표시되며, 기록과 금액은 유지됩니다.` : ''}
+        confirmLabel="삭제" danger confirmDisabled={blocked}
+        onConfirm={() => deleteTarget ? remove(deleteTarget) : undefined}
+        onClose={() => setDeleteTarget(null)} fallbackFocusRef={content} focusAfterConfirm="fallback"
+      />
     </main>
   )
 }

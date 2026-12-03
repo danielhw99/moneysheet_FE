@@ -48,6 +48,7 @@ export interface MoneySheetDataAccess {
   createCategory(input: CategoryInput): Promise<Readonly<Category>>
   updateCategory(id: string, input: { name: string }): Promise<Readonly<Category>>
   deleteCategory(id: string): Promise<void>
+  deletePaymentMethod(id: string): Promise<void>
   getPaymentMethods(): Promise<readonly Readonly<PaymentMethod>[]>
   createPaymentMethod(input: PaymentMethodInput): Promise<Readonly<PaymentMethod>>
   updatePaymentMethod(id: string, input: PaymentMethodInput): Promise<Readonly<PaymentMethod>>
