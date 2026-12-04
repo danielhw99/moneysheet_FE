@@ -39,10 +39,6 @@
 .daily-content .mini-panel[data-tone="transactions"] .panel-heading { background: var(--warning-surface, #fef7d6); }
 .daily-content .mini-panel[data-tone="memos"] .panel-heading { background: var(--raised, #eef1ef); }
 .daily-content .fixed-panel[data-tone="fixed"] .panel-heading { background: var(--fixed-surface, #f5efe4); }
-.daily-content .mini-panel:has(.panel-summary) { grid-template-rows: 38px auto minmax(0, 1fr); }
-.daily-content .panel-summary { display: flex; white-space: nowrap; overflow-x: auto; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 10px; border-bottom: 1px solid var(--divider); background: var(--background); font-size: calc(11px + var(--font-size-adjustment, 0px)); color: var(--secondary); }
-.daily-content .panel-summary > * { flex-shrink: 0; }
-.daily-content .panel-summary strong { font: 700 calc(11px + var(--font-size-adjustment, 0px)) 'Inter', sans-serif; font-variant-numeric: tabular-nums; }
 .panel-add { color: var(--primary-dark); font-weight: 600; }
 .monthly-card { border-color: var(--divider); border-radius: 16px; box-shadow: 0 2px 7px var(--elevation-shadow, rgb(25 50 36 / 3%)); }
 .monthly-copy { min-width: 0; }
@@ -355,3 +351,11 @@
 :root[data-theme="dark"] .daily-content [data-tone="fixed"] { --record-ink: #ecd0b6; --record-edge: #8f765f; --record-glass: rgb(59 51 43 / 84%); }
 .prototype .daily-content .panel-add:not(:disabled) { background: var(--record-glass); color: var(--record-ink); border-color: var(--record-edge); box-shadow: 0 3px 10px var(--elevation-shadow, rgb(0 0 0 / 12%)); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .prototype .daily-content .panel-add:not(:disabled):hover { background: var(--record-surface); }
+
+.daily-content .panel-heading { min-width: 0; gap: 6px; }
+.daily-content .panel-heading > strong { flex-shrink: 0; }
+.daily-content .panel-heading-details { display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; flex: 1; }
+.daily-content .panel-heading-details > .icon { flex-shrink: 0; }
+.daily-content .panel-heading-total { display: flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; overflow-x: auto; color: var(--secondary); font-size: calc(10px + var(--font-size-adjustment, 0px)); }
+.daily-content .panel-heading-total > * { flex-shrink: 0; }
+.daily-content .panel-heading-total strong { font-size: inherit; font-variant-numeric: tabular-nums; }

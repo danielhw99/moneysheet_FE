@@ -27,7 +27,7 @@ it.each([
  expect(openRecord).toHaveBeenLastCalledWith(kind,'new')
  fireEvent.click(screen.getByRole('button',{name:kind==='transactions'?/Transaction/:kind==='memos'?/Memo/:/Rent/}))
  expect(openRecord).toHaveBeenLastCalledWith(kind,{id:kind==='transactions'?'501':kind==='memos'?'502':'503'})
- fireEvent.click(screen.getByRole('button',{name:kind==='fixed-pay'?new RegExp('^'+title):title}))
+ fireEvent.click(screen.getByRole('button',{name:kind==='transactions'?new RegExp('^'+title+'.*총 금액'):kind==='fixed-pay'?new RegExp('^'+title):title}))
  expect(go).toHaveBeenLastCalledWith(kind)
 })
 it.each(['transactions','memos','fixed-pay'] as const)('opens %s by ID even with an empty list and returns on cancel',async kind=>{

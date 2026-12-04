@@ -29,7 +29,7 @@ it('returns a direct editor to the selected Daily but a list editor to its list'
  await screen.findByRole('button',{name:'내역 추가'})
  const dailyCalls=fetcher.mock.calls.filter(([url])=>String(url).includes('/summaries/daily'))
  expect(new URL(String(dailyCalls.at(-1)![0]),'http://localhost').searchParams.get('date')).toBe(selected)
- fireEvent.click(screen.getByRole('button',{name:'내역'}))
+ fireEvent.click(screen.getByRole('button',{name:/^내역.*총 금액/}))
  const add=await screen.findByRole('button',{name:'거래 추가'})
  await waitFor(()=>expect(add).toBeEnabled());fireEvent.click(add)
  await screen.findByRole('button',{name:'취소'})

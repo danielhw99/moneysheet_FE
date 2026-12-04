@@ -191,7 +191,7 @@ it('formats a loaded and saved actual balance with commas while persisting a num
 it('marks Daily transaction, memo, and fixed-payment panels with distinct visual tones while keeping fixed remaining',async()=>{
  const api=createMockDataAccess({today:()=> '2026-11-17'});
  render(<DataProvider implementation={api}><Daily date="2026-11-17" go={()=>{}}/></DataProvider>);
- const transactionsPanel=screen.getByRole('button',{name:'내역'}).closest('.mini-panel');
+ const transactionsPanel=screen.getByRole('button',{name:/^내역.*총 금액/}).closest('.mini-panel');
  const memosPanel=screen.getByRole('button',{name:'메모'}).closest('.mini-panel');
  const fixedPanel=screen.getByRole('button',{name:/^고정지출/}).closest('.fixed-panel');
  expect(transactionsPanel).toHaveAttribute('data-tone','transactions');
@@ -217,7 +217,7 @@ it.each([
  render(<DataProvider implementation={api}><Daily date="2026-11-17" go={()=>{}}/></DataProvider>);
  const total=await screen.findByTestId('daily-transactions-total');
  await waitFor(()=>expect(total).toHaveTextContent(expected));
- expect(total.closest('.panel-summary')).toHaveTextContent('총 금액');
+ expect(total.closest('.panel-heading')).toHaveTextContent('총 금액');
  const list=total.closest('.mini-panel')!.querySelector('.panel-scroll')!;
  expect(total.compareDocumentPosition(list)&Node.DOCUMENT_POSITION_FOLLOWING).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 })
