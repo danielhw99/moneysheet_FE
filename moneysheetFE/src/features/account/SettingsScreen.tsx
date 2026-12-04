@@ -36,7 +36,7 @@ export default function SimpleSettings({ type, go, busy = false }: { busy?: bool
         <button type="button" onClick={()=>setLegal('terms')}><span>이용약관</span><Icon name="chevron" /></button>
         <button type="button" onClick={()=>setLegal('privacy')}><span>개인정보처리방침</span><Icon name="chevron" /></button>
         <button type="button" onClick={()=>setLegal('opensource')}><span>오픈소스 라이선스</span><Icon name="chevron" /></button>
-      </div> : <div className="settings-menu"><AppVersionInfo busy={busy} /></div>}
+      </div> : <div className="settings-menu app-version-menu"><AppVersionInfo busy={busy} /></div>}
       <LegalNoticeDialog kind={legal} onClose={()=>setLegal(null)}/>
     </main>
   )

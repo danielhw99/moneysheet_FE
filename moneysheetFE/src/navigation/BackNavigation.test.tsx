@@ -49,3 +49,75 @@ it('guards explicitly marked inline category cancellation',async()=>{
  await act(async()=>fireEvent.click(screen.getByRole('button',{name:'나가기'})))
  expect(cancel).toHaveBeenCalledOnce()
 })
+
+it('uses native Android close signals without inserting a history guard',async()=>{
+ const instances:EventTarget[]=[]
+ class Watcher extends EventTarget {destroy=vi.fn();constructor(){super();instances.push(this)}}
+ vi.stubGlobal('CloseWatcher',Watcher)
+ vi.stubGlobal('matchMedia',vi.fn(()=>({matches:true})))
+ const push=vi.spyOn(window.history,'pushState'),close=vi.spyOn(window,'close').mockImplementation(()=>{})
+ try{
+  render(<BackNavigation root busy={false} onHome={vi.fn()}><div>홈</div></BackNavigation>)
+  expect(push).not.toHaveBeenCalled()
+  await act(async()=>instances[0].dispatchEvent(new Event('close')))
+  expect(screen.getByRole('dialog',{name:'Moneysheet를 정말 나가겠습니까?'})).toBeInTheDocument()
+  await act(async()=>fireEvent.click(screen.getByRole('button',{name:'종료'})))
+  expect(close).toHaveBeenCalledOnce()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+ }finally{vi.unstubAllGlobals()}
+})
+it('rearms native Back after cancelling exit and keeps lower-screen navigation',async()=>{
+ const instances:EventTarget[]=[]
+ class Watcher extends EventTarget {destroy=vi.fn();constructor(){super();instances.push(this)}}
+ vi.stubGlobal('CloseWatcher',Watcher);vi.stubGlobal('matchMedia',vi.fn(()=>({matches:true})))
+ const move=vi.fn()
+ try{
+  const view=render(<BackNavigation root busy={false} onHome={vi.fn()}>홈</BackNavigation>)
+  await act(async()=>instances[0].dispatchEvent(new Event('close')))
+  await act(async()=>fireEvent.click(screen.getByRole('button',{name:'계속 사용'})))
+  view.rerender(<BackNavigation root={false} busy={false} onHome={vi.fn()}><button aria-label="뒤로가기" onClick={move}>뒤로</button></BackNavigation>)
+  await act(async()=>instances.at(-1)!.dispatchEvent(new Event('close')))
+  expect(move).toHaveBeenCalledOnce()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+ }finally{vi.unstubAllGlobals()}
+})
+
+it('does not trap Back or reopen exit confirmation after a refused native close',async()=>{
+ const instances:EventTarget[]=[]
+ class Watcher extends EventTarget {destroy=vi.fn();constructor(){super();instances.push(this)}}
+ vi.stubGlobal('CloseWatcher',Watcher);vi.stubGlobal('matchMedia',vi.fn(()=>({matches:true})))
+ vi.spyOn(window,'close').mockImplementation(()=>{})
+ try{
+  render(<BackNavigation root busy={false} onHome={vi.fn()}>홈</BackNavigation>)
+  await act(async()=>instances[0].dispatchEvent(new Event('close')))
+  await act(async()=>fireEvent.click(screen.getByRole('button',{name:'종료'})))
+  back()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(await screen.findByText('앱이 닫히지 않았다면 뒤로가기를 한 번 더 눌러 주세요.')).toBeInTheDocument()
+  await act(async()=>fireEvent.click(screen.getByRole('button',{name:'계속 사용'})))
+  await act(async()=>instances.at(-1)!.dispatchEvent(new Event('close')))
+  expect(screen.getByRole('dialog',{name:'Moneysheet를 정말 나가겠습니까?'})).toBeInTheDocument()
+ }finally{vi.unstubAllGlobals()}
+})
+
+it('restores only a missing legacy history guard when continuing after a refused close',async()=>{
+ vi.stubGlobal('CloseWatcher',undefined)
+ vi.stubGlobal('matchMedia',vi.fn(()=>({matches:false})))
+ vi.spyOn(window,'close').mockImplementation(()=>{})
+ window.history.replaceState({moneysheetBackGuard:true,moneysheetHadPrevious:false},'')
+ const push=vi.spyOn(window.history,'pushState'),home=vi.fn()
+ const ui=(busy:boolean)=><BackNavigation root busy={busy} onHome={home}>홈</BackNavigation>
+ try{
+  const view=render(ui(false));back()
+  await act(async()=>fireEvent.click(screen.getByRole('button',{name:'종료'})))
+  await screen.findByText('브라우저의 탭 닫기 또는 뒤로가기로 나갈 수 있어요.')
+  window.history.replaceState({},'');push.mockClear()
+  await act(async()=>fireEvent.click(screen.getByRole('button',{name:'계속 사용'})))
+  expect(push).toHaveBeenCalledOnce()
+  expect(window.history.state.moneysheetBackGuard).toBe(true)
+  view.rerender(ui(true));back()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  view.rerender(ui(false));back()
+  expect(screen.getByRole('dialog',{name:'Moneysheet를 정말 나가겠습니까?'})).toBeInTheDocument()
+ }finally{vi.unstubAllGlobals()}
+})

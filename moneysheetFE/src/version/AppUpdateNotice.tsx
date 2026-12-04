@@ -6,7 +6,7 @@ import { currentVersion } from './version'
 export default function AppUpdateNotice({busy=false,allowed=true}:{busy?:boolean;allowed?:boolean}){
  const state=useAppVersion(),reload=useReloadApp(busy)
  const [visible,setVisible]=useState(false)
- const eligible=allowed && !busy && state.updateAvailable && !state.dismissed
+ const eligible=state.phase==='idle' && allowed && !busy && state.updateAvailable && !state.dismissed
  useEffect(()=>{
   if(!eligible){setVisible(false);return}
   if(visible)return
