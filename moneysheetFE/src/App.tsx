@@ -1,3 +1,5 @@
+import { AppVersionProvider } from './version/AppVersionProvider'
+import AppUpdateNotice from './version/AppUpdateNotice'
 import MonthlyAnalysisScreen from './features/analysis/MonthlyAnalysisScreen'
 import { BackNavigation } from './navigation/BackNavigation'
 import { InstallPromptProvider, AutoInstallPrompt } from './pwa/AutoInstallPrompt'
@@ -59,7 +61,7 @@ function Screens() {
   const business = !['my','account','profile','settings','display-settings','food-settings','categories','fixed-categories','transaction-categories','payment-methods','analysis'].includes(screen)
   let view: React.ReactNode, ownNavigation = false
   if (screen === 'my') { view = <My go={go} showNavigation={false} reserveNavigationSpace />; ownNavigation = true }
-  else if (screen === 'account' || screen === 'settings' || screen === 'display-settings') view = <SimpleSettings type={screen} go={go} />
+  else if (screen === 'account' || screen === 'settings' || screen === 'display-settings') view = <SimpleSettings type={screen} go={go} busy={pending || auth.busy} />
   else if (screen === 'profile') view = <ProfileSettingsScreen go={go}/>
   else if (screen === 'food-settings') view = <FoodSettingsScreen key={month} month={month} go={go}/>
   else if (screen === 'categories') view = <CategorySettingsScreen go={go} />
@@ -92,6 +94,7 @@ function Screens() {
     {screen !== 'my' && <AppSettings key={screen} disabled={pending || auth.busy} openGuide={() => guide?.openGuide()} openCategories={() => go('categories')} openPaymentMethods={() => go('payment-methods')} openFood={() => go('food-settings')} openFixed={() => go('basic')} />}
     {auth.notice && <p className="session-note" role="status">{auth.notice}</p>}
     <div className={`workspace-content ${ownNavigation ? '' : 'with-workspace-nav'}`}>{view}<BottomNav screen={navScreen} go={go} /></div>
+    <AppUpdateNotice busy={pending || auth.busy} allowed={!guide?.guideOpen} />
     <GuideDialog onFinish={() => go('home')} />
     <AutoInstallPrompt allowed={screen === 'home' && !!readiness.data && !readiness.loading && !readiness.error && !pending && !auth.busy && !guide?.guideOpen} />
   </div></div></BackNavigation>
@@ -106,5 +109,5 @@ function AuthGate() {
   return <DataProvider key={auth.sessionKey} refreshToken={auth.validationRevision}><OnboardingProvider userId={auth.profile.id}><Screens /></OnboardingProvider></DataProvider>
 }
 export default function App({ authApi }: { authApi?: AuthApi } = {}) {
-  return <InstallPromptProvider><AuthProvider api={authApi}><AuthGate /></AuthProvider></InstallPromptProvider>
+  return <AppVersionProvider><InstallPromptProvider><AuthProvider api={authApi}><AuthGate /></AuthProvider></InstallPromptProvider></AppVersionProvider>
 }

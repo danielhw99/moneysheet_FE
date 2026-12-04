@@ -1,3 +1,4 @@
+import { AppVersionProvider } from '../version/AppVersionProvider'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
@@ -73,7 +74,7 @@ it('applies the saved theme before the application module and handles blocked st
 
 it('opens display settings from the settings list', () => {
  const go = vi.fn()
- render(<SettingsScreen type="settings" go={go} />)
+ render(<AppVersionProvider load={()=>new Promise(()=>{})}><SettingsScreen type="settings" go={go} /></AppVersionProvider>)
  fireEvent.click(screen.getByRole('button', { name: '화면 설정' }))
  expect(go).toHaveBeenCalledWith('display-settings')
  expect(screen.queryByRole('radio')).toBeNull()

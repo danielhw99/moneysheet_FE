@@ -1,15 +1,15 @@
+import AppVersionInfo from '../../version/AppVersionInfo'
 import FontSizeSettings from '../../theme/FontSizeSettings'
 import { useState } from 'react'
 import { setTheme, useTheme } from '../../theme/theme'
 import LegalNoticeDialog from '../legal/LegalNoticeDialog'
 import type { LegalDocumentKind } from '../legal/legalDocuments'
-import { version as appVersion } from '../../../package.json'
 import AccountManagement from './AccountManagement'
 import type { Screen } from '../../types/navigation'
 import Icon from '../../components/Icon'
 import Header from '../../components/Header'
 
-export default function SimpleSettings({ type, go }: { type: 'account' | 'settings' | 'display-settings'; go: (s: Screen) => void }) {
+export default function SimpleSettings({ type, go, busy = false }: { busy?: boolean; type: 'account' | 'settings' | 'display-settings'; go: (s: Screen) => void }) {
   const theme = useTheme()
   const [legal,setLegal] = useState<LegalDocumentKind|null>(null)
   if (type === 'display-settings') return (
@@ -36,7 +36,7 @@ export default function SimpleSettings({ type, go }: { type: 'account' | 'settin
         <button type="button" onClick={()=>setLegal('terms')}><span>이용약관</span><Icon name="chevron" /></button>
         <button type="button" onClick={()=>setLegal('privacy')}><span>개인정보처리방침</span><Icon name="chevron" /></button>
         <button type="button" onClick={()=>setLegal('opensource')}><span>오픈소스 라이선스</span><Icon name="chevron" /></button>
-        <div className="version">moneysheet 버전 {appVersion}</div>
+        <AppVersionInfo busy={busy} />
       </div>}
       <LegalNoticeDialog kind={legal} onClose={()=>setLegal(null)}/>
     </main>
