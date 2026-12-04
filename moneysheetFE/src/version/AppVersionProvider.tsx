@@ -64,7 +64,7 @@ export function AppVersionProvider({children,load=loadLatestRelease,reload=reloa
   const timer=window.setTimeout(()=>{
    try{reload()}catch{updating.current=false;setPhase('failed');try{sessionStorage.removeItem(pendingKey)}catch{/* Storage may be blocked. */}}
   },250)
-  const timeout=window.setTimeout(()=>{updating.current=false;setPhase('failed');try{sessionStorage.removeItem(pendingKey)}catch{/* Storage may be blocked. */}},15000)
+  const timeout=window.setTimeout(()=>{updating.current=false;setPhase('failed')},15000)
   return()=>{window.clearTimeout(timer);window.clearTimeout(timeout)}
  },[phase,reload])
  const closeUpdate=useCallback(()=>{updating.current=false;setPhase('idle')},[])

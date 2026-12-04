@@ -99,3 +99,25 @@ it('does not trap Back or reopen exit confirmation after a refused native close'
   expect(screen.getByRole('dialog',{name:'Moneysheet를 정말 나가겠습니까?'})).toBeInTheDocument()
  }finally{vi.unstubAllGlobals()}
 })
+
+it('restores only a missing legacy history guard when continuing after a refused close',async()=>{
+ vi.stubGlobal('CloseWatcher',undefined)
+ vi.stubGlobal('matchMedia',vi.fn(()=>({matches:false})))
+ vi.spyOn(window,'close').mockImplementation(()=>{})
+ window.history.replaceState({moneysheetBackGuard:true,moneysheetHadPrevious:false},'')
+ const push=vi.spyOn(window.history,'pushState'),home=vi.fn()
+ const ui=(busy:boolean)=><BackNavigation root busy={busy} onHome={home}>홈</BackNavigation>
+ try{
+  const view=render(ui(false));back()
+  await act(async()=>fireEvent.click(screen.getByRole('button',{name:'종료'})))
+  await screen.findByText('브라우저의 탭 닫기 또는 뒤로가기로 나갈 수 있어요.')
+  window.history.replaceState({},'');push.mockClear()
+  await act(async()=>fireEvent.click(screen.getByRole('button',{name:'계속 사용'})))
+  expect(push).toHaveBeenCalledOnce()
+  expect(window.history.state.moneysheetBackGuard).toBe(true)
+  view.rerender(ui(true));back()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  view.rerender(ui(false));back()
+  expect(screen.getByRole('dialog',{name:'Moneysheet를 정말 나가겠습니까?'})).toBeInTheDocument()
+ }finally{vi.unstubAllGlobals()}
+})

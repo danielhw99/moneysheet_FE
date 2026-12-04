@@ -38,7 +38,10 @@ export function BackNavigation({children,root,busy,onHome}:{children:ReactNode;r
   hadPrevious.current=original?.[MARK]===true ? !!original.moneysheetHadPrevious : window.history.length>1
   const Watcher=(window as Window & CloseSupport).CloseWatcher
   native.current=!!Watcher && !!installed()
-  if(!native.current && original?.[MARK]!==true)window.history.pushState({...original,[MARK]:true,moneysheetHadPrevious:hadPrevious.current},'')
+  const ensureGuard=()=>{
+   if(window.history.state?.[MARK]!==true)window.history.pushState({...window.history.state,[MARK]:true,moneysheetHadPrevious:hadPrevious.current},'')
+  }
+  if(!native.current)ensureGuard()
   const click=(event:MouseEvent)=>{
    if(replay.current || !(event.target instanceof Element))return
    const button=event.target.closest<HTMLButtonElement>('button')
@@ -53,7 +56,7 @@ export function BackNavigation({children,root,busy,onHome}:{children:ReactNode;r
   const pop=()=>{
    if(leaving.current)return
    // Restore the one guard entry before handling Back; cancellation adds no new stack depth.
-   if(!native.current)window.history.pushState({...original,[MARK]:true,moneysheetHadPrevious:hadPrevious.current},'')
+   if(!native.current)ensureGuard()
    if(current.current.busy)return
    const dialogs=document.querySelectorAll<HTMLDialogElement>('dialog[open]')
    const dialog=dialogs.item(dialogs.length-1)
@@ -68,7 +71,9 @@ export function BackNavigation({children,root,busy,onHome}:{children:ReactNode;r
   // Native Android Back signals do not need a synthetic history entry.
   // A native dialog owns its own close signal; suspend ours while any dialog is open.
   const arm=()=>{
-   if(!active || !native.current || !Watcher)return
+   if(!active)return
+   if(!native.current){if(!leaving.current)ensureGuard();return}
+   if(!Watcher)return
    if(leaving.current || document.querySelector('dialog[open]')){watcher.current?.destroy();watcher.current=null;return}
    if(watcher.current)return
    const next=new Watcher();watcher.current=next

@@ -6,7 +6,7 @@ import { currentBuildId, currentVersion, loadLatestRelease } from './version'
 import { mockDialog } from '../test/mockDialog'
 mockDialog()
 beforeEach(()=>sessionStorage.clear())
-afterEach(()=>vi.unstubAllGlobals())
+afterEach(()=>{vi.unstubAllGlobals();vi.useRealTimers()})
 function State(){const s=useAppVersion();return <span>{s.latestBuildId}</span>}
 it('detects a new build with the same release version',async()=>{
  render(<AppVersionProvider load={async()=>({version:currentVersion,buildId:'a'.repeat(64)})}><AppVersionInfo/><State/></AppVersionProvider>)
@@ -46,4 +46,14 @@ it('preserves and validates deployment metadata from version.json',async()=>{
  expect(await loadLatestRelease(new AbortController().signal)).toEqual({version:currentVersion,buildId:'d'.repeat(64)})
  vi.stubGlobal('fetch',vi.fn().mockResolvedValue(new Response(JSON.stringify({version:currentVersion,buildId:'bad value'}))))
  await expect(loadLatestRelease(new AbortController().signal)).rejects.toThrow()
+})
+
+it('retains the target after the 15-second screen timeout for a delayed reload',async()=>{
+ vi.useFakeTimers()
+ render(<AppVersionProvider load={async()=>({version:currentVersion,buildId:'e'.repeat(64)})} reload={()=>{}}><AppVersionInfo/></AppVersionProvider>)
+ await act(async()=>{})
+ fireEvent.click(screen.getByRole('button',{name:'새로고침'}))
+ await act(()=>vi.advanceTimersByTimeAsync(15000))
+ expect(screen.getByRole('alertdialog',{name:'업데이트를 완료하지 못했어요'})).toBeInTheDocument()
+ expect(JSON.parse(sessionStorage.getItem('moneysheet.pendingUpdate')!).buildId).toBe('e'.repeat(64))
 })
