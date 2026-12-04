@@ -238,9 +238,9 @@
 .prototype .bottom-nav .nav-item.active {
   background: var(--selected, #dcefe4);
   color: var(--primary-dark);
-  box-shadow: inset 0 0 0 1px rgb(32 119 79 / 15%);
+  box-shadow: inset 0 0 0 1px var(--selection-edge, rgb(32 119 79 / 15%));
 }
-.prototype .bottom-nav .nav-item:not(.active):hover { background: rgb(32 119 79 / 7%); }
+.prototype .bottom-nav .nav-item:not(.active):hover { background: var(--nav-hover, rgb(32 119 79 / 7%)); }
 .prototype .bottom-nav .nav-item:focus-visible { outline-offset: -3px; }
 .prototype .screen-content:not(.no-bottom-nav) { height: calc(100% - var(--nav-clearance)); }
 .prototype .workspace-content.with-workspace-nav { padding-bottom: var(--nav-clearance); }
@@ -287,7 +287,7 @@
 .prototype .bottom-nav::before {
   content: ''; position: absolute; left: 5px; top: 5px; bottom: 5px;
   width: calc((100% - 19px) / 4); border-radius: 999px;
-  background: var(--selected, #dcefe4); box-shadow: inset 0 0 0 1px rgb(32 119 79 / 15%);
+  background: var(--selected, #dcefe4); box-shadow: inset 0 0 0 1px var(--selection-edge, rgb(32 119 79 / 15%));
   transform: translateX(calc(var(--nav-index, 0) * 100% + var(--nav-index, 0) * 3px));
   transition: transform 280ms ease-in-out;
   pointer-events: none;
