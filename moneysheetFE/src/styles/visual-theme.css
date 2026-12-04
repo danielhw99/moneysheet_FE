@@ -364,3 +364,8 @@
 
 .records-detail[data-record-tone] > .topbar { background: var(--record-surface); color: var(--record-ink); border-color: var(--record-edge); }
 .prototype .records-detail[data-record-tone] :is(.record-save, .record-add):not(:disabled) { background: var(--record-surface); color: var(--record-ink); border-color: var(--record-edge); }
+
+/* Daily panels have a clear outline and a quiet shadow, separate from their actions. */
+.daily-content { --daily-panel-edge: #bcc7c0; --daily-panel-shadow: 0 2px 8px rgb(0 0 0 / 6%); }
+:root[data-theme="dark"] .daily-content { --daily-panel-edge: #64646b; --daily-panel-shadow: 0 2px 8px rgb(0 0 0 / 18%); }
+.daily-content .mini-panel, .daily-content .fixed-panel { border-color: var(--daily-panel-edge); box-shadow: var(--daily-panel-shadow); }
