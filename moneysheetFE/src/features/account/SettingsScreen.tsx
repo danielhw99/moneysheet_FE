@@ -15,7 +15,7 @@ export default function SimpleSettings({ type, go }: { type: 'account' | 'settin
   if (type === 'display-settings') return (
     <main className="detail-shell settings-screen">
       <Header title="화면 설정" onBack={() => go('settings')} />
-      <div className="settings-menu">
+      <div className="settings-menu display-settings-sections">
         <fieldset className="theme-settings">
           <legend>화면 모드</legend>
           <div className="theme-options">

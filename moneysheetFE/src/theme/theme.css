@@ -96,3 +96,9 @@
 .font-size-preview { display: grid; gap: 8px; padding: 16px; border: 1px solid var(--divider); border-radius: 14px; background: var(--surface); color: var(--text); overflow-wrap: anywhere; }
 .font-size-preview strong { font-variant-numeric: tabular-nums; }
 .font-size-controls button:focus-visible, .font-size-range:focus-visible { outline: 2px solid var(--primary-dark); outline-offset: 3px; }
+
+/* Separate display mode and font controls without changing other settings pages. */
+.display-settings-sections { padding-top: 16px; padding-bottom: 24px; }
+.display-settings-sections > .theme-settings { padding-bottom: 24px; }
+.display-settings-sections > .theme-settings + .theme-settings { margin-top: 28px; }
+.display-settings-sections > .theme-settings > legend { margin-bottom: 12px; }
