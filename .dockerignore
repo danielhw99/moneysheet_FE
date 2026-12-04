@@ -8,6 +8,8 @@
 !moneysheetFE/index.html
 !moneysheetFE/tsconfig.json
 !moneysheetFE/vite.config.ts
+!moneysheetFE/scripts/
+!moneysheetFE/scripts/versionMetadata.ts
 !moneysheetFE/.figma/
 !moneysheetFE/.figma/make/
 !moneysheetFE/.figma/make/site.json
