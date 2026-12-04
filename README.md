@@ -61,6 +61,7 @@ GitHub Actions는 dev/main 대상 PR과 dev push에서 테스트·타입 검사�
 
 - [데이터 접근 구조](moneysheetFE/src/data/README.md)
 - [테마 개발·검수](moneysheetFE/src/theme/README.md)
+- [앱 버전 확인·업데이트 안내](moneysheetFE/src/version/README.md)
 - [계정 팝업 검수](moneysheetFE/src/features/account/README.md)
 - [약관·오픈소스 고지 관리](moneysheetFE/src/features/legal/README.md)
 
