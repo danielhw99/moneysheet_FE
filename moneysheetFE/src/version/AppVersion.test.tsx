@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { AppVersionProvider } from './AppVersionProvider'
 import AppVersionInfo from './AppVersionInfo'
 import AppUpdateNotice from './AppUpdateNotice'
@@ -7,6 +7,7 @@ import { currentVersion } from './version'
 import { BackNavigation, useUnsavedChanges } from '../navigation/BackNavigation'
 import { mockDialog } from '../test/mockDialog'
 mockDialog()
+beforeEach(()=>sessionStorage.clear())
 afterEach(()=>vi.useRealTimers())
 const newest='999.0.0'
 function Dirty(){useUnsavedChanges(true);return <input aria-label="작성 중 입력" defaultValue="유지"/>}
@@ -39,7 +40,7 @@ it('dismisses startup notice but keeps the update action in settings',async()=>{
  await waitFor(()=>expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
  expect(reload).not.toHaveBeenCalled()
  fireEvent.click(screen.getByRole('button',{name:'새로고침'}))
- expect(reload).toHaveBeenCalledOnce()
+ await waitFor(()=>expect(reload).toHaveBeenCalledOnce())
 })
 it('uses the shared dirty confirmation and blocks reload while saving',async()=>{
  const reload=vi.fn(),load=vi.fn().mockResolvedValue(newest)
