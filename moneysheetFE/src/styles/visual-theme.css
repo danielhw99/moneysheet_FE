@@ -353,6 +353,7 @@
 .prototype .daily-content .panel-add:not(:disabled) { background: var(--record-surface); color: var(--record-ink); border-color: var(--record-ink); box-shadow: none; }
 .prototype .daily-content .panel-add:not(:disabled):hover { background: var(--record-surface); transform: translate(-1px, -1px); box-shadow: none; }
 .prototype .daily-content .panel-add:not(:disabled):active { transform: translate(2px, 2px); box-shadow: none; }
+:root:is([data-theme="light"], [data-theme="dark"]) .prototype .daily-content .panel-add { border-color: transparent; }
 
 .daily-content .panel-heading { min-width: 0; gap: 6px; }
 .daily-content .panel-heading > strong { flex-shrink: 0; }

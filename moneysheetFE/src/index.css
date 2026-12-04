@@ -136,7 +136,7 @@
 .lock-button { width: 34px; height: 34px; color: var(--primary); background: var(--primary-soft); border-radius: 9px; }
 .lock-button.locked { color: var(--secondary); background: var(--surface-strong); }
 .helper { margin: -2px 0 0; color: var(--muted); font-size: calc(10px + var(--font-size-adjustment, 0px)); }
-.budget-pair { height: 66px; display: grid; grid-template-columns: 1fr 1fr; margin: 8px 0; border: 1px solid var(--divider); border-radius: var(--radius-md); }
+.budget-pair { min-height: 66px; flex-shrink: 0; overflow: hidden; display: grid; grid-template-columns: 1fr 1fr; margin: 8px 0; border: 1px solid var(--divider); border-radius: var(--radius-md); }
 .budget-pair div { padding: 10px 13px; display: flex; flex-direction: column; gap: 3px; }
 .budget-pair div + div { border-left: 1px solid var(--divider); }
 .budget-pair span { color: var(--secondary); font-size: calc(11px + var(--font-size-adjustment, 0px)); }
