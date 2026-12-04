@@ -247,6 +247,7 @@
 .menu-list > button span { flex: 1; font-weight: 600; }.menu-list > button > .icon:last-child { color: var(--muted); }
 .menu-list .logout { color: var(--red); }.menu-list .logout span { flex: initial; }
 .settings-form { padding: 22px 18px; }
+.settings-form > .account-actions { margin: 16px 0 0; }
 .settings-row { justify-content: space-between; font-weight: 600; margin-bottom: 12px; }
 .settings-menu { margin-top: 12px; }
 .settings-screen { display: flex; flex-direction: column; }

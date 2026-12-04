@@ -273,3 +273,18 @@ it('opens fixed budget settings for the month viewed on home',async()=>{
  const previous=localDateValue(new Date(Number(today.slice(0,4)),Number(today.slice(5,7))-1,0)).slice(0,7)
  await waitFor(()=>expect(vi.mocked(fetch).mock.calls.filter(([url])=>String(url).includes('/budget')).at(-1)?.[0]).toContain(previous))
 })
+
+it('keeps MY selected in service terms and application version settings',async()=>{
+ render(<App authApi={auth()}/>);await screen.findByRole('button',{name:new RegExp('^'+today+'$')})
+ await userEvent.click(screen.getByRole('button',{name:'MY'}))
+ await userEvent.click(screen.getByRole('button',{name:'설정'}))
+ await userEvent.click(screen.getByRole('button',{name:'서비스 약관'}))
+ expect(await screen.findByRole('button',{name:'이용약관'})).toBeInTheDocument()
+ expect(screen.getByRole('button',{name:'MY'})).toHaveAttribute('aria-current','page')
+ await userEvent.click(screen.getByRole('button',{name:'뒤로가기'}))
+ await userEvent.click(screen.getByRole('button',{name:'어플리케이션 버전 정보'}))
+ expect(await screen.findByRole('region',{name:'앱 버전'})).toBeInTheDocument()
+ expect(screen.getByRole('button',{name:'MY'})).toHaveAttribute('aria-current','page')
+ await userEvent.click(screen.getByRole('button',{name:'뒤로가기'}))
+ expect(screen.getByRole('button',{name:'서비스 약관'})).toBeInTheDocument()
+})

@@ -1,4 +1,4 @@
-.app-version-info { padding: 20px; border-top: 1px solid var(--divider); color: var(--text); }
+.app-version-info { padding: 20px; color: var(--text); }
 .app-version-info dl { margin: 0; display: grid; gap: 8px; }
 .app-version-info dl > div { display: flex; justify-content: space-between; gap: 16px; }
 .app-version-info dt { color: var(--secondary); }
