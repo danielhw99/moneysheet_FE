@@ -71,7 +71,7 @@
 .theme-option:has(input:checked) { border-color: var(--primary-dark); background: var(--primary-soft); }
 .theme-option input { accent-color: var(--primary-dark); }
 .theme-option:focus-within { outline: 2px solid var(--primary-dark); outline-offset: 2px; }
-.theme-settings p { margin: 10px 0 0; color: var(--secondary); font-size: 12px; }
+.theme-settings p { margin: 10px 0 0; color: var(--secondary); font-size: calc(12px + var(--font-size-adjustment, 0px)); }
 
 :root[data-theme="dark"] dialog::backdrop { background: rgb(0 0 0 / 55%); }
 
@@ -80,3 +80,19 @@
 
 /* Small active labels use readable text; icon and brand accents stay green. */
 :root[data-theme="dark"] .prototype .bottom-nav .nav-item.active > span { color: var(--accent-text); }
+
+
+/* Font preference changes type only, leaving icon and control dimensions stable. */
+.settings-screen:has(.font-size-settings) { display: flex; flex-direction: column; }
+.settings-screen:has(.font-size-settings) > .topbar { flex-shrink: 0; }
+.settings-screen > .settings-menu:has(.font-size-settings) { flex: 1; min-height: 0; overflow-y: auto; }
+.font-size-controls { display: grid; grid-template-columns: 44px minmax(0,1fr) 44px; align-items: center; gap: 12px; }
+.font-size-controls button { width: 44px; min-height: 44px; border: 1px solid var(--divider); border-radius: 50%; color: var(--text); background: var(--surface); font: inherit; font-weight: 700; }
+.font-size-controls output { text-align: center; color: var(--text); font-variant-numeric: tabular-nums; }
+.font-size-controls button:disabled { color: var(--muted); opacity: .5; cursor: default; }
+.font-size-range { display: block; width: 100%; height: 32px; margin: 12px 0 0; accent-color: var(--primary-dark); cursor: pointer; }
+.font-size-range-labels { display: flex; justify-content: space-between; color: var(--secondary); font-variant-numeric: tabular-nums; }
+.font-size-reset { display: block; margin: 12px 0; }
+.font-size-preview { display: grid; gap: 8px; padding: 16px; border: 1px solid var(--divider); border-radius: 14px; background: var(--surface); color: var(--text); overflow-wrap: anywhere; }
+.font-size-preview strong { font-variant-numeric: tabular-nums; }
+.font-size-controls button:focus-visible, .font-size-range:focus-visible { outline: 2px solid var(--primary-dark); outline-offset: 3px; }

@@ -5,8 +5,10 @@ import './index.css'
 import './styles/visual-theme.css'
 import './theme/theme.css'
 import { initializeTheme } from './theme/theme'
+import { initializeFontSize } from './theme/fontSize'
 
 initializeTheme()
+initializeFontSize()
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
