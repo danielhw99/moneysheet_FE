@@ -331,7 +331,7 @@
 .app-select-dialog[open] { display: flex; flex-direction: column; }
 .app-select-dialog::backdrop { background: rgb(20 35 27 / 30%); }
 .app-select-heading { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px 8px 20px; border-bottom: 1px solid var(--divider); flex-shrink: 0; }
-.app-select-heading button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; font-size: calc(24px + var(--font-size-adjustment, 0px)); cursor: pointer; }
+.app-select-heading button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; font-size: 24px; cursor: pointer; }
 .app-select-options { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 8px; }
 .app-select-options > button { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 12px; border: 0; border-radius: 12px; background: transparent; color: var(--text); text-align: left; cursor: pointer; }
 .app-select-options > button > span:first-child { overflow-wrap: anywhere; min-width: 0; }
