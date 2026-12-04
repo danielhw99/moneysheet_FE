@@ -126,7 +126,7 @@ export default function Daily({ go, date, changeDate, openRecord, showNavigation
             {!summaryBlocked && dayPayments.length === 0 && <p className="record-empty">해당 날짜의 지급 기록이 없습니다.</p>}
             {dayPayments.map(payment => <button className="fixed-row" key={payment.record.id} onClick={() => open('fixed-pay', { id: payment.record.id })}><span><b>{payment.itemName}</b><small className={payment.complete ? 'complete' : ''}>{payment.complete ? '지급 완료' : `잔여 ${won(payment.remaining)}원`} · {paymentLabel(payment.record.paymentMethodId)}</small></span><strong className="amount-expense">{won(payment.record.amount)}원</strong></button>)}
           </div>
-          <button className="panel-add" disabled={summaryBlocked || pending} onClick={() => open('fixed-pay', 'new')}><Icon name="plus" size={16} />지급 기록</button>
+          <button type="button" className="panel-add secondary-button" disabled={summaryBlocked || pending} onClick={() => open('fixed-pay', 'new')}><Icon name="plus" size={16} />지급 기록</button>
         </section>
       </section>
       {showNavigation && <BottomNav screen="daily" go={go} />}

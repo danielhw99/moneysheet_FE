@@ -39,7 +39,7 @@
 .daily-content .mini-panel[data-tone="transactions"] .panel-heading { background: var(--warning-surface, #fef7d6); }
 .daily-content .mini-panel[data-tone="memos"] .panel-heading { background: var(--raised, #eef1ef); }
 .daily-content .fixed-panel[data-tone="fixed"] .panel-heading { background: var(--fixed-surface, #f5efe4); }
-.daily-content .mini-panel:has(.panel-summary) { grid-template-rows: 38px auto minmax(0, 1fr) 36px; }
+.daily-content .mini-panel:has(.panel-summary) { grid-template-rows: 38px auto minmax(0, 1fr) 64px; }
 .daily-content .panel-summary { display: flex; white-space: nowrap; overflow-x: auto; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 10px; border-bottom: 1px solid var(--divider); background: var(--background); font-size: calc(11px + var(--font-size-adjustment, 0px)); color: var(--secondary); }
 .daily-content .panel-summary > * { flex-shrink: 0; }
 .daily-content .panel-summary strong { font: 700 calc(11px + var(--font-size-adjustment, 0px)) 'Inter', sans-serif; font-variant-numeric: tabular-nums; }

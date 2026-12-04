@@ -6,7 +6,7 @@ export default function MiniList({ title, tone, summary, onOpen, children, addLa
       <button className="panel-heading" onClick={onOpen}><strong>{title}</strong><Icon name="chevron" size={17} /></button>
       {summary}
       <div className="panel-scroll">{children}</div>
-      <button className="panel-add" disabled={addDisabled} onClick={onAdd}><Icon name="plus" size={16} />{addLabel}</button>
+      <button type="button" className="panel-add secondary-button" disabled={addDisabled} onClick={onAdd}><Icon name="plus" size={16} />{addLabel}</button>
     </section>
   )
 }

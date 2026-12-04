@@ -121,7 +121,7 @@
 .daily-content > * { flex-shrink: 0; }
 .daily-content > .split-panels { flex: 1 0 218px; height: auto; min-height: 218px; }
 .daily-content > .fixed-panel { flex: 1 0 218px; height: auto; min-height: 218px; }
-.daily-content .mini-panel, .daily-content .fixed-panel { grid-template-rows: 38px minmax(0, 1fr) 36px; }
+.daily-content .mini-panel, .daily-content .fixed-panel { grid-template-rows: 38px minmax(0, 1fr) 64px; }
 .daily-content .mini-panel { min-height: 0; }
 .daily-content .topbar { margin: 0 -12px; }
 .balance-card { margin-top: 10px; padding: 13px 14px 10px; border-radius: var(--radius-md); background: var(--surface); }
@@ -635,3 +635,6 @@
 
 .record-selection-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
 .record-selection-row > *, .record-selection-row .field { min-width: 0; }
+
+/* Inset Daily actions use the shared button style and stay clear of the list. */
+.daily-content .panel-add { width: calc(100% - 16px); height: 48px; margin: 8px; }
