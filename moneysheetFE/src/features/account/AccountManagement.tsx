@@ -11,8 +11,10 @@ export default function AccountManagement() {
   const [dialog, setDialog] = useState<'password' | 'deletion' | null>(null)
   return <div className="settings-form">
     <label className="field"><span>이메일</span><input value={auth.profile?.email ?? ''} readOnly autoComplete="email" /></label>
-    <button className="settings-row" disabled={auth.busy} onClick={() => setDialog('password')}>비밀번호 변경</button>
-    <button className="settings-row account-delete" disabled={auth.busy} onClick={() => setDialog('deletion')}>회원 탈퇴</button>
+    <div className="menu-list account-actions">
+    <button disabled={auth.busy} onClick={() => setDialog('password')}>비밀번호 변경</button>
+    <button className="account-delete" disabled={auth.busy} onClick={() => setDialog('deletion')}>회원 탈퇴</button>
+    </div>
     {dialog && <AccountDialog mode={dialog} close={() => setDialog(null)} />}
   </div>
 }
@@ -55,7 +57,7 @@ function AccountDialog({ mode, close }: { mode: 'password' | 'deletion'; close: 
       </> : <label className="account-confirm"><input type="checkbox" checked={agreed} disabled={auth.busy} onChange={event => setAgreed(event.target.checked)} />모든 데이터가 삭제됨을 확인했습니다.</label>}
       {failure && <p role="alert" className="field-error">{failure}</p>}
       <button type="submit" className={`primary-button ${isPassword ? '' : 'feedback-dialog-danger'}`} disabled={!valid || auth.busy}>{isPassword ? '비밀번호 변경하기' : '탈퇴하기'}</button>
-      <button type="button" className="settings-row" disabled={auth.busy} onClick={close}>취소</button>
+      <button type="button" className="secondary-button" disabled={auth.busy} onClick={close}>취소</button>
     </form>
   </dialog>
 }

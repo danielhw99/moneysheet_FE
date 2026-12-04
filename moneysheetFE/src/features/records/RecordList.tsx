@@ -47,6 +47,7 @@ export default function RecordList({ kind, go, date, changeDate, initialEntry, o
   const data=query.data
   const editing = continuation !== null || entry === 'new' ? 'new' : entry ? data?.entryRecord ?? null : listEditing
   const showingEditor = !!initialEntry || !!editing
+  const recordTone = kind === 'fixed-pay' ? 'fixed' : kind === 'transactions' || kind === 'memos' ? kind : undefined
   const finish = () => { if (initialEntry) { if (onCloseEntry) onCloseEntry(); else go('daily') } else { setEditing(null); setContinuation(null) } }
   const pages=useRecordPages(recordQuery,data?.list ?? undefined,pending || query.loading || !!query.error)
   const rows=pages.rows
@@ -59,7 +60,7 @@ export default function RecordList({ kind, go, date, changeDate, initialEntry, o
     try { await mutate(api => item.completedOn === date ? api.cancelMemoCompletion(month, item.id) : api.completeMemo(month, item.id, date)) }
     catch (error) { setActionError(errorMessage(error)) }
   }
-  return <main className={`detail-shell records-detail ${showingEditor ? 'is-editing' : ''}`}>
+  return <main className={`detail-shell records-detail ${showingEditor ? 'is-editing' : ''}`} data-record-tone={recordTone}>
     <Header title={showingEditor ? `${cfg.title} ${initialEntry === 'new' || editing === 'new' ? '추가' : '편집'}` : cfg.title} onBack={() => { if (!pending) showingEditor ? finish() : go(monthly ? 'monthly' : 'daily') }} />
     {showingEditor && <QueryStatus {...query} quietLoading={!!query.data} />}
     {actionError && <p className="query-status" role="alert">{actionError}</p>}
@@ -109,7 +110,7 @@ export default function RecordList({ kind, go, date, changeDate, initialEntry, o
         <div><dt>지출 합계</dt><dd className="amount-expense">{won(data.list.expenseTotal)}원</dd></div>
         <div><dt>입금 합계</dt><dd className="amount-income">{won(data.list.incomeTotal)}원</dd></div>
       </dl> : <div className="list-total"><span>{kind === 'memos' ? '미완료 보정' : kind === 'fixed-pay' ? '지급 합계' : '월 합계'}</span><strong className={kind === 'memos' ? undefined : kind === 'income' ? 'amount-income' : 'amount-expense'}>{kind === 'memos' ? signedWon(data.list.pendingMemoTotal) : won(kind === 'extra' ? data.list.expenseTotal : data.list.total) + '원'}</strong></div>)}
-      <button className="primary-button bottom-action" disabled={pending || query.loading || !!query.error || !data} onClick={() => setEditing('new')}><Icon name="plus" size={18} />{cfg.add}</button>
+      <button type="button" className="primary-button bottom-action record-add" disabled={pending || query.loading || !!query.error || !data} onClick={() => setEditing('new')}><Icon name="plus" size={18} />{cfg.add}</button>
     </>}
   </main>
 }

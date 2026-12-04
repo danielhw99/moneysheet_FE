@@ -121,7 +121,7 @@
 .daily-content > * { flex-shrink: 0; }
 .daily-content > .split-panels { flex: 1 0 218px; height: auto; min-height: 218px; }
 .daily-content > .fixed-panel { flex: 1 0 218px; height: auto; min-height: 218px; }
-.daily-content .mini-panel, .daily-content .fixed-panel { grid-template-rows: 38px minmax(0, 1fr) 36px; }
+.daily-content .mini-panel, .daily-content .fixed-panel { position: relative; grid-template-rows: 38px minmax(0, 1fr); }
 .daily-content .mini-panel { min-height: 0; }
 .daily-content .topbar { margin: 0 -12px; }
 .balance-card { margin-top: 10px; padding: 13px 14px 10px; border-radius: var(--radius-md); background: var(--surface); }
@@ -247,6 +247,7 @@
 .menu-list > button span { flex: 1; font-weight: 600; }.menu-list > button > .icon:last-child { color: var(--muted); }
 .menu-list .logout { color: var(--red); }.menu-list .logout span { flex: initial; }
 .settings-form { padding: 22px 18px; }
+.settings-form > .account-actions { margin: 16px 0 0; }
 .settings-row { justify-content: space-between; font-weight: 600; margin-bottom: 12px; }
 .settings-menu { margin-top: 12px; }
 .settings-screen { display: flex; flex-direction: column; }
@@ -634,3 +635,8 @@
 
 .record-selection-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
 .record-selection-row > *, .record-selection-row .field { min-width: 0; }
+
+/* Floating actions leave the record list visible and the last row scrollable. */
+.daily-content .panel-scroll, .daily-content .fixed-scroll { padding-bottom: 52px; scroll-padding-bottom: 52px; }
+.daily-content .panel-add { position: absolute; right: 8px; bottom: 8px; z-index: 2; width: max-content; max-width: calc(100% - 16px); height: 36px; min-height: 36px; margin: 0; padding: 0 12px; }
+.daily-content .panel-add::after { content: ''; position: absolute; inset: -4px; }

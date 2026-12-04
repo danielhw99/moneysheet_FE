@@ -16,6 +16,8 @@ export type Screen =
   | 'profile'
   | 'settings'
   | 'display-settings'
+  | 'service-terms'
+  | 'app-version'
   | 'food-settings'
   | 'categories'
   | 'fixed-categories'

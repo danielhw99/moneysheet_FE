@@ -11,8 +11,8 @@ vi.mock('../auth/AuthProvider',()=>({useAuth:()=>({busy:false,notice:'',signup:v
 vi.mock('../auth/EmailVerificationFields',()=>({default:()=>null}))
 mockDialog()
 
-it.each(['이용약관','개인정보처리방침','오픈소스 라이선스'])('opens %s from settings and closes back to the trigger',title=>{
- render(<Settings type="settings" go={vi.fn()}/>)
+it.each(['이용약관','개인정보처리방침','오픈소스 라이선스'])('opens %s from service terms and closes back to the trigger',title=>{
+ render(<Settings type="service-terms" go={vi.fn()}/>)
  const trigger=screen.getByRole('button',{name:title}); trigger.focus();fireEvent.click(trigger)
  const dialog=screen.getByRole('dialog',{name:title})
  expect(dialog).toBeVisible()
@@ -54,7 +54,7 @@ it('includes actual installed runtime package versions and license texts',()=>{
 })
 
 it('shows the component-specific policy alongside unmodified license texts',()=>{
- render(<Settings type="settings" go={vi.fn()}/>)
+ render(<Settings type="service-terms" go={vi.fn()}/>)
  fireEvent.click(screen.getByRole('button',{name:'오픈소스 라이선스'}))
  const dialog=screen.getByRole('dialog')
  expect(dialog).toHaveTextContent('MoneySheet 전체를 하나의 오픈소스 라이선스로 배포한다는 선언이 아닙니다.')

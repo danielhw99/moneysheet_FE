@@ -1,0 +1,7 @@
+.app-version-info { padding: 20px; color: var(--text); }
+.app-version-info dl { margin: 0; display: grid; gap: 8px; }
+.app-version-info dl > div { display: flex; justify-content: space-between; gap: 16px; }
+.app-version-info dt { color: var(--secondary); }
+.app-version-info dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.app-version-info p { margin: 12px 0 0; color: var(--secondary); font-size: calc(12px + var(--font-size-adjustment, 0px)); }
+.app-version-info > button { margin-top: 8px; }

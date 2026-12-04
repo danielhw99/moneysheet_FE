@@ -39,9 +39,6 @@
 .daily-content .mini-panel[data-tone="transactions"] .panel-heading { background: var(--warning-surface, #fef7d6); }
 .daily-content .mini-panel[data-tone="memos"] .panel-heading { background: var(--raised, #eef1ef); }
 .daily-content .fixed-panel[data-tone="fixed"] .panel-heading { background: var(--fixed-surface, #f5efe4); }
-.daily-content .mini-panel:has(.panel-summary) { grid-template-rows: 38px minmax(0, 1fr) auto 36px; }
-.daily-content .panel-summary { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 10px; border-bottom: 1px solid var(--divider); background: var(--background); font-size: calc(11px + var(--font-size-adjustment, 0px)); color: var(--secondary); }
-.daily-content .panel-summary strong { font: 700 calc(11px + var(--font-size-adjustment, 0px)) 'Inter', sans-serif; font-variant-numeric: tabular-nums; }
 .panel-add { color: var(--primary-dark); font-weight: 600; }
 .monthly-card { border-color: var(--divider); border-radius: 16px; box-shadow: 0 2px 7px var(--elevation-shadow, rgb(25 50 36 / 3%)); }
 .monthly-copy { min-width: 0; }
@@ -344,3 +341,35 @@
 
 /* Horizontal navigation leaves vertical scrolling and pinch zoom native. */
 .swipe-surface { touch-action: pan-y pinch-zoom; }
+
+/* Shared record tones: yellow transactions, neutral memos, brown fixed payments. */
+.daily-content [data-tone="transactions"], .records-detail[data-record-tone="transactions"] { --record-surface: var(--warning-surface, #fef7d6); --record-ink: var(--warning-ink, #72550e); --record-edge: #d4bd69; --record-glass: rgb(254 247 214 / 82%); }
+.daily-content [data-tone="memos"], .records-detail[data-record-tone="memos"] { --record-surface: var(--raised, #eef1ef); --record-ink: var(--text); --record-edge: #bac2be; --record-glass: rgb(238 241 239 / 82%); }
+.daily-content [data-tone="fixed"], .records-detail[data-record-tone="fixed"] { --record-surface: var(--fixed-surface, #f5efe4); --record-ink: #795638; --record-edge: #bca286; --record-glass: rgb(245 239 228 / 82%); }
+:root[data-theme="dark"] .daily-content [data-tone="transactions"], :root[data-theme="dark"] .records-detail[data-record-tone="transactions"] { --record-edge: #8a7840; --record-glass: rgb(66 59 33 / 84%); }
+:root[data-theme="dark"] .daily-content [data-tone="memos"], :root[data-theme="dark"] .records-detail[data-record-tone="memos"] { --record-edge: #626266; --record-glass: rgb(46 46 49 / 84%); }
+:root[data-theme="dark"] .daily-content [data-tone="fixed"], :root[data-theme="dark"] .records-detail[data-record-tone="fixed"] { --record-ink: #ecd0b6; --record-edge: #8f765f; --record-glass: rgb(59 51 43 / 84%); }
+.prototype .daily-content .panel-add { border-width: 2px; border-radius: 4px; font-weight: 700; -webkit-backdrop-filter: none; backdrop-filter: none; transition: background-color 100ms ease, box-shadow 100ms ease, transform 100ms ease; }
+.prototype .daily-content .panel-add:not(:disabled) { background: var(--record-surface); color: var(--record-ink); border-color: var(--record-ink); box-shadow: none; }
+.prototype .daily-content .panel-add:not(:disabled):hover { background: var(--record-surface); transform: translate(-1px, -1px); box-shadow: none; }
+.prototype .daily-content .panel-add:not(:disabled):active { transform: translate(2px, 2px); box-shadow: none; }
+
+.daily-content .panel-heading { min-width: 0; gap: 6px; }
+.daily-content .panel-heading > strong { flex-shrink: 0; }
+.daily-content .panel-heading-details { display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; flex: 1; }
+.daily-content .panel-heading-details > .icon { flex-shrink: 0; }
+.daily-content .panel-heading-total { display: flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; overflow-x: auto; color: var(--secondary); font-size: calc(10px + var(--font-size-adjustment, 0px)); }
+.daily-content .panel-heading-total > * { flex-shrink: 0; }
+.daily-content .panel-heading-total strong { font-size: inherit; font-variant-numeric: tabular-nums; }
+
+.records-detail[data-record-tone] > .topbar { background: var(--record-surface); color: var(--record-ink); border-color: var(--record-edge); }
+.prototype .records-detail[data-record-tone] :is(.record-save, .record-add):not(:disabled) { background: var(--record-surface); color: var(--record-ink); border-color: var(--record-edge); }
+
+/* Daily panels have a clear outline and a quiet shadow, separate from their actions. */
+.daily-content { --daily-panel-edge: #bcc7c0; --daily-panel-shadow: 0 2px 8px rgb(0 0 0 / 6%); }
+:root[data-theme="dark"] .daily-content { --daily-panel-edge: #64646b; --daily-panel-shadow: 0 2px 8px rgb(0 0 0 / 18%); }
+.daily-content .mini-panel, .daily-content .fixed-panel { border-color: var(--daily-panel-edge); box-shadow: var(--daily-panel-shadow); }
+
+/* Record-page labels follow the selected theme on the original surfaces. */
+.records-detail[data-record-tone] { --record-ink: #000000; }
+:root[data-theme="dark"] .records-detail[data-record-tone] { --record-ink: #ffffff; }
