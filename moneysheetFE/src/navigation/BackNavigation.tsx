@@ -7,6 +7,10 @@ const NavigationContext = createContext<((action: () => void) => void) | null>(n
 const navigateImmediately = (action: () => void) => action()
 export function useConfirmNavigation() { return useContext(NavigationContext) ?? navigateImmediately }
 const MARK = 'moneysheetBackGuard'
+type NativeCloseWatcher = EventTarget & {destroy:()=>void}
+type CloseSupport = {CloseWatcher?:new()=>NativeCloseWatcher}
+const installed=()=>window.matchMedia?.('(display-mode: standalone)').matches || window.matchMedia?.('(display-mode: fullscreen)').matches
+
 
 export function useUnsavedChanges(dirty: boolean) {
  const register=useContext(Context),key=useRef(Symbol())
@@ -20,7 +24,9 @@ export function BackNavigation({children,root,busy,onHome}:{children:ReactNode;r
  useLayoutEffect(()=>{current.current={root,busy,onHome}},[root,busy,onHome])
  const [leaveAction,setLeaveAction]=useState<(()=>void)|null>(null)
  const [exitOpen,setExitOpen]=useState(false),[notice,setNotice]=useState('')
- const hadPrevious=useRef(false)
+ const hadPrevious=useRef(false),native=useRef(false)
+ const watcher=useRef<NativeCloseWatcher|null>(null),resumeNative=useRef<(()=>void)|null>(null)
+ const exitTimer=useRef<number|undefined>(undefined)
  const register=useCallback<Register>((key,changed)=>{if(changed)dirty.current.add(key);else dirty.current.delete(key);return()=>{dirty.current.delete(key)}},[])
  const request=useCallback((action:()=>void)=>{
   if(dirty.current.size)setLeaveAction(()=>action)
@@ -29,7 +35,9 @@ export function BackNavigation({children,root,busy,onHome}:{children:ReactNode;r
  useEffect(()=>{
   const original=window.history.state
   hadPrevious.current=original?.[MARK]===true ? !!original.moneysheetHadPrevious : window.history.length>1
-  if(original?.[MARK]!==true)window.history.pushState({...original,[MARK]:true,moneysheetHadPrevious:hadPrevious.current},'')
+  const Watcher=(window as Window & CloseSupport).CloseWatcher
+  native.current=!!Watcher && !!installed()
+  if(!native.current && original?.[MARK]!==true)window.history.pushState({...original,[MARK]:true,moneysheetHadPrevious:hadPrevious.current},'')
   const click=(event:MouseEvent)=>{
    if(replay.current || !(event.target instanceof Element))return
    const button=event.target.closest<HTMLButtonElement>('button')
@@ -44,7 +52,7 @@ export function BackNavigation({children,root,busy,onHome}:{children:ReactNode;r
   const pop=()=>{
    if(leaving.current)return
    // Restore the one guard entry before handling Back; cancellation adds no new stack depth.
-   window.history.pushState({...original,[MARK]:true,moneysheetHadPrevious:hadPrevious.current},'')
+   if(!native.current)window.history.pushState({...original,[MARK]:true,moneysheetHadPrevious:hadPrevious.current},'')
    if(current.current.busy)return
    const dialogs=document.querySelectorAll<HTMLDialogElement>('dialog[open]')
    const dialog=dialogs.item(dialogs.length-1)
@@ -56,18 +64,45 @@ export function BackNavigation({children,root,busy,onHome}:{children:ReactNode;r
    request(()=>{if(current.current.root)setExitOpen(true);else current.current.onHome()})
   }
   const unload=(event:BeforeUnloadEvent)=>{if(dirty.current.size && !leaving.current){event.preventDefault();event.returnValue=''}}
+  // Native Android Back signals do not need a synthetic history entry.
+  // A native dialog owns its own close signal; suspend ours while any dialog is open.
+  const arm=()=>{
+   if(!native.current || !Watcher)return
+   if(leaving.current || document.querySelector('dialog[open]')){watcher.current?.destroy();watcher.current=null;return}
+   if(watcher.current)return
+   const next=new Watcher();watcher.current=next
+   next.addEventListener('close',()=>{
+    watcher.current=null
+    if(!leaving.current){pop();queueMicrotask(arm)}
+   },{once:true})
+  }
+  const observer=new MutationObserver(arm)
+  if(native.current){observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['open']});arm()}
+  resumeNative.current=arm
   document.addEventListener('click',click,true)
   window.addEventListener('popstate',pop);window.addEventListener('beforeunload',unload)
-  return()=>{document.removeEventListener('click',click,true);window.removeEventListener('popstate',pop);window.removeEventListener('beforeunload',unload)}
+  return()=>{observer.disconnect();watcher.current?.destroy();watcher.current=null;resumeNative.current=null;window.clearTimeout(exitTimer.current);document.removeEventListener('click',click,true);window.removeEventListener('popstate',pop);window.removeEventListener('beforeunload',unload)}
  },[request])
  const value=useMemo(()=>register,[register])
  return <Context.Provider value={value}><NavigationContext.Provider value={request}>{children}
-  {notice && <p className="exit-notice" role="status">{notice}</p>}
+  {notice && <p className="exit-notice" role="status">{notice} <button type="button" className="text-button" onClick={()=>{leaving.current=false;setNotice('');resumeNative.current?.()}}>계속 사용</button></p>}
   <FeedbackDialog open={!!leaveAction} confirmDisabled={busy} mode="confirm" title="작성 중인 내용이 있어요" description="저장하지 않은 변경사항은 사라집니다. 나가시겠어요?" cancelLabel="계속 작성" confirmLabel="나가기" onClose={()=>setLeaveAction(null)} onConfirm={()=>leaveAction?.()}/>
   <FeedbackDialog open={exitOpen} confirmDisabled={busy} mode="confirm" title="Moneysheet를 정말 나가겠습니까?" description="" cancelLabel="계속 사용" confirmLabel="종료" onClose={()=>setExitOpen(false)} onConfirm={()=>{
+   if(current.current.busy || leaving.current)return
    leaving.current=true
-   if(hadPrevious.current)window.history.go(-2)
-   else {window.close();leaving.current=false;setNotice('창이 닫히지 않으면 휴대폰의 홈 버튼이나 앱 전환 화면에서 닫아 주세요.')}
+   watcher.current?.destroy();watcher.current=null
+   setExitOpen(false)
+   if(native.current || installed()){
+    window.close()
+    // If Chromium refuses script-close, stop intercepting Back instead of looping.
+    exitTimer.current=window.setTimeout(()=>{
+     if(!window.closed)setNotice('앱이 닫히지 않았다면 뒤로가기를 한 번 더 눌러 주세요.')
+    },500)
+   }else if(hadPrevious.current)window.history.go(-2)
+   else {
+    window.close()
+    exitTimer.current=window.setTimeout(()=>{if(!window.closed)setNotice('브라우저의 탭 닫기 또는 뒤로가기로 나갈 수 있어요.')},500)
+   }
   }}/>
  </NavigationContext.Provider></Context.Provider>
 }
