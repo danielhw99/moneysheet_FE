@@ -14,6 +14,7 @@
  --line: #9d8b70;
  --primary: #8b3e38;
  --primary-dark: #72302d;
+ --free-amount: #247245;
  --primary-soft: #f1ded0;
  --accent-ink: #72302d;
  --accent-line: #9a6251;
@@ -86,6 +87,13 @@
  --action-border: #592e2a;
  --action-color: #fff8e8;
 }
+/* Disabled keys stay flat and cannot be mistaken for a raised action. */
+:root[data-theme="retro"] .prototype .primary-button:disabled {
+ background: #ded4bf;
+ color: #6d6252;
+ border-color: #b7a78b;
+ box-shadow: none;
+}
 :root[data-theme="retro"] .prototype :is(.primary-button, .secondary-button, .profile-settings-button, .text-button, .delete-button):active:not(:disabled) {
  transform: translateY(2px);
  box-shadow: inset 0 1px 0 #fffdf266, 0 1px 0 var(--line);
@@ -95,6 +103,14 @@
  border-color: var(--line);
  background: #fffaf0;
  color: var(--text);
+ box-shadow: inset 1px 2px 0 #9d8b7026;
+}
+/* Composite amounts own the ring; the account-balance field keeps its existing exception. */
+:root[data-theme="retro"] .prototype :is(input:not(.money-input input):not(.account-balance input), select, textarea, .time-trigger):focus-visible,
+:root[data-theme="retro"] .prototype .money-input:focus-within {
+ border-color: var(--primary-dark);
+ outline: 2px solid var(--primary-dark);
+ outline-offset: 2px;
  box-shadow: inset 1px 2px 0 #9d8b7026;
 }
 :root[data-theme="retro"] .prototype .balance-amount-field input {
@@ -174,10 +190,34 @@
  }
 }
 
+:root[data-theme="retro"] .home-calendar-content .calendar-entry[data-kind="free"],
 :root[data-theme="retro"] .budget-pair > div:first-child strong {
- color: #247245;
+ color: var(--free-amount);
 }
 :root[data-theme="retro"] .font-size-controls button {
  border-radius: 4px;
  box-shadow: inset 0 2px 0 #fff9e9, 0 2px 0 var(--line);
+}
+
+/* Muted direction keys, with the shared 200ms selection slide retained. */
+:root[data-theme="retro"] .record-form .direction-segment {
+ border-radius: 4px;
+}
+:root[data-theme="retro"] .record-form .direction-segment::before {
+ border-radius: 3px;
+ background: #496884;
+ box-shadow: inset 0 2px 0 #ffffff55, inset 0 -2px 0 #00000018, 0 4px 0 #30485e, 0 6px 7px #332d2933;
+}
+:root[data-theme="retro"] .record-form .direction-segment[data-selected="income"]::before {
+ background: #98534e;
+ box-shadow: inset 0 2px 0 #ffffff55, inset 0 -2px 0 #00000018, 0 4px 0 #683a36, 0 6px 7px #332d2933;
+}
+:root[data-theme="retro"] .record-form .direction-segment button[data-direction="expense"] {
+ color: #405c76;
+}
+:root[data-theme="retro"] .record-form .direction-segment button[data-direction="income"] {
+ color: #864842;
+}
+:root[data-theme="retro"] .record-form .direction-segment button[data-direction][aria-pressed="true"] {
+ color: #ffffff;
 }
