@@ -1,0 +1,183 @@
+/* A warm console / mechanical-keyboard skin. Geometry and finance semantics stay shared. */
+:root[data-theme="retro"] {
+ color-scheme: light;
+ --background: #f8f2e4;
+ --surface: #eee5d2;
+ --surface-strong: #e2d5ba;
+ --canvas: #e8dfcb;
+ --raised: #fff9e9;
+ --text: #332d29;
+ --secondary: #675b4e;
+ --muted: #766958;
+ --text-secondary: #675b4e;
+ --divider: #b7a78b;
+ --line: #9d8b70;
+ --primary: #8b3e38;
+ --primary-dark: #72302d;
+ --primary-soft: #f1ded0;
+ --accent-ink: #72302d;
+ --accent-line: #9a6251;
+ --selected: #eed5a6;
+ --selection-edge: #9a6251;
+ --subtle-ink: #675b4e;
+ --tint: #f1e4c9;
+ --fixed-surface: #e9dac1;
+ --warning-surface: #f4e2a5;
+ --warning-ink: #695013;
+ --danger-surface: #f5e1d7;
+ --danger-line: #bc7e68;
+ --glass: #f8f2e4;
+ --glass-primary: #eed5a6;
+ --glass-danger: #f5e1d7;
+ --glass-edge: #fffdf2;
+ --nav-hover: #e7d6b6;
+ --memo-dot: #423831;
+ --radius-sm: 3px;
+ --radius-md: 5px;
+ --radius-lg: 7px;
+ --shadow-frame: 5px 6px 0 #b6a78b;
+ --elevation-shadow: #9d8b7033;
+}
+:root[data-theme="retro"] body {
+ background: var(--canvas);
+}
+:root[data-theme="retro"] .prototype {
+ font-family: Consolas, "Courier New", "Noto Sans KR", monospace;
+ background-color: var(--canvas);
+ background-image: linear-gradient(#9d8b7012 1px, transparent 1px), linear-gradient(90deg, #9d8b7012 1px, transparent 1px);
+ background-size: 12px 12px;
+}
+:root[data-theme="retro"] .phone-frame {
+ border: 2px solid var(--line);
+ border-radius: 12px;
+ box-shadow: 5px 6px 0 #b6a78b;
+}
+:root[data-theme="retro"] :is(.app-shell, .detail-shell, .screen-content, .home-calendar-content) {
+ background-color: var(--background);
+}
+:root[data-theme="retro"] :is(.topbar, .column-head) {
+ background: var(--surface);
+ border-bottom-color: var(--line);
+}
+:root[data-theme="retro"] .topbar-title {
+ letter-spacing: .04em;
+}
+:root[data-theme="retro"] :is(.balance-card, .budget-pair, .monthly-card, .status-card, .analysis-card, .setup-panel, .mini-panel, .fixed-panel, .budget-column, .category-add, .font-size-preview) {
+ border-radius: 5px;
+ border-color: var(--line);
+ box-shadow: 2px 3px 0 #b6a78b66;
+}
+:root[data-theme="retro"] .balance-card {
+ background: #e7e8cb;
+ border: 2px solid #989b78;
+ box-shadow: inset 2px 2px 0 #b5b897, 2px 3px 0 #b6a78b66;
+}
+:root[data-theme="retro"] .prototype :is(.primary-button, .secondary-button, .profile-settings-button, .text-button, .delete-button) {
+ border-radius: 4px;
+ border: 1px solid var(--action-border, var(--line));
+ background: var(--action-bg, var(--raised));
+ color: var(--action-color, var(--text));
+ backdrop-filter: none;
+ box-shadow: inset 0 2px 0 #fffdf299, 0 3px 0 var(--line);
+}
+:root[data-theme="retro"] .prototype .primary-button {
+ --action-bg: #8b3e38;
+ --action-hover: #72302d;
+ --action-border: #592e2a;
+ --action-color: #fff8e8;
+}
+:root[data-theme="retro"] .prototype :is(.primary-button, .secondary-button, .profile-settings-button, .text-button, .delete-button):active:not(:disabled) {
+ transform: translateY(2px);
+ box-shadow: inset 0 1px 0 #fffdf266, 0 1px 0 var(--line);
+}
+:root[data-theme="retro"] .prototype :is(.field input, .field select, .money-input, .time-trigger, textarea) {
+ border-radius: 3px;
+ border-color: var(--line);
+ background: #fffaf0;
+ color: var(--text);
+ box-shadow: inset 1px 2px 0 #9d8b7026;
+}
+:root[data-theme="retro"] .prototype .balance-amount-field input {
+ background: transparent;
+ box-shadow: none;
+}
+:root[data-theme="retro"] .prototype .bottom-nav {
+ --primary: #8b3e38;
+ --muted: #675b4e;
+ --divider: #9d8b70;
+ background: #e6dcc6;
+ border: 2px solid #9d8b70;
+ border-radius: 7px;
+ backdrop-filter: none;
+ box-shadow: inset 0 2px 0 #fff9e9, 0 3px 0 #9d8b70;
+}
+:root[data-theme="retro"] .prototype .bottom-nav::before {
+ border-radius: 4px;
+ background: #eed5a6;
+ box-shadow: inset 0 2px 0 #fff5d9, 0 2px 0 #9d8b70;
+}
+:root[data-theme="retro"] .nav-item {
+ border-radius: 4px;
+}
+:root[data-theme="retro"] :is(.app-settings-trigger, .home-quick-trigger) {
+ border-radius: 6px;
+ border: 2px solid #592e2a;
+ background: #8b3e38;
+ color: #fff8e8;
+ box-shadow: inset 0 2px 0 #c77e7099, 0 3px 0 #592e2a;
+}
+:root[data-theme="retro"] :is(.app-settings-dropdown, .home-quick-options, .time-picker-panel, .app-select-dialog, .feedback-dialog, .guide-dialog, .account-dialog, .legal-dialog, .month-picker-dialog) {
+ background: var(--background);
+ color: var(--text);
+ border: 2px solid var(--line);
+ border-radius: 6px;
+ box-shadow: 4px 5px 0 #332d2940;
+ backdrop-filter: none;
+}
+:root[data-theme="retro"] :is(.app-select-heading, .guide-header, .theme-option) {
+ background: var(--surface);
+ border-color: var(--line);
+ border-radius: 4px;
+}
+:root[data-theme="retro"] .theme-option:has(input:checked) {
+ background: var(--selected);
+ border-color: var(--primary);
+}
+:root[data-theme="retro"] input[type="radio"],
+:root[data-theme="retro"] input[type="checkbox"] {
+ accent-color: var(--primary);
+}
+:root[data-theme="retro"] .home-calendar-content .day-cell {
+ background: var(--background);
+}
+:root[data-theme="retro"] .home-calendar-content .day-cell.selected {
+ background: #eee0c4;
+}
+:root[data-theme="retro"] .home-calendar-content .day-cell.today .day-number {
+ background: #8b3e38;
+ color: #fff8e8;
+ border-radius: 3px;
+}
+:root[data-theme="retro"] .prototype .records-detail[data-record-tone] {
+ --record-ink: #332d29;
+}
+:root[data-theme="retro"] .prototype .records-detail[data-record-tone] :is(.record-save, .record-add):not(:disabled) {
+ background: var(--record-surface);
+ color: var(--record-ink);
+ border-color: var(--record-edge);
+}
+@media (max-width: 600px) {
+ :root[data-theme="retro"] .phone-frame {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+ }
+}
+
+:root[data-theme="retro"] .budget-pair > div:first-child strong {
+ color: #247245;
+}
+:root[data-theme="retro"] .font-size-controls button {
+ border-radius: 4px;
+ box-shadow: inset 0 2px 0 #fff9e9, 0 2px 0 var(--line);
+}

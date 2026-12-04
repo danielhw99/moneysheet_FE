@@ -21,6 +21,7 @@ export default function SimpleSettings({ type, go, busy = false }: { busy?: bool
           <div className="theme-options">
             <label className="theme-option"><input type="radio" name="theme" value="light" checked={theme === 'light'} onChange={() => setTheme('light')} />라이트 모드</label>
             <label className="theme-option"><input type="radio" name="theme" value="dark" checked={theme === 'dark'} onChange={() => setTheme('dark')} />다크 모드</label>
+            <label className="theme-option"><input type="radio" name="theme" value="retro" checked={theme === 'retro'} onChange={() => setTheme('retro')} />레트로 모드</label>
           </div>
           <p>이 기기의 브라우저에 저장되며 로그인 전 화면에도 적용돼요.</p>
         </fieldset>
