@@ -1,3 +1,4 @@
+import FontSizeSettings from '../../theme/FontSizeSettings'
 import { useState } from 'react'
 import { setTheme, useTheme } from '../../theme/theme'
 import LegalNoticeDialog from '../legal/LegalNoticeDialog'
@@ -14,7 +15,7 @@ export default function SimpleSettings({ type, go }: { type: 'account' | 'settin
   if (type === 'display-settings') return (
     <main className="detail-shell settings-screen">
       <Header title="화면 설정" onBack={() => go('settings')} />
-      <div className="settings-menu">
+      <div className="settings-menu display-settings-sections">
         <fieldset className="theme-settings">
           <legend>화면 모드</legend>
           <div className="theme-options">
@@ -23,6 +24,7 @@ export default function SimpleSettings({ type, go }: { type: 'account' | 'settin
           </div>
           <p>이 기기의 브라우저에 저장되며 로그인 전 화면에도 적용돼요.</p>
         </fieldset>
+        <FontSizeSettings />
       </div>
     </main>
   )

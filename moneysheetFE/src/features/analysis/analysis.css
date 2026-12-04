@@ -7,33 +7,33 @@
 .analysis-tabs button { min-height: 44px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--secondary); font: inherit; font-weight: 600; }
 .analysis-tabs button[aria-selected="true"] { color: var(--primary-dark); border-bottom-color: var(--primary-dark); }
 .analysis-card { margin: 12px 0; padding: 16px; border: 1px solid var(--divider); border-radius: 18px; background: var(--background); min-width: 0; }
-.analysis-card h2 { font-size: 15px; margin: 0 0 14px; line-height: 1.5; }
+.analysis-card h2 { font-size: calc(15px + var(--font-size-adjustment, 0px)); margin: 0 0 14px; line-height: 1.5; }
 .analysis-totals { display: grid; gap: 12px; margin: 0; }
 .analysis-totals > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.analysis-totals dt { color: var(--secondary); font-size: 13px; }
-.analysis-totals dd { margin: 0; text-align: right; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.analysis-totals dt { color: var(--secondary); font-size: calc(13px + var(--font-size-adjustment, 0px)); }
+.analysis-totals dd { margin: 0; text-align: right; font-size: calc(15px + var(--font-size-adjustment, 0px)); font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .analysis-totals .analysis-net { padding-top: 12px; border-top: 1px solid var(--divider); }
 .analysis-composition { padding-top: 16px; margin-top: 16px; border-top: 1px solid var(--divider); }
-.analysis-composition dd { font-size: 13px; font-weight: 500; }
-.analysis-empty { padding: 28px 12px; text-align: center; color: var(--secondary); font-size: 13px; line-height: 1.7; }
+.analysis-composition dd { font-size: calc(13px + var(--font-size-adjustment, 0px)); font-weight: 500; }
+.analysis-empty { padding: 28px 12px; text-align: center; color: var(--secondary); font-size: calc(13px + var(--font-size-adjustment, 0px)); line-height: 1.7; }
 .analysis-breakdown { margin: 12px 0 0; padding: 0; list-style: none; }
 .analysis-breakdown li { display: flex; align-items: center; gap: 8px; padding: 14px 0; border-top: 1px solid var(--divider); }
 .analysis-marker { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-.analysis-row-copy { min-width: 0; flex: 1; display: grid; gap: 6px; font-size: 13px; overflow-wrap: anywhere; }
-.analysis-row-copy small, .analysis-row-value small { color: var(--secondary); font-size: 11px; line-height: 1.6; }
-.analysis-row-value { display: grid; gap: 4px; text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; }
-.analysis-filter { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--secondary); font-size: 13px; margin: 12px 0; }
+.analysis-row-copy { min-width: 0; flex: 1; display: grid; gap: 6px; font-size: calc(13px + var(--font-size-adjustment, 0px)); overflow-wrap: anywhere; }
+.analysis-row-copy small, .analysis-row-value small { color: var(--secondary); font-size: calc(11px + var(--font-size-adjustment, 0px)); line-height: 1.6; }
+.analysis-row-value { display: grid; gap: 4px; text-align: right; font-size: calc(13px + var(--font-size-adjustment, 0px)); font-variant-numeric: tabular-nums; }
+.analysis-filter { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--secondary); font-size: calc(13px + var(--font-size-adjustment, 0px)); margin: 12px 0; }
 .analysis-filter select { max-width: 65%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--divider); border-radius: 12px; color: var(--text); background: var(--surface); }
 .analysis-direction { margin: 8px 0 12px; }
 .analysis-chart-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 12px 0; }
 .analysis-chart-heading h2 { margin: 0; min-width: 0; }
-.analysis-chart-heading h2 > span { display: block; font-size: 20px; margin-top: 4px; overflow-wrap: anywhere; }
+.analysis-chart-heading h2 > span { display: block; font-size: calc(20px + var(--font-size-adjustment, 0px)); margin-top: 4px; overflow-wrap: anywhere; }
 .analysis-chart-toggle { flex-shrink: 0; min-width: 44px; min-height: 44px; background: var(--surface); border: 1px solid var(--divider); border-radius: 50%; }
 .analysis-pie { display: block; width: min(100%,240px); height: auto; margin: 0 auto; }
-.analysis-pie-label { fill: var(--secondary); font-size: 6px; }
-.analysis-pie-total { fill: var(--text); font-size: 8px; font-weight: 700; }
+.analysis-pie-label { fill: var(--secondary); font-size: calc(6px + var(--font-size-adjustment, 0px)); }
+.analysis-pie-total { fill: var(--text); font-size: calc(8px + var(--font-size-adjustment, 0px)); font-weight: 700; }
 .analysis-bars { display: grid; gap: 16px; padding: 12px 0; }
-.analysis-bar-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(60px,1.5fr) 42px; gap: 8px; align-items: center; font-size: 12px; }
+.analysis-bar-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(60px,1.5fr) 42px; gap: 8px; align-items: center; font-size: calc(12px + var(--font-size-adjustment, 0px)); }
 .analysis-bar-row > span { overflow-wrap: anywhere; }
 .analysis-bar-row small { color: var(--secondary); text-align: right; }
 .analysis-bar-track { height: 14px; border-radius: 7px; background: var(--surface-strong); overflow: hidden; }
@@ -45,5 +45,5 @@
 .monthly-content { overflow-y: auto; }
 
 .analysis-screen .analysis-help-trigger { display: inline; width: auto; min-width: 0; min-height: 0; padding: 0 0 2px; border: 0; border-bottom: 1px dotted var(--secondary); border-radius: 0; background: transparent; box-shadow: none; font: inherit; color: inherit; text-align: inherit; cursor: help; }
-.analysis-tooltip { position: fixed; z-index: 150; box-sizing: border-box; padding: 14px 16px; overflow-y: auto; border: 1px solid var(--divider); border-radius: 14px; color: var(--text); background: var(--background); box-shadow: 0 8px 28px var(--elevation-shadow, rgb(0 0 0 / 15%)); font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
+.analysis-tooltip { position: fixed; z-index: 150; box-sizing: border-box; padding: 14px 16px; overflow-y: auto; border: 1px solid var(--divider); border-radius: 14px; color: var(--text); background: var(--background); box-shadow: 0 8px 28px var(--elevation-shadow, rgb(0 0 0 / 15%)); font-size: calc(13px + var(--font-size-adjustment, 0px)); line-height: 1.7; overflow-wrap: anywhere; }
 .analysis-help-trigger:focus-visible { outline: 2px solid var(--primary-dark); outline-offset: 2px; }
