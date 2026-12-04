@@ -218,6 +218,8 @@ it.each([
  const total=await screen.findByTestId('daily-transactions-total');
  await waitFor(()=>expect(total).toHaveTextContent(expected));
  expect(total.closest('.panel-summary')).toHaveTextContent('총 금액');
+ const list=total.closest('.mini-panel')!.querySelector('.panel-scroll')!;
+ expect(total.compareDocumentPosition(list)&Node.DOCUMENT_POSITION_FOLLOWING).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 })
 
 it('collapses and restores Main balance card while persisting state in localStorage and keeping unsaved edits',async()=>{
