@@ -17,7 +17,7 @@ it('defaults to light, restores dark and falls back for an invalid stored value'
  initializeTheme()
  expect(document.documentElement.dataset.theme).toBe('dark')
  expect(document.documentElement.style.colorScheme).toBe('dark')
- expect(document.querySelector('meta[name="theme-color"]')).toHaveAttribute('content', '#151c19')
+ expect(document.querySelector('meta[name="theme-color"]')).toHaveAttribute('content', '#18181a')
  localStorage.setItem('moneysheet.theme', 'invalid')
  initializeTheme()
  expect(document.documentElement.dataset.theme).toBe('light')

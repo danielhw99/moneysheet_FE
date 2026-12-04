@@ -22,12 +22,15 @@
 }
 :root[data-theme="dark"] {
  --raised: var(--surface);
- --canvas: #101512;
- --tint: #1c3025;
+ --canvas: #111113;
+ --tint: #242426;
  --selected: var(--primary-soft);
+ --selection-edge: rgb(255 255 255 / 12%);
+ --nav-hover: var(--surface-strong);
  --line: var(--divider);
- --accent-line: #548368;
- --accent-ink: var(--primary-dark);
+ --accent-line: #56565a;
+ --accent-text: var(--text);
+ --accent-ink: var(--accent-text);
  --subtle-ink: var(--secondary);
  --danger-surface: var(--red-soft);
  --danger-line: #94635e;
@@ -35,22 +38,22 @@
  --warning-ink: #f1d989;
  --fixed-surface: #3b332b;
  --memo-dot: var(--text);
- --glass: rgb(30 40 35 / 91%);
- --glass-primary: rgb(34 64 47 / 95%);
+ --glass: rgb(30 30 32 / 91%);
+ --glass-primary: rgb(48 48 50 / 95%);
  --glass-danger: rgb(71 43 43 / 95%);
  --elevation-shadow: rgb(0 0 0 / 34%);
  --shadow-frame: 0 20px 70px rgb(0 0 0 / 38%);
- --glass-edge: rgb(180 210 191 / 10%);
- --primary: #68c99a;
- --primary-dark: #81d8ae;
- --primary-soft: #203c2e;
- --background: #151c19;
- --surface: #1e2823;
- --surface-strong: #29362e;
- --text: #edf4ef;
- --secondary: #bccbc1;
- --muted: #a0b3a7;
- --divider: #3b4c41;
+ --glass-edge: rgb(210 210 212 / 10%);
+ --primary: #2ea44f;
+ --primary-dark: #2ea44f;
+ --primary-soft: #2c2c2e;
+ --background: #18181a;
+ --surface: #222224;
+ --surface-strong: #2e2e31;
+ --text: #f1f1f3;
+ --secondary: #c4c4c9;
+ --muted: #aaaab0;
+ --divider: #404044;
  --blue: #8abaff;
  --blue-soft: #22394d;
  --red: #ffaaa4;
@@ -58,8 +61,8 @@
  --field-error: #ffaaa4;
  --amount-income: #ffaaa4;
  --amount-expense: #8abaff;
- --green: #68c99a;
- --gray: #bccbc1;
+ --green: #2ea44f;
+ --gray: #c4c4c9;
 }
 .theme-settings { margin: 0; padding: 16px 20px; border: 0; border-bottom: 1px solid var(--divider); min-width: 0; }
 .theme-settings legend { padding: 0; color: var(--text); font-weight: 600; }
@@ -69,3 +72,11 @@
 .theme-option input { accent-color: var(--primary-dark); }
 .theme-option:focus-within { outline: 2px solid var(--primary-dark); outline-offset: 2px; }
 .theme-settings p { margin: 10px 0 0; color: var(--secondary); font-size: 12px; }
+
+:root[data-theme="dark"] dialog::backdrop { background: rgb(0 0 0 / 55%); }
+
+/* Out-of-month calendar cells share the ordinary day background. */
+:root[data-theme="dark"] .home-calendar-content .day-cell:disabled:not([aria-pressed]) { background: var(--background); }
+
+/* Small active labels use readable text; icon and brand accents stay green. */
+:root[data-theme="dark"] .prototype .bottom-nav .nav-item.active > span { color: var(--accent-text); }
