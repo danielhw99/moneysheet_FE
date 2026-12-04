@@ -33,6 +33,7 @@ export function BackNavigation({children,root,busy,onHome}:{children:ReactNode;r
   else action()
  },[])
  useEffect(()=>{
+  let active=true
   const original=window.history.state
   hadPrevious.current=original?.[MARK]===true ? !!original.moneysheetHadPrevious : window.history.length>1
   const Watcher=(window as Window & CloseSupport).CloseWatcher
@@ -67,7 +68,7 @@ export function BackNavigation({children,root,busy,onHome}:{children:ReactNode;r
   // Native Android Back signals do not need a synthetic history entry.
   // A native dialog owns its own close signal; suspend ours while any dialog is open.
   const arm=()=>{
-   if(!native.current || !Watcher)return
+   if(!active || !native.current || !Watcher)return
    if(leaving.current || document.querySelector('dialog[open]')){watcher.current?.destroy();watcher.current=null;return}
    if(watcher.current)return
    const next=new Watcher();watcher.current=next
@@ -81,7 +82,7 @@ export function BackNavigation({children,root,busy,onHome}:{children:ReactNode;r
   resumeNative.current=arm
   document.addEventListener('click',click,true)
   window.addEventListener('popstate',pop);window.addEventListener('beforeunload',unload)
-  return()=>{observer.disconnect();watcher.current?.destroy();watcher.current=null;resumeNative.current=null;window.clearTimeout(exitTimer.current);document.removeEventListener('click',click,true);window.removeEventListener('popstate',pop);window.removeEventListener('beforeunload',unload)}
+  return()=>{active=false;observer.disconnect();watcher.current?.destroy();watcher.current=null;resumeNative.current=null;window.clearTimeout(exitTimer.current);document.removeEventListener('click',click,true);window.removeEventListener('popstate',pop);window.removeEventListener('beforeunload',unload)}
  },[request])
  const value=useMemo(()=>register,[register])
  return <Context.Provider value={value}><NavigationContext.Provider value={request}>{children}

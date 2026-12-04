@@ -14,4 +14,4 @@
 .app-update-content dl { margin-top:24px; }
 .app-update-content dl div { display:flex; justify-content:space-between; gap:12px; padding:8px 0; }
 .app-update-content dd { margin:0; font-weight:700; }
-.app-update-content .loading-spinner { width:32px; height:32px; }
+.app-update-content .loading-spinner { width:32px; height:32px; border:0; border-radius:0; fill:none; }

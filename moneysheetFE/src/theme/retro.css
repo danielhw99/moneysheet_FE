@@ -221,3 +221,12 @@
 :root[data-theme="retro"] .record-form .direction-segment button[data-direction][aria-pressed="true"] {
  color: #ffffff;
 }
+
+/* Stronger numeric glyphs without changing size, semantic colors, or spacing. */
+:root[data-theme="retro"] :is(.day-number, .calendar-entry-value, .money-input input, .budget-input input, .account-balance input) {
+ font-weight: 700;
+ font-variant-numeric: tabular-nums;
+}
+:root[data-theme="retro"] :is(.main-balance strong, .budget-pair strong, .monthly-card strong, .record-row strong, .list-total strong, .status-card dd) {
+ font-weight: 700;
+}
