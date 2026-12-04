@@ -370,10 +370,5 @@
 :root[data-theme="dark"] .daily-content { --daily-panel-edge: #64646b; --daily-panel-shadow: 0 2px 8px rgb(0 0 0 / 18%); }
 .daily-content .mini-panel, .daily-content .fixed-panel { border-color: var(--daily-panel-edge); box-shadow: var(--daily-panel-shadow); }
 
-/* White record-page labels use deeper tones; Daily keeps its existing palette. */
-.records-detail[data-record-tone="transactions"] { --record-surface: #8a6a14; --record-ink: #ffffff; --record-edge: #72550e; }
-.records-detail[data-record-tone="memos"] { --record-surface: #5c6260; --record-ink: #ffffff; --record-edge: #4b514f; }
-.records-detail[data-record-tone="fixed"] { --record-surface: #815a3c; --record-ink: #ffffff; --record-edge: #6e482e; }
-:root[data-theme="dark"] .records-detail[data-record-tone="transactions"] { --record-surface: #67501a; --record-ink: #ffffff; --record-edge: #8a7840; }
-:root[data-theme="dark"] .records-detail[data-record-tone="memos"] { --record-surface: #46464c; --record-ink: #ffffff; --record-edge: #626266; }
-:root[data-theme="dark"] .records-detail[data-record-tone="fixed"] { --record-surface: #65472f; --record-ink: #ffffff; --record-edge: #8f765f; }
+/* Preview white labels on the original record-page background palette. */
+.records-detail[data-record-tone], :root[data-theme="dark"] .records-detail[data-record-tone] { --record-ink: #ffffff; }
