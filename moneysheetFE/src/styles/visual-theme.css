@@ -39,7 +39,7 @@
 .daily-content .mini-panel[data-tone="transactions"] .panel-heading { background: var(--warning-surface, #fef7d6); }
 .daily-content .mini-panel[data-tone="memos"] .panel-heading { background: var(--raised, #eef1ef); }
 .daily-content .fixed-panel[data-tone="fixed"] .panel-heading { background: var(--fixed-surface, #f5efe4); }
-.daily-content .mini-panel:has(.panel-summary) { grid-template-rows: 38px auto minmax(0, 1fr) 64px; }
+.daily-content .mini-panel:has(.panel-summary) { grid-template-rows: 38px auto minmax(0, 1fr); }
 .daily-content .panel-summary { display: flex; white-space: nowrap; overflow-x: auto; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 10px; border-bottom: 1px solid var(--divider); background: var(--background); font-size: calc(11px + var(--font-size-adjustment, 0px)); color: var(--secondary); }
 .daily-content .panel-summary > * { flex-shrink: 0; }
 .daily-content .panel-summary strong { font: 700 calc(11px + var(--font-size-adjustment, 0px)) 'Inter', sans-serif; font-variant-numeric: tabular-nums; }
@@ -345,3 +345,13 @@
 
 /* Horizontal navigation leaves vertical scrolling and pinch zoom native. */
 .swipe-surface { touch-action: pan-y pinch-zoom; }
+
+/* Shared record tones: yellow transactions, neutral memos, brown fixed payments. */
+.daily-content [data-tone="transactions"] { --record-surface: var(--warning-surface, #fef7d6); --record-ink: var(--warning-ink, #72550e); --record-edge: #d4bd69; --record-glass: rgb(254 247 214 / 82%); }
+.daily-content [data-tone="memos"] { --record-surface: var(--raised, #eef1ef); --record-ink: var(--text); --record-edge: #bac2be; --record-glass: rgb(238 241 239 / 82%); }
+.daily-content [data-tone="fixed"] { --record-surface: var(--fixed-surface, #f5efe4); --record-ink: #795638; --record-edge: #bca286; --record-glass: rgb(245 239 228 / 82%); }
+:root[data-theme="dark"] .daily-content [data-tone="transactions"] { --record-edge: #8a7840; --record-glass: rgb(66 59 33 / 84%); }
+:root[data-theme="dark"] .daily-content [data-tone="memos"] { --record-edge: #626266; --record-glass: rgb(46 46 49 / 84%); }
+:root[data-theme="dark"] .daily-content [data-tone="fixed"] { --record-ink: #ecd0b6; --record-edge: #8f765f; --record-glass: rgb(59 51 43 / 84%); }
+.prototype .daily-content .panel-add:not(:disabled) { background: var(--record-glass); color: var(--record-ink); border-color: var(--record-edge); box-shadow: 0 3px 10px var(--elevation-shadow, rgb(0 0 0 / 12%)); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.prototype .daily-content .panel-add:not(:disabled):hover { background: var(--record-surface); }
