@@ -363,4 +363,4 @@
 .daily-content .panel-heading-total strong { font-size: inherit; font-variant-numeric: tabular-nums; }
 
 .records-detail[data-record-tone] > .topbar { background: var(--record-surface); color: var(--record-ink); border-color: var(--record-edge); }
-.prototype .records-detail[data-record-tone] .record-save:not(:disabled) { background: var(--record-surface); color: var(--record-ink); border-color: var(--record-edge); }
+.prototype .records-detail[data-record-tone] :is(.record-save, .record-add):not(:disabled) { background: var(--record-surface); color: var(--record-ink); border-color: var(--record-edge); }
