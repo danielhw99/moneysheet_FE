@@ -29,7 +29,8 @@
  --nav-hover: var(--surface-strong);
  --line: var(--divider);
  --accent-line: #56565a;
- --accent-ink: var(--primary-dark);
+ --accent-text: var(--text);
+ --accent-ink: var(--accent-text);
  --subtle-ink: var(--secondary);
  --danger-surface: var(--red-soft);
  --danger-line: #94635e;
@@ -76,3 +77,6 @@
 
 /* Out-of-month calendar cells share the ordinary day background. */
 :root[data-theme="dark"] .home-calendar-content .day-cell:disabled:not([aria-pressed]) { background: var(--background); }
+
+/* Small active labels use readable text; icon and brand accents stay green. */
+:root[data-theme="dark"] .prototype .bottom-nav .nav-item.active > span { color: var(--accent-text); }
