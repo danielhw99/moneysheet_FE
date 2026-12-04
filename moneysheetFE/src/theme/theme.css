@@ -43,8 +43,8 @@
  --elevation-shadow: rgb(0 0 0 / 34%);
  --shadow-frame: 0 20px 70px rgb(0 0 0 / 38%);
  --glass-edge: rgb(210 210 212 / 10%);
- --primary: #68c99a;
- --primary-dark: #81d8ae;
+ --primary: #2ea44f;
+ --primary-dark: #2ea44f;
  --primary-soft: #2c2c2e;
  --background: #18181a;
  --surface: #222224;
@@ -60,7 +60,7 @@
  --field-error: #ffaaa4;
  --amount-income: #ffaaa4;
  --amount-expense: #8abaff;
- --green: #68c99a;
+ --green: #2ea44f;
  --gray: #c4c4c9;
 }
 .theme-settings { margin: 0; padding: 16px 20px; border: 0; border-bottom: 1px solid var(--divider); min-width: 0; }
@@ -73,3 +73,6 @@
 .theme-settings p { margin: 10px 0 0; color: var(--secondary); font-size: 12px; }
 
 :root[data-theme="dark"] dialog::backdrop { background: rgb(0 0 0 / 55%); }
+
+/* Out-of-month calendar cells share the ordinary day background. */
+:root[data-theme="dark"] .home-calendar-content .day-cell:disabled:not([aria-pressed]) { background: var(--background); }
