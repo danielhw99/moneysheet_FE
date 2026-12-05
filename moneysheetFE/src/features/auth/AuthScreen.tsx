@@ -2,13 +2,13 @@ import LegalNoticeDialog from '../legal/LegalNoticeDialog'
 import { SIGNUP_PRIVACY_VERSION, SIGNUP_TERMS_VERSION, type LegalDocumentKind } from '../legal/legalDocuments'
 import { useRef, useState } from 'react'
 import type { Screen } from '../../types/navigation'
-import Icon from '../../components/Icon'
+import { useTheme } from '../../theme/theme'
 import { ApiError } from '../../api/httpClient'
 import { authErrorMessage, useAuth } from './AuthProvider'
 import EmailVerificationFields from './EmailVerificationFields'
 
 export default function AuthScreen({ go, signup = false }: { go: (s: Screen) => void; signup?: boolean }) {
-  const auth = useAuth()
+  const auth = useAuth(), theme = useTheme()
   const [legal,setLegal] = useState<LegalDocumentKind|null>(null)
   const [email, setEmail] = useState('')
   const [nickname, setNickname] = useState('')
@@ -59,8 +59,7 @@ export default function AuthScreen({ go, signup = false }: { go: (s: Screen) => 
   }
   const fieldError = (field: keyof typeof errors) => serverErrors[field] || (touched[field] ? errors[field] : '')
   return <main className="auth-screen">
-    <div className="brand-mark"><Icon name="wallet" size={26} /></div>
-    <div className="brand">moneysheet</div>
+    <h1 className="auth-brand"><img src={import.meta.env.BASE_URL+`brand/moneysheet-logo${theme==='dark'?'-dark':''}.svg`} alt="머니시트 Moneysheet" width="1200" height="360" /></h1>
     <p className="auth-copy">{signup ? '나만의 월간 생활비 관리를 시작하세요.' : '오늘의 여유를 한눈에 확인하세요.'}</p>
     {auth.notice && <p role="status" className="form-help">{auth.notice}</p>}
     <form className="form-stack" onSubmit={submit} noValidate aria-busy={auth.busy}>
