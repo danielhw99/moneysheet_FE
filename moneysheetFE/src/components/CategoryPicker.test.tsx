@@ -1,3 +1,4 @@
+import { selectChoice } from '../test/selectChoice'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import CategoryPicker from './CategoryPicker'
@@ -10,7 +11,7 @@ it('shows initial loading inside the disabled select and leaves no empty status 
  render(<DataProvider implementation={api}><CategoryPicker value={null} onChange={vi.fn()} scope="mainTransaction" direction="expense"/></DataProvider>)
  const select=screen.getByRole('combobox')
  expect(select).toBeDisabled();expect(select).toHaveAttribute('aria-busy','true')
- expect(screen.getByRole('option',{name:'카테고리 불러오는 중…'})).toBeInTheDocument()
+ expect(select).toHaveTextContent('카테고리 불러오는 중…')
  await waitFor(()=>expect(api.getCategories).toHaveBeenCalled())
  await act(async()=>done([category]))
  expect(select).toBeEnabled();expect(select).toHaveAttribute('aria-busy','false')
@@ -34,11 +35,11 @@ it('preserves inline category creation and cancel',async()=>{
  vi.spyOn(api,'createCategory').mockResolvedValue({...category,id:'32',name:'교통'})
  render(<DataProvider implementation={api}><CategoryPicker value={null} onChange={change} scope="mainTransaction" direction="expense"/></DataProvider>)
  const select=screen.getByRole('combobox');await waitFor(()=>expect(select).toBeEnabled())
- fireEvent.change(select,{target:{value:'__add__'}})
+ selectChoice(select, '__add__')
  fireEvent.change(screen.getByLabelText('새 카테고리 이름'),{target:{value:'취소할 내용'}})
  fireEvent.click(screen.getByRole('button',{name:'추가 취소'}))
  expect(screen.queryByLabelText('새 카테고리 이름')).not.toBeInTheDocument()
- fireEvent.change(select,{target:{value:'__add__'}})
+ selectChoice(select, '__add__')
  fireEvent.change(screen.getByLabelText('새 카테고리 이름'),{target:{value:'교통'}})
  fireEvent.click(screen.getByRole('button',{name:'추가'}))
  await waitFor(()=>expect(change).toHaveBeenCalledWith('32'))

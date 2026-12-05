@@ -1,3 +1,4 @@
+import { selectChoice } from '../test/selectChoice'
 import { useState } from 'react'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -20,17 +21,18 @@ it('loads shared payment methods, supports inline creation, and selects the new 
 
   const select = screen.getByRole('combobox', { name: '결제수단' })
   await waitFor(() => expect(select).toBeEnabled())
-  const options = within(select).getAllByRole('option').map(o => o.textContent)
-  expect(options).toEqual(['결제수단 선택', '신용카드', '체크카드', '현금', '＋ 결제수단 추가'])
+  fireEvent.click(select)
+  const options = within(screen.getByRole('listbox')).getAllByRole('option').map(o => o.querySelector('span')?.textContent)
+  expect(options).toEqual(['결제수단 선택', '신용카드', '체크카드', '현금', '＋ 결제수단 추가']);fireEvent.keyDown(screen.getByRole('listbox'),{key:'Escape'})
 
-  await userEvent.selectOptions(select, '__add__')
+  selectChoice(select, '__add__')
   const nameInput = screen.getByLabelText('새 결제수단 이름')
   await userEvent.type(nameInput, '교통카드')
   await userEvent.click(screen.getByRole('button', { name: '추가' }))
 
   await waitFor(() => expect(onChange).toHaveBeenCalledWith(expect.any(String)))
   expect(screen.queryByLabelText('새 결제수단 이름')).not.toBeInTheDocument()
-  expect(within(select).getByRole('option', { name: '교통카드' })).toBeInTheDocument()
+  fireEvent.click(select);expect(screen.getByRole('option', { name: '교통카드' })).toBeInTheDocument()
 })
 
 it('preserves typed name when inline creation fails and supports optional clearing', async () => {
@@ -46,7 +48,7 @@ it('preserves typed name when inline creation fails and supports optional cleari
   const select = screen.getByRole('combobox', { name: '결제수단 (선택)' })
   await waitFor(() => expect(select).toBeEnabled())
 
-  await userEvent.selectOptions(select, '__add__')
+  selectChoice(select, '__add__')
   const input = screen.getByLabelText('새 결제수단 이름')
   fireEvent.change(input, { target: { value: '법인카드' } })
   await userEvent.click(screen.getByRole('button', { name: '추가' }))
@@ -55,7 +57,7 @@ it('preserves typed name when inline creation fails and supports optional cleari
   expect(input).toHaveValue('법인카드')
 
   await userEvent.click(screen.getByRole('button', { name: '추가 취소' }))
-  await userEvent.selectOptions(select, '')
+  selectChoice(select, '')
   expect(onChange).toHaveBeenCalledWith(null)
   expect(select).toHaveValue('')
 })
@@ -67,13 +69,13 @@ it('does not carry an inline-created expense method into the income choices', as
  const view=render(picker('expense'))
  const expense=screen.getByRole('combobox',{name:'결제수단'})
  await waitFor(()=>expect(expense).toBeEnabled())
- await userEvent.selectOptions(expense,'__add__')
+ selectChoice(expense,'__add__')
  await userEvent.type(screen.getByLabelText('새 결제수단 이름'),'지출 전용')
  await userEvent.click(screen.getByRole('button',{name:'추가'}))
- expect(await screen.findByRole('option',{name:'지출 전용'})).toBeInTheDocument()
+ await waitFor(()=>expect(screen.queryByLabelText('새 결제수단 이름')).not.toBeInTheDocument());fireEvent.click(expense);expect(screen.getByRole('option',{name:'지출 전용'})).toBeInTheDocument();fireEvent.keyDown(screen.getByRole('listbox'),{key:'Escape'})
  view.rerender(picker('income'))
  const income=screen.getByRole('combobox',{name:'입금 방법'})
  await waitFor(()=>expect(income).toBeEnabled())
  expect(within(income).queryByRole('option',{name:'지출 전용'})).not.toBeInTheDocument()
- expect(within(income).getByRole('option',{name:'계좌이체'})).toBeInTheDocument()
+ fireEvent.click(income);expect(screen.getByRole('option',{name:'계좌이체'})).toBeInTheDocument();expect(screen.queryByRole('option',{name:'지출 전용'})).not.toBeInTheDocument()
 })

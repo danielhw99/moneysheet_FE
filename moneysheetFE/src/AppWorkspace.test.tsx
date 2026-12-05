@@ -1,3 +1,4 @@
+import { selectChoice } from './test/selectChoice'
 import { ApiError } from './api/httpClient'
 import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -35,8 +36,8 @@ it('moves directly to a selected supported month and retains the same month date
  HTMLDialogElement.prototype.close=function(){this.removeAttribute('open')}
  render(<App authApi={auth()}/>);await screen.findByRole('button',{name:new RegExp('^'+today+'$')})
  await userEvent.click(screen.getByRole('button',{name:'연월 선택'}))
- await userEvent.selectOptions(screen.getByLabelText('연도'),'2026')
- await userEvent.selectOptions(screen.getByLabelText('월'),'2')
+ selectChoice(screen.getByLabelText('연도'),'2026')
+ selectChoice(screen.getByLabelText('월'),'2')
  await userEvent.click(screen.getByRole('button',{name:'이동'}))
  const day=await screen.findByRole('button',{name:'2026-02-28'})
  await userEvent.click(day)

@@ -1,3 +1,4 @@
+import { selectChoice } from '../../test/selectChoice'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { DataProvider } from '../../data/DataProvider'
@@ -32,7 +33,7 @@ it('shows only one full-width step and preserves both drafts without saving betw
  expect(screen.getByRole('heading',{name:/^식비 설정/})).toHaveFocus()
 
  fireEvent.change(screen.getByLabelText('주중 하루 식비'),{target:{value:'11000'}})
- fireEvent.change(screen.getByLabelText('지급 방식'),{target:{value:'monthStart'}})
+ selectChoice(screen.getByLabelText('지급 방식'), 'monthStart')
  fireEvent.click(screen.getByRole('button',{name:'이전'}))
  expect(screen.getByLabelText('예산 금액')).toHaveValue('12,345')
  next();expect(screen.getByLabelText('주중 하루 식비')).toHaveValue('11,000')
@@ -79,7 +80,7 @@ it('keeps an unfinished inline category name when moving between steps',async()=
  const {api}=start(true)
  const select=await screen.findByRole('combobox',{name:/^카테고리/})
  await waitFor(()=>expect(select).toBeEnabled())
- fireEvent.change(select,{target:{value:'__add__'}})
+ selectChoice(select, '__add__')
  fireEvent.change(screen.getByLabelText('새 카테고리 이름'),{target:{value:'직접 입력 중'}})
  next();fireEvent.click(screen.getByRole('button',{name:'이전'}))
  expect(screen.getByLabelText('새 카테고리 이름')).toHaveValue('직접 입력 중')

@@ -401,3 +401,23 @@ Monthly의 이번 달 현황 아래 **월별 분석**에서 현재 관리 월의
 - 삭제된 카테고리/방법의 금액은 미분류/미지정으로 표시합니다. 0원은 빈 차트 안내를 보여주고 조회 실패는 재시도할 수 있습니다.
 
 BE #66의 신규 분석 API가 먼저 배포되어야 합니다. 기존 쓰기 API·계산 규칙·DB 구조는 변경하지 않습니다. `analysisModels.ts`·`analysisApi.ts`가 응답 경계를 담당하며 실제 집계는 BE에서 수행합니다. mock 집계는 프로토타입·테스트 전용입니다.
+
+
+### 모바일 Safari / WebKit 회귀 검증
+
+공통 선택창·모바일 입력·팝업을 변경할 때 `moneysheetFE/`에서 실행합니다.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm exec playwright install --with-deps webkit chromium
+pnpm test:browser
+```
+
+- PR과 dev CI에서 모바일 WebKit·Chromium의 터치 선택, 팝업 닫기/재열림, 중첩 연월 선택, 작은 화면·세 테마·큰 글씨, 입력 포커스를 확인합니다.
+- 실제 공통 컴포넌트와 합성 데이터만 사용하며 BE·운영 계정·운영 DB는 필요하지 않습니다. 별도 테스트 서버는 loopback에서만 실행합니다.
+- 실패 시 GitHub Actions의 `mobile-browser-failure` artifact에서 스크린샷·trace를 확인합니다. 로컬 보고서는 `pnpm exec playwright show-report`로 엽니다.
+- viewport는 초기 배율 1 및 사용자 확대 제한을 요청합니다. iOS 입력칸은 최소 16px로 표시해 포커스 자동 확대를 예방합니다. OS/브라우저가 확대 제한을 무시하는 경우까지 강제 차단한다고 보장하지 않습니다.
+- WebKit 기기 에뮬레이션은 실제 iPhone Safari·홈 화면 설치 PWA와 다릅니다. 릴리즈 전 실기기에서 최초 실행, 입력 후 복귀, 카테고리·결제수단 선택/닫기, 연월 선택을 확인하고 실기기 미확인은 별도로 남깁니다.
+- 테스트 fixture는 개발 서버에서만 접근하며 운영 빌드의 진입점에 포함하지 않습니다.
+
+구성 참고: [Playwright 기기 에뮬레이션](https://playwright.dev/docs/emulation), [CI 설정](https://playwright.dev/docs/ci-intro).

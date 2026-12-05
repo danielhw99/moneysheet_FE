@@ -1,3 +1,4 @@
+import { selectChoice } from '../../test/selectChoice'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, it, expect, vi } from 'vitest'
 import FoodSettingsScreen from './FoodSettingsScreen'
@@ -26,7 +27,7 @@ fireEvent.click(screen.getByRole('button',{name:'저장'}))
   vi.mocked(api.updateFoodBudget).mockRejectedValueOnce(new Error('저장 실패'))
 
   for(const label of ['주중 하루 식비','토요일 하루 식비','일요일 하루 식비'])fireEvent.change(screen.getByLabelText(label),{target:{value:'11000'}})
-  fireEvent.change(screen.getByLabelText('지급 방식'),{target:{value:'monthStart'}})
+  selectChoice(screen.getByLabelText('지급 방식'), 'monthStart')
   fireEvent.click(screen.getByRole('button',{name:'저장'}))
   expect(await screen.findByRole('alert')).toHaveTextContent('저장 실패')
   expect(screen.getByLabelText('주중 하루 식비')).toHaveValue('11,000')
@@ -50,7 +51,7 @@ fireEvent.click(screen.getByRole('button',{name:'저장'}))
   fireEvent.click(screen.getByRole('button',{name:'저장'}))
   expect(await screen.findByRole('alert')).toBeInTheDocument()
   if(kind==='amount')fireEvent.change(screen.getByLabelText('주중 하루 식비'),{target:{value:'11000'}})
-  if(kind==='mode')fireEvent.change(screen.getByLabelText('지급 방식'),{target:{value:'monthStart'}})
+  if(kind==='mode')selectChoice(screen.getByLabelText('지급 방식'), 'monthStart')
 
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('button',{name:'저장'}))

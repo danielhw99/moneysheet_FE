@@ -1,3 +1,4 @@
+import { selectChoice } from '../../test/selectChoice'
 import { mockDialog } from '../../test/mockDialog'
 import { render, screen, waitFor, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -27,9 +28,9 @@ it.each([
  async function open(amount:string) {
   const button=await screen.findByRole('button',{name:add});await waitFor(()=>expect(button).toBeEnabled());await userEvent.click(button)
   if(direction==='income'&&(kind==='transactions'||kind==='memos'))await userEvent.click(screen.getByRole('button',{name:kind==='memos'?'임시 입금':'입금'}))
-  if(kind==='fixed-pay')await userEvent.selectOptions(screen.getByLabelText('고정지출 예산 항목'),'51')
+  if(kind==='fixed-pay')selectChoice(screen.getByLabelText('고정지출 예산 항목'),'51')
   else await userEvent.type(screen.getByLabelText('내용'),'Lunch')
-  if(kind!=='memos'){const pm=screen.getByRole('combobox',{name:direction==='income'?'입금 방법':'결제수단'});await waitFor(()=>expect(pm).toBeEnabled());await userEvent.selectOptions(pm,direction==='income'?'4':'1')}
+  if(kind!=='memos'){const pm=screen.getByRole('combobox',{name:direction==='income'?'입금 방법':'결제수단'});await waitFor(()=>expect(pm).toBeEnabled());selectChoice(pm,direction==='income'?'4':'1')}
   await userEvent.type(screen.getByLabelText(label),amount)
  }
  await open('9000');await userEvent.click(screen.getByRole('button',{name:'저장'}));await screen.findByRole('alert')
@@ -88,7 +89,7 @@ it('resets cursor state between pending/completed memo tabs including empty comp
 it('retains the editor input after a rejected save and refreshes summaries only after success',async()=>{
  const service=api();service.getRecords.mockResolvedValue(page([]));const create=vi.spyOn(service,'createRecord').mockRejectedValueOnce(new Error('Save failed')).mockResolvedValueOnce(row('2','Lunch'))
  render(<View service={service}/>);await screen.findByRole('button',{name:'거래 추가'});await userEvent.click(screen.getByRole('button',{name:'거래 추가'}))
- const pm=screen.getByRole('combobox',{name:'결제수단'});await waitFor(()=>expect(pm).toBeEnabled());await userEvent.selectOptions(pm,'1')
+ const pm=screen.getByRole('combobox',{name:'결제수단'});await waitFor(()=>expect(pm).toBeEnabled());selectChoice(pm,'1')
  await userEvent.type(screen.getByLabelText('지출 금액'),'9000');await userEvent.type(screen.getByLabelText('내용'),'Lunch');await userEvent.click(screen.getByRole('button',{name:'저장'}))
  expect(await screen.findByRole('alert')).toHaveTextContent('Save failed');expect(screen.getByLabelText('내용')).toHaveValue('Lunch');expect(service.getRecords).toHaveBeenCalledTimes(1)
  await userEvent.click(screen.getByRole('button',{name:'저장'}));await screen.findByRole('button',{name:'거래 추가'});expect(create).toHaveBeenCalledTimes(2);await waitFor(()=>expect(service.getRecords).toHaveBeenCalledTimes(2))
@@ -111,8 +112,8 @@ it('names the fixed-item selector explicitly and blocks amounts above the remain
  const service=api();service.getRecords.mockResolvedValue({...page([]),total:0,expenseTotal:0,incomeTotal:0})
  vi.spyOn(service,'getBudget').mockResolvedValue({month:'2026-11',items:[{id:'51',name:'Rent',categoryId:'9',amount:10000,paid:6000,remaining:4000,complete:false}],foodStartDate:new Date().toLocaleDateString('sv-SE').slice(0,7)+'-01',food:{paymentMode: 'threeInstallments', weekday:11000,saturday:11000,sunday:11000},fixedTotal:10000,foodSummary:{total:330000,installments:[121000,110000,99000]}})
  const create=vi.spyOn(service,'createRecord');render(<View service={service} kind="fixed-pay"/>);await screen.findByText('해당 기간의 기록이 없습니다.')
- await userEvent.click(screen.getByRole('button',{name:'지급 기록 추가'}));await userEvent.selectOptions(screen.getByRole('combobox',{name:'고정지출 예산 항목'}),'51')
- const pm=screen.getByRole('combobox',{name:'결제수단'});await waitFor(()=>expect(pm).toBeEnabled());await userEvent.selectOptions(pm,'1')
+ await userEvent.click(screen.getByRole('button',{name:'지급 기록 추가'}));selectChoice(screen.getByRole('combobox',{name:'고정지출 예산 항목'}),'51')
+ const pm=screen.getByRole('combobox',{name:'결제수단'});await waitFor(()=>expect(pm).toBeEnabled());selectChoice(pm,'1')
  await userEvent.type(screen.getByLabelText('이번 지급액'),'4001');await userEvent.click(screen.getByRole('button',{name:'저장'}))
  expect(await screen.findByRole('alert')).toHaveTextContent('지급 가능한 금액은 4,000원');expect(create).not.toHaveBeenCalled()
 })

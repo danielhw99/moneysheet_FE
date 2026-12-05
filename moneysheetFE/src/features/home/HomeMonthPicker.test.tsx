@@ -1,3 +1,4 @@
+import { selectChoice } from '../../test/selectChoice'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { HomeMonthHeader } from './HomeScreen'
@@ -14,8 +15,8 @@ describe('홈 연월 선택',()=>{
   fireEvent.click(screen.getByRole('button',{name:'연월 선택'}))
   expect(screen.queryByRole('option',{name:'999년'})).not.toBeInTheDocument()
   expect(screen.queryByRole('option',{name:'1년'})).not.toBeInTheDocument()
-  fireEvent.change(screen.getByLabelText('연도'),{target:{value:'2026'}})
-  fireEvent.change(screen.getByLabelText('월'),{target:{value:'1'}})
+  selectChoice(screen.getByLabelText('연도'), '2026')
+  selectChoice(screen.getByLabelText('월'), '1')
   fireEvent.click(screen.getByRole('button',{name:'이동'}))
   expect(changeMonth).toHaveBeenCalledExactlyOnceWith((2026-Number(month.slice(0,4)))*12+1-Number(month.slice(5)))
  })
@@ -38,8 +39,8 @@ describe('홈 연월 선택',()=>{
   const changeMonth=vi.fn(),month=currentMonth()
   render(<HomeMonthHeader month={month} changeMonth={changeMonth}/>)
   fireEvent.click(screen.getByRole('button',{name:'연월 선택'}))
-  fireEvent.change(screen.getByLabelText('연도'),{target:{value:'2026'}})
-  fireEvent.change(screen.getByLabelText('월'),{target:{value:'2'}})
+  selectChoice(screen.getByLabelText('연도'), '2026')
+  selectChoice(screen.getByLabelText('월'), '2')
   expect(changeMonth).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('button',{name:'이동'}))
   expect(changeMonth).toHaveBeenCalledExactlyOnceWith((2026-Number(month.slice(0,4)))*12+2-Number(month.slice(5)))
@@ -59,7 +60,9 @@ describe('홈 연월 선택',()=>{
   const view=render(ui(false))
   fireEvent.click(screen.getByRole('button',{name:'연월 선택'}))
   const next=Number(currentMonth().slice(5))+1
+  fireEvent.click(screen.getByLabelText('월'))
   if(next<=12)expect(screen.getByRole('option',{name:`${next}월`})).toBeDisabled()
+  fireEvent.keyDown(screen.getByRole('listbox'),{key:'Escape'})
   fireEvent.keyDown(screen.getByRole('dialog'),{key:'Escape'})
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('button',{name:'연월 선택'}));view.rerender(ui(true))
