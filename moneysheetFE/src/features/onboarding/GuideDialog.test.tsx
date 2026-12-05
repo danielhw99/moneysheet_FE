@@ -5,6 +5,23 @@ import GuideDialog from './GuideDialog'
 import { OnboardingProvider, useOnboarding } from './OnboardingProvider'
 function OpenGuide() { const guide=useOnboarding()!;return <button onClick={guide.openGuide}>open</button> }
 function start(){localStorage.clear();HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','')};HTMLDialogElement.prototype.close=function(){this.removeAttribute('open')};const finish=vi.fn();render(<OnboardingProvider userId="guide-user"><OpenGuide/><GuideDialog onFinish={finish}/></OnboardingProvider>);fireEvent.click(screen.getByText('open'));return finish}
+
+it('shows analysis at9, screenshot-based app settings at10 and completion at11',()=>{
+ start()
+ expect(tutorialPages).toHaveLength(11)
+ for(let i=0;i<8;i++)fireEvent.click(screen.getByRole('button',{name:/다음:/}))
+ expect(screen.getByText('9 / 11')).toBeInTheDocument()
+ expect(screen.getByRole('heading',{name:'월별 분석'})).toBeInTheDocument()
+ fireEvent.click(screen.getByRole('button',{name:/다음:/}))
+ expect(screen.getByText('10 / 11')).toBeInTheDocument()
+ expect(screen.getByRole('img',{name:'앱 설정 버튼과 카테고리·결제수단·고정비·식비·사용 가이드·앱 설치 메뉴'})).toHaveAttribute('src',expect.stringContaining('app-settings.png'))
+ fireEvent.click(screen.getByRole('button',{name:/다음:/}))
+ expect(screen.getByText('11 / 11')).toBeInTheDocument()
+ expect(screen.getByRole('button',{name:'시작하기'})).toBeInTheDocument()
+ fireEvent.click(screen.getByRole('button',{name:'이전'}))
+ expect(screen.getByRole('heading',{name:'앱 설정'})).toBeInTheDocument()
+})
+
 it('walks all pages, preserves previous navigation and resets replay',()=>{
  const finish=start();expect(screen.getByRole('heading',{name:'Moneysheet 사용 방법 가이드'})).toBeInTheDocument();expect(screen.queryByRole('button',{name:'이전'})).not.toBeInTheDocument()
  fireEvent.click(screen.getByRole('button',{name:/다음:/}));expect(screen.getByRole('heading',{name:tutorialPages[1].title})).toBeInTheDocument()
