@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { AuthProvider, useAuth } from './AuthProvider'
 import AuthScreen from './AuthScreen'
+import { setTheme } from '../../theme/theme'
 import { ApiError } from '../../api/httpClient'
 import type { AuthApi } from './authApi'
 mockDialog()
@@ -25,6 +26,18 @@ function Probe({ signup = false }: { signup?: boolean }) {
   return <AuthScreen signup={signup} go={() => {}} />
 }
 const start = (api: AuthApi, signup = false) => render(<AuthProvider api={api}><Probe signup={signup} /></AuthProvider>)
+
+it('uses the mascot logo in login and signup with a readable dark-mode variant',async()=>{
+ const a=fakeApi(),view=start(a)
+ const logo=await screen.findByRole('img',{name:'머니시트 Moneysheet'})
+ expect(logo).toHaveAttribute('src',expect.stringContaining('brand/moneysheet-logo.svg'))
+ act(()=>setTheme('dark'))
+ expect(logo).toHaveAttribute('src',expect.stringContaining('brand/moneysheet-logo-dark.svg'))
+ view.rerender(<AuthProvider api={a}><Probe signup/></AuthProvider>)
+ expect(screen.getByRole('img',{name:'머니시트 Moneysheet'})).toBeInTheDocument()
+ act(()=>setTheme('light'))
+})
+
 describe('real authentication UI', () => {
   it('keeps invalid credential inputs and never navigates to authenticated content', async () => {
     const api = fakeApi(); vi.mocked(api.login).mockRejectedValue(new ApiError(401, 'INVALID_CREDENTIALS', 'bad'))

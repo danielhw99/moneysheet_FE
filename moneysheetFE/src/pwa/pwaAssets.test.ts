@@ -4,6 +4,23 @@ import { fileURLToPath } from 'node:url'
 import { expect, it } from 'vitest'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
+
+it('uses the new mascot for browser and installation entry points',()=>{
+ const html=readFileSync(root+'/index.html','utf8')
+ expect(html).toContain('href="/icons/moneysheet-icon-v1.svg"')
+ expect(html).toContain('href="/icons/moneysheet-apple-180-v1.png"')
+ const manifest=JSON.parse(readFileSync(root+'/public/manifest.webmanifest','utf8'))
+ expect(manifest.icons).toHaveLength(3)
+ for(const icon of manifest.icons){
+  expect(icon.src).toContain('/icons/moneysheet-')
+  const bytes=readFileSync(root+'/public'+icon.src)
+  const size=Number(icon.sizes.split('x')[0])
+  expect(bytes.readUInt32BE(16)).toBe(size)
+  expect(bytes.readUInt32BE(20)).toBe(size)
+ }
+ expect(manifest.icons.find((icon:{purpose:string})=>icon.purpose==='maskable')).toBeDefined()
+})
+
 it('provides a same-origin standalone manifest and installable PNG icons', () => {
  const manifest = JSON.parse(readFileSync(`${root}/public/manifest.webmanifest`, 'utf8'))
  expect(manifest).toMatchObject({ id: '/', name: 'MoneySheet', short_name: 'MoneySheet', start_url: '/', scope: '/', display: 'standalone' })
@@ -23,7 +40,7 @@ it('links the manifest and iPhone icon in the HTML shell', () => {
  expect(html).toContain('rel="manifest" href="/manifest.webmanifest"')
  expect(html).toContain('name="theme-color"')
  expect(html).toContain('rel="apple-touch-icon"')
- const icon = readFileSync(`${root}/public/icons/apple-touch-icon.png`)
+ const icon = readFileSync(`${root}/public/icons/moneysheet-apple-180-v1.png`)
  expect(icon.readUInt32BE(16)).toBe(180)
  expect(icon.readUInt32BE(20)).toBe(180)
 })

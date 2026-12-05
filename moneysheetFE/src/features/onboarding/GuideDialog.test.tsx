@@ -14,7 +14,7 @@ it('shows analysis at9, screenshot-based app settings at10 and completion at11',
  expect(screen.getByRole('heading',{name:'월별 분석'})).toBeInTheDocument()
  fireEvent.click(screen.getByRole('button',{name:/다음:/}))
  expect(screen.getByText('10 / 11')).toBeInTheDocument()
- expect(screen.getByRole('img',{name:'앱 설정 버튼과 카테고리·결제수단·고정비·식비·사용 가이드·앱 설치 메뉴'})).toHaveAttribute('src',expect.stringContaining('app-settings.png'))
+ expect(screen.getByRole('img',{name:'앱 설정 버튼과 카테고리·결제수단·고정비·식비·사용 가이드·앱 설치 메뉴'})).toHaveAttribute('src',expect.stringContaining('10-settings.svg'))
  fireEvent.click(screen.getByRole('button',{name:/다음:/}))
  expect(screen.getByText('11 / 11')).toBeInTheDocument()
  expect(screen.getByRole('button',{name:'시작하기'})).toBeInTheDocument()
