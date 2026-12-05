@@ -1,3 +1,4 @@
+import { selectChoice } from '../../test/selectChoice'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { DataProvider } from '../../data/DataProvider'
@@ -20,7 +21,7 @@ it('opens overview in the management month and changes only among created months
  expect(await screen.findByText('실제 결제수단 사용액')).toBeInTheDocument()
  expect(screen.getByRole('tab',{name:'월 현황'})).toHaveAttribute('aria-selected','true')
  expect(api.getMonthAnalysis).toHaveBeenCalledWith(m)
- fireEvent.change(screen.getByLabelText('분석 월'),{target:{value:'2026-11'}});expect(changeMonth).toHaveBeenCalledWith('2026-11')
+ selectChoice(screen.getByLabelText('분석 월'), '2026-11');expect(changeMonth).toHaveBeenCalledWith('2026-11')
  expect(screen.queryByRole('button',{name:'이전 생성 월'})).not.toBeInTheDocument()
  expect(screen.queryByRole('button',{name:'다음 생성 월'})).not.toBeInTheDocument()
 })
@@ -34,7 +35,7 @@ it('switches transaction direction/grouping and chart without refetching for cha
  expect(screen.getByRole('img',{name:'막대 차트'})).toBeInTheDocument()
  expect(api.getTransactionAnalysis).toHaveBeenCalledTimes(before)
  fireEvent.click(screen.getByRole('button',{name:'입금'}))
- fireEvent.change(screen.getByLabelText('내역 분석 기준'),{target:{value:'paymentMethod'}})
+ selectChoice(screen.getByLabelText('내역 분석 기준'), 'paymentMethod')
  await screen.findAllByText('미지정')
  expect(api.getTransactionAnalysis).toHaveBeenLastCalledWith(m,'income','paymentMethod')
  expect(screen.getByLabelText('내역 분석 기준')).toHaveTextContent('입금 방법별')
@@ -59,7 +60,7 @@ it('keeps late responses from overwriting a newer direction and offers retry',as
  await act(async()=>resolve({month:m,direction:'expense',groupBy:'category',total:900,rows:[{id:'9',name:'늦은 지출',amount:900}]}))
  expect(screen.queryByText('늦은 지출')).not.toBeInTheDocument()
  vi.mocked(api.getTransactionAnalysis).mockRejectedValueOnce(new Error('분석 조회 실패'))
- fireEvent.change(screen.getByLabelText('내역 분석 기준'),{target:{value:'paymentMethod'}})
+ selectChoice(screen.getByLabelText('내역 분석 기준'), 'paymentMethod')
  expect(await screen.findByRole('alert')).toHaveTextContent('분석 조회 실패')
  fireEvent.click(screen.getByRole('button',{name:'다시 불러오기'}));await screen.findAllByText('미지정')
 })

@@ -1,3 +1,4 @@
+import { mockDialog } from '../../test/mockDialog'
 import type { BudgetPreparation } from '../../data/budgetApi'
 import { OnboardingProvider, useOnboarding } from '../onboarding/OnboardingProvider'
 import { StrictMode } from 'react'
@@ -59,15 +60,15 @@ describe('budget preparation', () => {
       expect(screen.getByRole('combobox', {name:/^카테고리/})).toHaveAttribute('aria-busy','true')
     })
     expect(screen.getByRole('combobox', {name:/^카테고리/})).toBeDisabled()
-    expect(screen.getByRole('option',{name:'카테고리 불러오는 중…'})).toBeInTheDocument()
+    expect(screen.getByRole('combobox',{name:/^카테고리/})).toHaveTextContent('카테고리 불러오는 중…')
     await act(async () => { resolveInitial([category]) })
-    expect(await screen.findByRole('option', { name: 'Housing' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('combobox',{name:/^카테고리/}));expect(screen.getByRole('option',{name:'Housing'})).toBeInTheDocument();fireEvent.click(screen.getByRole('option',{name:'Housing'}))
 
     view.rerender(<DataProvider implementation={api} refreshToken={1}><BudgetSetupScreen month={currentMonth()} onDone={vi.fn()} onCancel={vi.fn()} /></DataProvider>)
     await waitFor(() => expect(api.getCategories).toHaveBeenCalledTimes(2))
     expect(screen.getByRole('combobox', {name:/^카테고리/})).toHaveAttribute('aria-busy','true')
     expect(screen.getByRole('combobox', {name:/^카테고리/})).toBeDisabled()
-    expect(screen.getByRole('option', { name: 'Housing' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox',{name:/^카테고리/})).toHaveTextContent('Housing')
     await act(async () => { resolveRefresh([category]) })
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
@@ -200,3 +201,5 @@ it('links start-date help and displays a missing saved category as unavailable',
  fireEvent.click(screen.getByRole('button',{name:'다음'}))
  const input=screen.getByLabelText('식비 시작일');expect(input).toHaveAttribute('aria-describedby','food-start-help');expect(document.getElementById('food-start-help')).toBeInTheDocument()
 })
+
+mockDialog()

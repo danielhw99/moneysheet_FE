@@ -1,3 +1,4 @@
+import { selectChoice } from '../../test/selectChoice'
 import { mockDialog } from '../../test/mockDialog'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
@@ -46,7 +47,8 @@ it('excludes completed fixed-budget items when creating a new fixed payment', ()
   renderFixedForm(budget)
 
   const select = screen.getByRole('combobox', { name: '고정지출 예산 항목' })
-  const labels = within(select).getAllByRole('option').map(option => option.textContent)
+  fireEvent.click(select)
+  const labels = within(screen.getByRole('listbox')).getAllByRole('option').map(option => option.querySelector('span')?.textContent)
   expect(labels).toEqual(['항목 선택', '통신비'])
 })
 
@@ -70,9 +72,10 @@ it('keeps completed fixed-budget items in the selector when editing an existing 
   renderFixedForm(budget, existing)
 
   const select = screen.getByRole('combobox', { name: '고정지출 예산 항목' }) as HTMLSelectElement
-  const labels = within(select).getAllByRole('option').map(option => option.textContent)
+  fireEvent.click(select)
+  const labels = within(screen.getByRole('listbox')).getAllByRole('option').map(option => option.querySelector('span')?.textContent)
   expect(labels).toEqual(['항목 선택', '월세', '통신비'])
-  expect(select.value).toBe('1')
+  expect(select).toHaveTextContent('월세')
 })
 
 it('shows a notice when every fixed-budget item is already completed for a new payment', () => {
@@ -83,7 +86,7 @@ it('shows a notice when every fixed-budget item is already completed for a new p
   renderFixedForm(budget)
 
   const select = screen.getByRole('combobox', { name: '고정지출 예산 항목' })
-  expect(within(select).getAllByRole('option')).toHaveLength(1)
+  fireEvent.click(select);expect(screen.getAllByRole('option')).toHaveLength(1)
   expect(screen.getByText('이번 달 고정지출 항목이 모두 지급 완료되었어요.')).toBeInTheDocument()
 })
 
@@ -94,10 +97,10 @@ it('fills the remaining budget without saving until submitted', async () => {
   const { onSave } = renderFixedForm(budget)
   const fill = screen.getByRole('button', { name: '잔액 모두 입력' })
   expect(fill).toBeDisabled()
-  fireEvent.change(screen.getByRole('combobox', { name: '고정지출 예산 항목' }), { target: { value: '2' } })
+  selectChoice(screen.getByRole('combobox', { name: '고정지출 예산 항목' }), '2')
   const paymentSelect = screen.getByRole('combobox', { name: '결제수단' })
   await waitFor(() => expect(paymentSelect).toBeEnabled())
-  fireEvent.change(paymentSelect, { target: { value: '1' } })
+  selectChoice(paymentSelect, '1')
   fireEvent.click(fill)
   expect(screen.getByRole('textbox', { name: '이번 지급액' })).toHaveValue('30,000')
   expect(onSave).not.toHaveBeenCalled()
@@ -134,7 +137,7 @@ it('does not add the edited payment to a different selected budget', () => {
   renderFixedForm(budget, existingPayment)
   fireEvent.click(screen.getByRole('button', { name: '잔액 모두 입력' }))
   expect(screen.getByRole('textbox', { name: '이번 지급액' })).toHaveValue('50,000')
-  fireEvent.change(screen.getByRole('combobox', { name: '고정지출 예산 항목' }), { target: { value: '2' } })
+  selectChoice(screen.getByRole('combobox', { name: '고정지출 예산 항목' }), '2')
   fireEvent.click(screen.getByRole('button', { name: '잔액 모두 입력' }))
   expect(screen.getByRole('textbox', { name: '이번 지급액' })).toHaveValue('10,000')
 })
@@ -148,7 +151,7 @@ it('disables filling while refreshing or when the selected item has no available
   expect(screen.getByRole('button', { name: '잔액 모두 입력' })).toBeDisabled()
   view.unmount()
   renderFixedForm(budget, existingPayment)
-  fireEvent.change(screen.getByRole('combobox', { name: '고정지출 예산 항목' }), { target: { value: '2' } })
+  selectChoice(screen.getByRole('combobox', { name: '고정지출 예산 항목' }), '2')
   expect(screen.getByRole('button', { name: '잔액 모두 입력' })).toBeDisabled()
 })
 
@@ -165,11 +168,11 @@ it('requires payment method on transactions and fixed-pay including legacy null 
   )
   const pmSelect = screen.getByRole('combobox', { name: '결제수단' })
   await waitFor(() => expect(pmSelect).toBeEnabled())
-  expect(within(pmSelect).getByRole('option', { name: '미지정 (결제수단 선택)' })).toBeInTheDocument()
+  expect(pmSelect).toHaveTextContent('미지정 (결제수단 선택)')
   fireEvent.click(screen.getByRole('button', { name: '저장' }))
   expect(await screen.findByRole('alert')).toHaveTextContent('결제수단을 선택해 주세요.')
   expect(onSave).not.toHaveBeenCalled()
-  fireEvent.change(pmSelect, { target: { value: '2' } })
+  selectChoice(pmSelect, '2')
   fireEvent.click(screen.getByRole('button', { name: '저장' }))
   await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ paymentMethodId: '2' })))
 
@@ -203,7 +206,7 @@ it.each([['income','입금 방법','5'],['extra','결제수단','1']] as const)(
   fireEvent.change(screen.getByLabelText('내용'),{target:{value:'Monthly'}})
   fireEvent.click(screen.getByRole('button',{name:'저장'}))
   expect(onSave).not.toHaveBeenCalled()
-  fireEvent.change(field,{target:{value:selected}})
+  selectChoice(field, selected)
   fireEvent.click(screen.getByRole('button',{name:'저장'}))
   await waitFor(()=>expect(onSave).toHaveBeenCalledWith(expect.objectContaining({paymentMethodId:selected,direction:kind==='income'?'income':'expense'}),expect.any(Object)))
 })

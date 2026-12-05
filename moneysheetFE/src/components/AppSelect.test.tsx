@@ -34,3 +34,15 @@ it('cancels backdrop activation so a wrapping label does not reopen the picker',
  const accepted=fireEvent.click(screen.getByRole('dialog'),{clientX:-10,clientY:-10})
  expect(accepted).toBe(false);expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
+
+it('uses a button trigger and mounts choices outside the wrapping label', () => {
+ render(<label>Category<AppSelect aria-label="Choice" value="a" onValueChange={vi.fn()}><option value="a">A</option><option value="b">B</option></AppSelect></label>)
+ const trigger=screen.getByRole('combobox')
+ expect(trigger.tagName).toBe('BUTTON')
+ fireEvent.click(trigger)
+ const dialog=screen.getByRole('dialog')
+ expect(dialog.closest('label')).toBeNull()
+ fireEvent.click(within(dialog).getByRole('option',{name:'B'}))
+ expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+ expect(trigger).toHaveFocus()
+})

@@ -102,7 +102,7 @@
  transform: translateY(2px);
  box-shadow: inset 0 1px 0 #fffdf266, 0 1px 0 var(--line);
 }
-:root[data-theme="retro"] .prototype :is(.field input, .field select, .money-input, .time-trigger, textarea) {
+:root[data-theme="retro"] .prototype :is(.field input, .field select, .app-select-trigger, .money-input, .time-trigger, textarea) {
  border-radius: 3px;
  border-color: var(--line);
  background: #fffaf0;
@@ -256,3 +256,5 @@
 :root[data-theme="retro"] :is(.main-balance strong, .budget-pair strong, .monthly-card strong, .record-row strong, .list-total strong, .status-card dd) {
  font-weight: 700;
 }
+
+:root[data-theme="retro"] .app-select-dialog { font-family: 'Galmuri11', sans-serif; }
