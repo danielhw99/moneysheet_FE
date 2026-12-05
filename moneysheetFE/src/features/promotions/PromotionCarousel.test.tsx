@@ -1,4 +1,5 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { useRef } from 'react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { mockDialog } from '../../test/mockDialog'
 import { InstallPromptProvider } from '../../pwa/AutoInstallPrompt'
@@ -90,4 +91,38 @@ it('keeps hiding across screen remounts, independently by placement, until the p
  view.unmount()
  render(<PromotionVisibilityProvider><PromotionCarousel onOpenRelease={vi.fn()}/></PromotionVisibilityProvider>)
  expect(screen.getByRole('region')).toBeInTheDocument()
+})
+
+it.each(['accepted','dismissed','pending'])('opens installation guidance immediately without awaiting native %s',async outcome=>{
+ const prompt=vi.fn(()=>outcome==='pending'?new Promise(()=>{}):Promise.resolve({outcome}))
+ render(<InstallPromptProvider><PromotionCarousel onOpenRelease={vi.fn()}/></InstallPromptProvider>)
+ const event=new Event('beforeinstallprompt');Object.defineProperty(event,'prompt',{value:prompt})
+ act(()=>window.dispatchEvent(event));swipe(-100)
+ fireEvent.click(screen.getByRole('button',{name:/앱으로 더 편하게/}))
+ expect(screen.getByRole('alertdialog',{name:'홈 화면에 MoneySheet 추가'})).toBeInTheDocument()
+ expect(prompt).not.toHaveBeenCalled()
+ expect(screen.getByRole('button',{name:/앱으로 더 편하게/})).not.toBeDisabled()
+})
+
+it('retains keyboard focus on the carousel when changing slides',()=>{
+ render(<PromotionCarousel onOpenRelease={vi.fn()}/>)
+ const button=screen.getByRole('button',{name:/레트로 모드 출시/})
+ button.focus();fireEvent.keyDown(button,{key:'ArrowRight'})
+ expect(screen.getByRole('region')).toHaveFocus()
+ expect(screen.getByText('2 / 2')).toBeInTheDocument()
+ const transition=new Event('transitionend',{bubbles:true});Object.defineProperty(transition,'propertyName',{value:'transform'})
+ fireEvent(document.querySelector('.promo-track')!,transition)
+ fireEvent.keyDown(document.activeElement!,{key:'ArrowLeft'})
+ expect(screen.getByRole('region')).toHaveFocus()
+ expect(screen.getByText('1 / 2')).toBeInTheDocument()
+})
+
+it('restores close-button focus on cancel and persistent outside focus after hiding',async()=>{
+ function Host(){const fallback=useRef<HTMLElement>(null);return <main ref={fallback} tabIndex={-1} data-testid="banner-host"><PromotionCarousel fallbackFocusRef={fallback} onOpenRelease={vi.fn()}/></main>}
+ render(<Host/>)
+ const close=screen.getByRole('button',{name:'배너 닫기'})
+ close.focus();fireEvent.click(close)
+ fireEvent.click(screen.getByRole('button',{name:'취소'}));expect(close).toHaveFocus()
+ fireEvent.click(close);fireEvent.click(screen.getByRole('button',{name:'배너 숨기기'}))
+ await waitFor(()=>expect(screen.getByTestId('banner-host')).toHaveFocus())
 })

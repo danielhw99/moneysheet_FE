@@ -1,6 +1,6 @@
 import FeedbackDialog from '../../components/FeedbackDialog'
 import { usePromotionVisibility } from './PromotionVisibility'
-import { useCallback, useEffect, useRef, useState, type MouseEvent, type TouchEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type TouchEvent, type RefObject } from 'react'
 import { useInstallPrompt } from '../../pwa/AutoInstallPrompt'
 import InstallAppGuide from '../../pwa/InstallAppGuide'
 import './promotions.css'
@@ -13,8 +13,8 @@ export const promotions: readonly Promotion[] = [
  {id:'install',kind:'install',title:'앱으로 더 편하게',description:'홈 화면에 추가하고 머니시트를 바로 열어보세요.',image:'promotions/install-v1.webp',tone:'install'},
 ]
 
-export default function PromotionCarousel({onOpenRelease,onOpenSettings,placement='home',disabled=false,items=promotions}:{
- onOpenRelease:(version:string)=>void; onOpenSettings?:()=>void; placement?:'home'|'daily'; disabled?:boolean; items?:readonly Promotion[]
+export default function PromotionCarousel({onOpenRelease,onOpenSettings,fallbackFocusRef,placement='home',disabled=false,items=promotions}:{
+ onOpenRelease:(version:string)=>void; onOpenSettings?:()=>void; fallbackFocusRef?:RefObject<HTMLElement|null>; placement?:'home'|'daily'; disabled?:boolean; items?:readonly Promotion[]
 }) {
  const install=useInstallPrompt()
  const [hidden,dismiss]=usePromotionVisibility(placement)
@@ -35,7 +35,7 @@ export default function PromotionCarousel({onOpenRelease,onOpenSettings,placemen
   if(item.kind==='release'){onOpenRelease(item.version);return}
   if(item.kind==='install'){
    setInstalling(true)
-   try {if(!await install?.install())setGuideOpen(true)} finally {setInstalling(false)}
+   try {setGuideOpen(true)} finally {setInstalling(false)}
   }
  }
  const begin=(id:number,x:number,y:number,target:EventTarget|null)=>{
@@ -70,14 +70,14 @@ export default function PromotionCarousel({onOpenRelease,onOpenSettings,placemen
  }
  const slides=loop?[visible[count-1],...visible,visible[0]]:visible
  if(!visible.length||hidden)return null
- return <section ref={carousel} className={`promo-carousel promo-${placement}`} data-tone={visible[active].tone} data-no-swipe
+ return <section ref={carousel} tabIndex={0} className={`promo-carousel promo-${placement}`} data-tone={visible[active].tone} data-no-swipe
   aria-label="머니시트 소식" aria-roledescription="캐러셀" onTouchStart={start} onTouchMove={event=>{if(event.touches.length!==1){gesture.current=null;setDragX(0);return}const touch=event.touches[0];move(touch.identifier,touch.clientX,touch.clientY)}} onTouchEnd={end} onTouchCancel={()=>{gesture.current=null;setDragX(0)}}
   onPointerDown={event=>{if(event.pointerType==='mouse'&&event.button===0)begin(event.pointerId,event.clientX,event.clientY,event.target)}}
   onPointerMove={event=>{if(event.pointerType==='mouse'&&move(event.pointerId,event.clientX,event.clientY))event.currentTarget.setPointerCapture(event.pointerId)}}
   onPointerUp={event=>{if(event.pointerType==='mouse'&&endPoint(event.pointerId,event.clientX,event.clientY))event.preventDefault()}}
   onPointerCancel={()=>{gesture.current=null;setDragX(0)}}
   onClickCapture={(event:MouseEvent)=>{if(event.detail>0&&Date.now()<suppressUntil.current){event.preventDefault();event.stopPropagation()}}}
-  onKeyDown={event=>{if(document.querySelector('dialog[open]'))return;if(event.key==='ArrowRight'||event.key==='ArrowLeft'){event.preventDefault();next(event.key==='ArrowRight'?1:-1)}}}>
+  onKeyDown={event=>{if(document.querySelector('dialog[open]'))return;if(event.key==='ArrowRight'||event.key==='ArrowLeft'){event.preventDefault();if(!blocked&&!moving&&loop){carousel.current?.focus({preventScroll:true});next(event.key==='ArrowRight'?1:-1)}}}}>
   <button type="button" className="promo-close" aria-label="배너 닫기" disabled={blocked} onClick={()=>setCloseOpen(true)}>×</button>
   <div className="promo-window"><div className="promo-track" onTransitionEnd={event=>{if(event.target===event.currentTarget&&event.propertyName==='transform')finish()}} style={{transform:`translateX(calc(-${(loop?cursor:0)*100}% + ${dragX}px))`,transition:dragX!==0||!moving?'none':undefined}}>
    {slides.map((item,position)=>{
@@ -90,7 +90,7 @@ export default function PromotionCarousel({onOpenRelease,onOpenSettings,placemen
    })}
   </div></div>
   <div className="promo-controls"><span aria-live="polite">{active+1} / {count}</span></div>
-  <FeedbackDialog open={closeOpen} mode="confirm" title="일시적으로 배너를 제거합니다" description="이 화면의 배너를 숨길까요? 새로고침하면 다시 표시됩니다." cancelLabel="취소" confirmLabel="배너 숨기기" confirmDisabled={blocked} onClose={()=>setCloseOpen(false)} onConfirm={dismiss}/>
+  <FeedbackDialog fallbackFocusRef={fallbackFocusRef} focusAfterConfirm="fallback" open={closeOpen} mode="confirm" title="일시적으로 배너를 제거합니다" description="이 화면의 배너를 숨길까요? 새로고침하면 다시 표시됩니다." cancelLabel="취소" confirmLabel="배너 숨기기" confirmDisabled={blocked} onClose={()=>setCloseOpen(false)} onConfirm={dismiss}/>
   <InstallAppGuide open={guideOpen&&!install?.installed} onClose={()=>setGuideOpen(false)} triggerRef={trigger}/>
  </section>
 }

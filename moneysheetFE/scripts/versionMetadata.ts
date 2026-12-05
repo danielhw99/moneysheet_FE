@@ -19,7 +19,7 @@ export function sourceBuildId(root = fileURLToPath(new URL('../', import.meta.ur
   }
  }
  for(const dir of ['src','public','scripts'])visit(dir)
- for(const file of ['package.json','pnpm-lock.yaml','vite.config.ts','index.html']){
+ for(const file of ['package.json','pnpm-lock.yaml','vite.config.ts','index.html','../CHANGELOG.md']){
   if(existsSync(root+'/'+file)){hash.update(file+'\0');hash.update(readFileSync(root+'/'+file));hash.update('\0')}
  }
  return hash.digest('hex')

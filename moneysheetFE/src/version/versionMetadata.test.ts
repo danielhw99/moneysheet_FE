@@ -3,7 +3,10 @@ import { expect, it, vi } from 'vitest'
 import { createServer } from 'vite'
 import type { AddressInfo } from 'node:net'
 import { version } from '../../package.json'
-import { versionMetadata } from '../../scripts/versionMetadata'
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { versionMetadata, sourceBuildId } from '../../scripts/versionMetadata'
 
 it('emits the public version for production',()=>{
  const plugin=versionMetadata(),emitFile=vi.fn()
@@ -32,4 +35,18 @@ it.each(['/','/preview/'])('serves JSON over HTTP at the client path for base %s
   expect(response.headers.get('cache-control')).toBe('no-store')
   expect(await response.json()).toEqual({version,buildId:expect.stringMatching(/^[a-f0-9]{64}$/)})
  } finally {await server.close()}
+})
+
+it('changes the build fingerprint for release-note edits and keeps identical inputs stable',()=>{
+ const temporary=mkdtempSync(join(tmpdir(),'moneysheet-build-id-'))
+ const root=join(temporary,'app'),changelog=join(temporary,'CHANGELOG.md')
+ try {
+  mkdirSync(root);writeFileSync(join(root,'package.json'),'{}');writeFileSync(changelog,'## 1.6.0\nOriginal notes\n')
+  const before=sourceBuildId(root)
+  expect(sourceBuildId(root)).toBe(before)
+  writeFileSync(changelog,'## 1.6.0\nChanged notes\n')
+  expect(sourceBuildId(root)).not.toBe(before)
+  const changed=sourceBuildId(root)
+  expect(sourceBuildId(root)).toBe(changed)
+ } finally {rmSync(temporary,{recursive:true,force:true})}
 })
