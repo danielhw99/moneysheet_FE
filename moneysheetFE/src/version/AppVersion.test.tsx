@@ -40,7 +40,7 @@ it('dismisses startup notice but keeps the update action in settings',async()=>{
  await waitFor(()=>expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
  expect(reload).not.toHaveBeenCalled()
  fireEvent.click(screen.getByRole('button',{name:'새로고침'}))
- await waitFor(()=>expect(reload).toHaveBeenCalledOnce())
+ await waitFor(()=>expect(reload).toHaveBeenCalledOnce(),{timeout:2500})
 })
 it('uses the shared dirty confirmation and blocks reload while saving',async()=>{
  const reload=vi.fn(),load=vi.fn().mockResolvedValue(newest)
@@ -56,7 +56,7 @@ it('uses the shared dirty confirmation and blocks reload while saving',async()=>
  expect(screen.getByRole('button',{name:'나가기'})).toBeDisabled()
  view.rerender(<AppVersionProvider load={load} reload={reload}><BackNavigation root={false} busy={false} onHome={()=>{}}><Dirty/><AppVersionInfo/></BackNavigation></AppVersionProvider>)
  fireEvent.click(screen.getByRole('button',{name:'나가기'}))
- await waitFor(()=>expect(reload).toHaveBeenCalledOnce())
+ await waitFor(()=>expect(reload).toHaveBeenCalledOnce(),{timeout:2500})
 })
 it('defers startup notice until an existing dialog closes',async()=>{
  const load=vi.fn().mockResolvedValue(newest)

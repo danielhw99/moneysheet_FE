@@ -24,7 +24,7 @@ export function AppVersionProvider({children,load=loadLatestRelease,reload=reloa
  const [attempt,setAttempt]=useState(0),[dismissedVersion,setDismissedVersion]=useState<string|null>(null)
  const [phase,setPhase]=useState<UpdatePhase>('idle')
  const restored=useRef(false),lastCheck=useRef(0),updating=useRef(false)
- useEffect(()=>{if(!restored.current){restored.current=true;setPhase(restoredPhase())}},[])
+ useEffect(()=>{if(!restored.current){restored.current=true;setPhase(restoredPhase());document.getElementById('app-update-bootstrap')?.remove()}},[])
  useEffect(()=>{
   const controller=new AbortController()
   let active=true
@@ -63,7 +63,7 @@ export function AppVersionProvider({children,load=loadLatestRelease,reload=reloa
   if(phase!=='updating')return
   const timer=window.setTimeout(()=>{
    try{reload()}catch{updating.current=false;setPhase('failed');try{sessionStorage.removeItem(pendingKey)}catch{/* Storage may be blocked. */}}
-  },250)
+  },1200)
   const timeout=window.setTimeout(()=>{updating.current=false;setPhase('failed')},15000)
   return()=>{window.clearTimeout(timer);window.clearTimeout(timeout)}
  },[phase,reload])

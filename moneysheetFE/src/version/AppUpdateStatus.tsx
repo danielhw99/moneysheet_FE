@@ -18,7 +18,6 @@ export default function AppUpdateStatus(){
    <LoadingSpinner/><h1 id="app-update-title">업데이트 중입니다</h1>
    <p>최신 화면을 불러오고 있어요. 잠시 기다려 주세요.</p>
    <dl><div><dt>현재 버전</dt><dd>{currentVersion}</dd></div><div><dt>업데이트 버전</dt><dd>{state.latest ?? currentVersion}</dd></div></dl>
-   {state.latestBuildId && <p>배포 {state.latestBuildId.slice(0,8)}</p>}
   </section>
  </dialog>
  return <FeedbackDialog open={state.phase==='updated'||state.phase==='failed'} mode="alert"

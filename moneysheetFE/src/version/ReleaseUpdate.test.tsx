@@ -8,6 +8,20 @@ mockDialog()
 beforeEach(()=>sessionStorage.clear())
 afterEach(()=>{vi.unstubAllGlobals();vi.useRealTimers()})
 function State(){const s=useAppVersion();return <span>{s.latestBuildId}</span>}
+
+it('keeps update progress visible long enough to read before document navigation',async()=>{
+ vi.useFakeTimers()
+ const reload=vi.fn()
+ render(<AppVersionProvider load={async()=>({version:currentVersion,buildId:'f'.repeat(64)})} reload={reload}><AppVersionInfo/></AppVersionProvider>)
+ await act(async()=>{})
+ fireEvent.click(screen.getByRole('button',{name:'새로고침'}))
+ await act(()=>vi.advanceTimersByTimeAsync(1000))
+ expect(reload).not.toHaveBeenCalled()
+ expect(screen.getByRole('dialog',{name:'업데이트 중입니다'})).toBeInTheDocument()
+ await act(()=>vi.advanceTimersByTimeAsync(200))
+ expect(reload).toHaveBeenCalledOnce()
+})
+
 it('detects a new build with the same release version',async()=>{
  render(<AppVersionProvider load={async()=>({version:currentVersion,buildId:'a'.repeat(64)})}><AppVersionInfo/><State/></AppVersionProvider>)
  expect(await screen.findByRole('button',{name:'새로고침'})).toBeEnabled()
@@ -19,7 +33,7 @@ it('shows update progress before reloading and records the expected build',async
  fireEvent.click(await screen.findByRole('button',{name:'새로고침'}))
  expect(screen.getByRole('dialog',{name:'업데이트 중입니다'})).toBeInTheDocument()
  expect(JSON.parse(sessionStorage.getItem('moneysheet.pendingUpdate')!).buildId).toBe('b'.repeat(64))
- await waitFor(()=>expect(reload).toHaveBeenCalledOnce())
+ await waitFor(()=>expect(reload).toHaveBeenCalledOnce(),{timeout:2500})
 })
 it('confirms completion only when the loaded build matches the requested build',async()=>{
  sessionStorage.setItem('moneysheet.pendingUpdate',JSON.stringify({version:currentVersion,buildId:currentBuildId,startedAt:Date.now()}))
