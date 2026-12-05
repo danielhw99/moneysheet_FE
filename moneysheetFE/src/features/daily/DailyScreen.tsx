@@ -1,3 +1,4 @@
+import PromotionCarousel from '../promotions/PromotionCarousel'
 import { useHorizontalSwipe, activateSwipeArrow } from '../../hooks/useHorizontalSwipe'
 import { useUnsavedChanges } from '../../navigation/BackNavigation'
 import LoadingSpinner from '../../components/LoadingSpinner'
@@ -25,7 +26,7 @@ function readBalanceCollapsed() {
   }
 }
 
-export default function Daily({ go, date, changeDate, openRecord, showNavigation = true }: { go: (s: Screen) => void; date: string; changeDate?: (date: string) => void; showNavigation?: boolean; openRecord?: (kind: DailyRecordKind, entry: RecordEntry) => void }) {
+export default function Daily({ go, date, changeDate, openRecord, openPatchNotes, showNavigation = true }: { go: (s: Screen) => void; date: string; changeDate?: (date: string) => void; showNavigation?: boolean; openPatchNotes?: (version:string)=>void; openRecord?: (kind: DailyRecordKind, entry: RecordEntry) => void }) {
   const { pending, mutate } = useDataAccess()
   const swipe = useHorizontalSwipe({ disabled: pending, onSwipe: activateSwipeArrow })
   const query = useDataQuery(`daily:${date}`, api => api.getDaily(date))
@@ -119,7 +120,7 @@ export default function Daily({ go, date, changeDate, openRecord, showNavigation
             {activeMemos.map(item => <div className="memo-row" key={item.id}><button className="checkbox" role="checkbox" aria-checked={false} aria-label={`${item.title} 완료`} disabled={pending || query.loading || !!query.error} onClick={() => void toggleMemo(item.id)} /><button className="memo-main" onClick={() => open('memos', { id: item.id })}><span className="truncate">{item.title}</span><b className={item.direction==='income'?'amount-income':'amount-expense'}>{signedWon(recordValue(item))}</b></button></div>)}
           </MiniList>
         </div>
-        <section className="fixed-panel" data-tone="fixed">
+        <div className="daily-fixed-area"><section className="fixed-panel" data-tone="fixed">
           <button className="panel-heading" onClick={() => go('fixed-pay')}><strong>고정지출</strong><span className="fixed-heading-summary"><small>고정비 잔액 <b data-testid="monthly-fixed-remaining">{foodSettings.loading || foodSettings.error || !foodSettings.data ? '—' : `${won(foodSettings.data.items.reduce((sum, item) => sum + item.remaining, 0))}원`}</b></small><Icon name="chevron" size={17} /></span></button>
           <div className="fixed-scroll">
             {paymentMethods.error && <QueryStatus loading={false} error={paymentMethods.error} retry={paymentMethods.retry} />}
@@ -127,7 +128,7 @@ export default function Daily({ go, date, changeDate, openRecord, showNavigation
             {dayPayments.map(payment => <button className="fixed-row" key={payment.record.id} onClick={() => open('fixed-pay', { id: payment.record.id })}><span><b>{payment.itemName}</b><small className={payment.complete ? 'complete' : ''}>{payment.complete ? '지급 완료' : `잔여 ${won(payment.remaining)}원`} · {paymentLabel(payment.record.paymentMethodId)}</small></span><strong className="amount-expense">{won(payment.record.amount)}원</strong></button>)}
           </div>
           <button type="button" className="panel-add secondary-button" disabled={summaryBlocked || pending} onClick={() => open('fixed-pay', 'new')}><Icon name="plus" size={16} />지급 기록</button>
-        </section>
+        </section><PromotionCarousel placement="daily" disabled={pending} onOpenSettings={()=>go('display-settings')} onOpenRelease={openPatchNotes ?? (()=>go('patch-notes'))}/></div>
       </section>
       {showNavigation && <BottomNav screen="daily" go={go} />}
     </main>

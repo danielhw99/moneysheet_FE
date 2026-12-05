@@ -151,3 +151,6 @@ public/icons/*.png -filter -diff -merge -text
 # Small runtime fonts and guide screenshots must be available without LFS.
 public/fonts/galmuri/*.woff2 -filter -diff -merge -text
 public/guides/app-settings.png -filter -diff -merge -text
+
+# Runtime promotional artwork must be present in checkout/build contexts.
+public/promotions/*.webp -filter -diff -merge -text

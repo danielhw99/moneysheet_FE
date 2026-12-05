@@ -1,3 +1,4 @@
+import PromotionCarousel from '../promotions/PromotionCarousel'
 import { useHorizontalSwipe, activateSwipeArrow } from '../../hooks/useHorizontalSwipe'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { HomeDayEntry } from '../../data/MoneySheetDataAccess'
@@ -26,10 +27,10 @@ export function HomeMonthHeader({ month, changeMonth, disabled = false }: { mont
   </div>
 }
 
-export default function Home({ go, month, changeMonth, selectedDate, selectDate, openRecord, showNavigation = true }: {
+export default function Home({ go, month, changeMonth, selectedDate, selectDate, openRecord, openPatchNotes, showNavigation = true }: {
   go: (s: Screen) => void; month: string; changeMonth: (offset: number) => void;
   selectedDate: string; selectDate: (date: string) => void;
-  showNavigation?: boolean; openRecord?: (kind: DailyRecordKind, entry: RecordEntry) => void;
+  openPatchNotes?: (version:string)=>void; showNavigation?: boolean; openRecord?: (kind: DailyRecordKind, entry: RecordEntry) => void;
 }) {
   const { pending } = useDataAccess()
   const swipe = useHorizontalSwipe({ disabled: pending, onSwipe: activateSwipeArrow })
@@ -54,6 +55,7 @@ export default function Home({ go, month, changeMonth, selectedDate, selectDate,
     <main className="app-shell">
       <section className="screen-content home-content home-calendar-content swipe-surface" {...swipe}>
         <HomeMonthHeader month={month} changeMonth={changeMonth} disabled={pending} />
+        <PromotionCarousel disabled={pending} onOpenSettings={()=>go('display-settings')} onOpenRelease={openPatchNotes ?? (()=>go('patch-notes'))}/>
         {query.error ? <QueryStatus {...query} /> : summary && query.loading ? <QueryStatus {...query} quietLoading /> : null}
         <div className="legend">
           <span><i className="dot blue" />내역</span><span><i className="dot red" />고정지출</span>
