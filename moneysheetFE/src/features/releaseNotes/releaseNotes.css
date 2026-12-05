@@ -14,6 +14,4 @@
 .release-section ul { margin: 0; padding-left: 18px; list-style: disc; }
 .release-section li { font-size: calc(13px + var(--font-size-adjustment, 0px)); line-height: 1.75; }
 .release-section li + li { margin-top: 6px; }
-.release-extra { color: var(--secondary); font-size: calc(12px + var(--font-size-adjustment, 0px)); line-height: 1.7; }
-.release-extra p { margin: 0 0 8px; }
 .app-info-links { margin-top: 20px; }

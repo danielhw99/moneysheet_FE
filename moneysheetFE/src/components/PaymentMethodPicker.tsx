@@ -1,3 +1,4 @@
+import { useInlineCreation } from './InlineCreationGroup'
 import { useId, useState } from 'react'
 import { useUnsavedChanges } from '../navigation/BackNavigation'
 import AppSelect from './AppSelect'
@@ -24,13 +25,13 @@ export default function PaymentMethodPicker({
   const query = useDataQuery(`payment-methods:${direction}`, api => api.getPaymentMethods(direction))
   const label = direction === 'income' ? '입금 방법' : '결제수단'
   const statusId = useId()
-  const [adding, setAdding] = useState(false)
+  const [adding, setAdding] = useInlineCreation()
   const [name, setName] = useState('')
   const [error, setError] = useState('')
   const [created, setCreated] = useState<Readonly<PaymentMethod> | null>(null)
   const choices = query.data ?? []
   const displayed = created && created.direction === direction && !choices.some(item => item.id === created.id) ? [...choices, created] : choices
-  useUnsavedChanges(adding && name !== '')
+  useUnsavedChanges(name !== '')
 
   const cancel = () => {
     setAdding(false)

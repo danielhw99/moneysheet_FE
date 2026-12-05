@@ -26,3 +26,9 @@ it('preserves dated release sections and extra notices without inventing undated
  expect(parseReleaseNotes(source)).toEqual([{version:'1.2.0',date:'2026-12-01',sections:[{title:'새 기능',items:['Feature']}],notes:['Requires the API.']}])
  expect(releaseNotes.every(note=>note.sections.length===5)).toBe(true)
 })
+
+it.each(['1.4.0','1.3.0'])('does not expose developer deployment notices for %s',version=>{
+ render(<PatchNotesScreen onBack={vi.fn()} initialVersion={version}/>)
+ expect(screen.queryByLabelText('추가 안내')).not.toBeInTheDocument()
+ expect(screen.queryByText(/package\.json|BE 분석 API 배포 후/)).not.toBeInTheDocument()
+})

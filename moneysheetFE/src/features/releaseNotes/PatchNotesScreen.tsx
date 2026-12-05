@@ -18,7 +18,6 @@ export default function PatchNotesScreen({onBack,initialVersion}:{onBack:()=>voi
     {release.sections.map(section=><section className="release-section" key={section.title} aria-label={section.title}>
      <h3>{section.title}</h3><ul>{section.items.map((text,index)=><li key={index}>{text}</li>)}</ul>
     </section>)}
-    {!!release.notes.length&&<aside className="release-extra" aria-label="추가 안내">{release.notes.map((text,index)=><p key={index}>{text}</p>)}</aside>}
    </article> : <p className="patch-notes-intro">등록된 패치노트가 없습니다.</p>}
   </div>
  </main>
