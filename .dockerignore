@@ -2,6 +2,7 @@
 **
 !Dockerfile
 !.dockerignore
+!CHANGELOG.md
 !moneysheetFE/
 !moneysheetFE/package.json
 !moneysheetFE/pnpm-lock.yaml

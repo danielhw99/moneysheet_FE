@@ -31,12 +31,12 @@ export default function SimpleSettings({ type, go, busy = false }: { busy?: bool
   )
   if (type === 'service-terms' || type === 'app-version') return (
     <main className="detail-shell settings-screen">
-      <Header title={type === 'service-terms' ? '서비스 약관' : '어플리케이션 버전 정보'} onBack={() => go('settings')} />
+      <Header title={type === 'service-terms' ? '서비스 약관' : '앱 정보'} onBack={() => go('settings')} />
       {type === 'service-terms' ? <div className="menu-list settings-menu">
         <button type="button" onClick={()=>setLegal('terms')}><span>이용약관</span><Icon name="chevron" /></button>
         <button type="button" onClick={()=>setLegal('privacy')}><span>개인정보처리방침</span><Icon name="chevron" /></button>
         <button type="button" onClick={()=>setLegal('opensource')}><span>오픈소스 라이선스</span><Icon name="chevron" /></button>
-      </div> : <div className="settings-menu app-version-menu"><AppVersionInfo busy={busy} /></div>}
+      </div> : <div className="settings-menu app-version-menu"><AppVersionInfo busy={busy} /><div className="menu-list app-info-links"><button type="button" onClick={()=>go('patch-notes')}><span>패치노트</span><Icon name="chevron" /></button></div></div>}
       <LegalNoticeDialog kind={legal} onClose={()=>setLegal(null)}/>
     </main>
   )
@@ -51,7 +51,7 @@ export default function SimpleSettings({ type, go, busy = false }: { busy?: bool
           <button type="button" onClick={() => go('service-terms')}><span>서비스 약관</span><Icon name="chevron" /></button>
         </div></section>
         <section className="settings-group" aria-label="그 외 정보"><h2>그 외 정보</h2><div className="menu-list">
-          <button type="button" onClick={() => go('app-version')}><span>어플리케이션 버전 정보</span><Icon name="chevron" /></button>
+          <button type="button" onClick={() => go('app-version')}><span>앱 정보</span><Icon name="chevron" /></button>
         </div></section>
       </div>}
     </main>

@@ -19,6 +19,7 @@ export type Screen =
   | 'display-settings'
   | 'service-terms'
   | 'app-version'
+  | 'patch-notes'
   | 'food-settings'
   | 'categories'
   | 'fixed-categories'

@@ -35,6 +35,7 @@ react(),
       },
     },
     server: {
+      fs: { allow: [__dirname, path.resolve(__dirname, '../CHANGELOG.md'), path.resolve(__dirname, '../CHANGELOG.md') + '?raw'] },
       proxy: { '/api': { target: process.env.MONEYSHEET_API_TARGET || 'http://127.0.0.1:8080', changeOrigin: true } },
       host: process.env.FIGMA_DEV_SERVER_HOST || '0.0.0.0',
       port: parseInt(process.env.PORT || '8443'),
