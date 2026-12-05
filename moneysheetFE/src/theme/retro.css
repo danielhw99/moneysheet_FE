@@ -226,6 +226,28 @@
  color: #ffffff;
 }
 
+
+/* Raised console panels, scoped to Daily; list sizing and scrolling remain shared. */
+:root[data-theme="retro"] .daily-content :is(.mini-panel,.fixed-panel) {
+ border: 2px solid #9d8b70;
+ border-radius: 4px;
+ box-shadow: inset 1px 1px 0 #fffdf2, 2px 3px 0 #8a765c, 3px 4px 0 #332d2920;
+ background: #eee5d2;
+}
+:root[data-theme="retro"] .daily-content .panel-heading {
+ border-bottom: 2px solid #9d8b70;
+ box-shadow: inset 0 2px 0 #fffdf299, inset 0 -1px 0 #332d291a;
+}
+:root[data-theme="retro"] .daily-content :is(.mini-panel,.fixed-panel) .mini-list {
+ background: #f8f2e4;
+ box-shadow: inset 1px 2px 0 #9d8b7026;
+}
+:root[data-theme="retro"] .daily-content .panel-add {
+ border: 1px solid var(--line);
+ border-radius: 3px;
+ box-shadow: inset 0 2px 0 #fffdf299, 0 2px 0 #9d8b70;
+}
+
 /* Stronger numeric glyphs without changing size, semantic colors, or spacing. */
 :root[data-theme="retro"] :is(.day-number, .calendar-entry-value, .money-input input, .budget-input input, .account-balance input) {
  font-weight: 700;
