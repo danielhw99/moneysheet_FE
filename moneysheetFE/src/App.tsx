@@ -1,3 +1,5 @@
+import { PromotionVisibilityProvider } from './features/promotions/PromotionVisibility'
+import PatchNotesScreen from './features/releaseNotes/PatchNotesScreen'
 import { AppVersionProvider } from './version/AppVersionProvider'
 import AppUpdateNotice from './version/AppUpdateNotice'
 import MonthlyAnalysisScreen from './features/analysis/MonthlyAnalysisScreen'
@@ -33,6 +35,8 @@ import { currentMonth } from './utils/date'
 
 function Screens() {
   const [screen, setScreen] = useState<Screen>('home')
+  const [patchVersion,setPatchVersion]=useState<string|undefined>()
+  const [patchOrigin,setPatchOrigin]=useState<Screen>('app-version')
   const [recordEntry, setRecordEntry] = useState<RecordEntry | undefined>()
   const [recordDate, setRecordDate] = useState(() => localDateValue(new Date()))
   const [budgetLocks, setBudgetLocks] = useState<Record<string, boolean>>({})
@@ -41,10 +45,12 @@ function Screens() {
   const readiness = useBudgetQuery(month)
   const go = (next: Screen, menu = false) => {
     if (pending || auth.busy || next === 'login' || next === 'signup') return
+    if(next==='patch-notes'){setPatchOrigin(screen);setPatchVersion(undefined)}
     setRecordEntry(undefined)
     if (menu && next === 'daily') setRecordDate(localDateValue(new Date()))
     setScreen(next)
   }
+  const openPatchNotes=(version:string)=>{if(pending||auth.busy)return;setPatchOrigin(screen);setPatchVersion(version);setScreen('patch-notes')}
   const openRecord = (kind: DailyRecordKind, entry: RecordEntry) => {
     if (pending) return
     setRecordEntry(entry)
@@ -59,10 +65,11 @@ function Screens() {
   }
   const setupNotice = <><p className="notice">이 월에는 완료된 예산이 없어요. 이번 달 예산을 먼저 설정해 주세요.</p><button className="primary-button" onClick={() => { changeDate(localDateValue(new Date())); go('basic') }}>이번 달 예산 설정</button></>
   const basic = <BasicBudget key={month} go={go} month={month} locked={budgetLocks[month] ?? true} setLocked={locked => setBudgetLocks(previous => ({ ...previous, [month]: locked }))} />
-  const business = !['my','account','profile','profile-photo','settings','display-settings','service-terms','app-version','food-settings','categories','fixed-categories','transaction-categories','payment-methods','analysis'].includes(screen)
+  const business = !['my','account','profile','profile-photo','settings','display-settings','service-terms','app-version','patch-notes','food-settings','categories','fixed-categories','transaction-categories','payment-methods','analysis'].includes(screen)
   let view: React.ReactNode, ownNavigation = false
   if (screen === 'my') { view = <My go={go} showNavigation={false} reserveNavigationSpace />; ownNavigation = true }
   else if (screen === 'account' || screen === 'settings' || screen === 'display-settings' || screen === 'service-terms' || screen === 'app-version') view = <SimpleSettings type={screen} go={go} busy={pending || auth.busy} />
+  else if (screen === 'patch-notes') view = <PatchNotesScreen key={patchVersion ?? 'latest'} initialVersion={patchVersion} onBack={()=>go(patchOrigin)}/>
   else if (screen === 'profile') view = <ProfileSettingsScreen go={go}/>
   else if (screen === 'profile-photo') view = <ProfilePhotoScreen go={go}/>
   else if (screen === 'food-settings') view = <FoodSettingsScreen key={month} month={month} go={go}/>
@@ -84,12 +91,13 @@ function Screens() {
     </main>
   }
   else if (screen === 'basic') view = basic
-  else if (screen === 'home') { view = <Home showNavigation={false} go={go} month={month} changeMonth={changeMonth} selectedDate={recordDate} selectDate={changeDate} openRecord={openRecord} />; ownNavigation = true }
-  else if (screen === 'daily') { view = <Daily showNavigation={false} key={recordDate} go={go} date={recordDate} changeDate={changeDate} openRecord={openRecord} />; ownNavigation = true }
+  else if (screen === 'home') { view = <Home showNavigation={false} go={go} month={month} changeMonth={changeMonth} selectedDate={recordDate} selectDate={changeDate} openRecord={openRecord} openPatchNotes={openPatchNotes} />; ownNavigation = true }
+  else if (screen === 'daily') { view = <Daily showNavigation={false} key={recordDate} go={go} date={recordDate} changeDate={changeDate} openRecord={openRecord} openPatchNotes={openPatchNotes} />; ownNavigation = true }
   else if (screen === 'monthly') { view = <Monthly showNavigation={false} go={go} month={month} changeMonth={changeMonth} />; ownNavigation = true }
   else if (screen === 'transactions' || screen === 'memos' || screen === 'fixed-pay' || screen === 'income' || screen === 'extra') view = <RecordList key={`${screen}:${recordDate}:${recordEntry === 'new' ? 'new' : recordEntry?.id ?? 'list'}`} kind={screen} go={go} date={recordDate} changeDate={changeDate} initialEntry={recordEntry} onCloseEntry={() => go('daily')} />
   const navScreen = guide?.guideOpen ? 'monthly'
-    : ['my', 'profile', 'profile-photo', 'account', 'settings', 'display-settings', 'service-terms', 'app-version'].includes(screen) ? 'my'
+    : screen==='patch-notes' ? (['home','daily','monthly'].includes(patchOrigin)?patchOrigin:'my')
+    : ['my', 'profile', 'profile-photo', 'account', 'settings', 'display-settings', 'service-terms', 'app-version', 'patch-notes'].includes(screen) ? 'my'
     : ['basic', 'income', 'extra', 'categories', 'fixed-categories', 'transaction-categories', 'payment-methods', 'food-settings', 'analysis'].includes(screen) ? 'monthly'
     : ['transactions', 'memos', 'fixed-pay'].includes(screen) ? 'daily' : screen
   return <BackNavigation root={screen === 'home'} busy={pending || auth.busy} onHome={() => go('home')}><div className="prototype"><div className="phone-frame signed-in-frame">
@@ -108,7 +116,7 @@ function AuthGate() {
   if (auth.initializing) return <div className="prototype"><div className="phone-frame"><main className="auth-screen"><LoadingStatus className="auth-loading">로딩 중…</LoadingStatus></main></div></div>
   if (auth.bootstrapError) return <div className="prototype"><div className="phone-frame"><main className="auth-screen"><p role="alert">{auth.bootstrapError}</p><button className="primary-button" onClick={auth.retry}>다시 확인</button></main></div></div>
   if (!auth.profile) return <div className="prototype"><div className="phone-frame"><Login key={screen} signup={screen === 'signup'} go={next => { if (next === 'login' || next === 'signup') setScreen(next) }} /></div></div>
-  return <DataProvider key={auth.sessionKey} refreshToken={auth.validationRevision}><OnboardingProvider userId={auth.profile.id}><Screens /></OnboardingProvider></DataProvider>
+  return <DataProvider key={auth.sessionKey} refreshToken={auth.validationRevision}><OnboardingProvider userId={auth.profile.id}><PromotionVisibilityProvider><Screens /></PromotionVisibilityProvider></OnboardingProvider></DataProvider>
 }
 export default function App({ authApi }: { authApi?: AuthApi } = {}) {
   return <AppVersionProvider><InstallPromptProvider><AuthProvider api={authApi}><AuthGate /></AuthProvider></InstallPromptProvider></AppVersionProvider>

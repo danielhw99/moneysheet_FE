@@ -14,6 +14,7 @@ function mobileBrowser() {
 }
 type InstallState = { event: InstallEvent | null; installed: boolean; dismissed: boolean; dismiss: () => void; install: () => Promise<boolean> }
 const Context=createContext<InstallState | null>(null)
+export function useInstallPrompt() { return useContext(Context) }
 
 // Capture installability before authentication and budget queries finish.
 export function InstallPromptProvider({children}:{children:ReactNode}) {

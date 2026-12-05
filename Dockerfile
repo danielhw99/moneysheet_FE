@@ -6,6 +6,7 @@ RUN corepack enable && corepack prepare pnpm@10.34.3 --activate
 COPY moneysheetFE/package.json moneysheetFE/pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY moneysheetFE/ ./
+COPY CHANGELOG.md /CHANGELOG.md
 RUN pnpm build
 
 FROM caddy@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0 AS runtime
