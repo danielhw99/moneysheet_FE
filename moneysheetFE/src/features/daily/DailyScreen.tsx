@@ -3,7 +3,7 @@ import { useHorizontalSwipe, activateSwipeArrow } from '../../hooks/useHorizonta
 import { useUnsavedChanges } from '../../navigation/BackNavigation'
 import LoadingSpinner from '../../components/LoadingSpinner'
 import MoneyInput from '../../components/MoneyInput'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Screen, DailyRecordKind, RecordEntry } from '../../types/navigation'
 import { useDataAccess, errorMessage } from '../../data/DataProvider'
 import { useBudgetQuery, useDataQuery } from '../../data/useDataQuery'
@@ -27,6 +27,7 @@ function readBalanceCollapsed() {
 }
 
 export default function Daily({ go, date, changeDate, openRecord, openPatchNotes, showNavigation = true }: { go: (s: Screen) => void; date: string; changeDate?: (date: string) => void; showNavigation?: boolean; openPatchNotes?: (version:string)=>void; openRecord?: (kind: DailyRecordKind, entry: RecordEntry) => void }) {
+  const bannerFallback=useRef<HTMLElement>(null)
   const { pending, mutate } = useDataAccess()
   const swipe = useHorizontalSwipe({ disabled: pending, onSwipe: activateSwipeArrow })
   const query = useDataQuery(`daily:${date}`, api => api.getDaily(date))
@@ -75,7 +76,7 @@ export default function Daily({ go, date, changeDate, openRecord, openPatchNotes
   const dayTransactions = summary?.transactions ?? [], activeMemos = summary?.activeMemos ?? [], dayPayments = summary?.payments ?? []
   const transactionsNet = dayTransactions.reduce((sum, item) => sum + recordValue(item), 0)
   return (
-    <main className="app-shell">
+    <main ref={bannerFallback} tabIndex={-1} className="app-shell">
       <section className="screen-content daily-content swipe-surface" {...swipe}>
         {dateHeader}
         <QueryStatus {...query} quietLoading />
@@ -128,7 +129,7 @@ export default function Daily({ go, date, changeDate, openRecord, openPatchNotes
             {dayPayments.map(payment => <button className="fixed-row" key={payment.record.id} onClick={() => open('fixed-pay', { id: payment.record.id })}><span><b>{payment.itemName}</b><small className={payment.complete ? 'complete' : ''}>{payment.complete ? '지급 완료' : `잔여 ${won(payment.remaining)}원`} · {paymentLabel(payment.record.paymentMethodId)}</small></span><strong className="amount-expense">{won(payment.record.amount)}원</strong></button>)}
           </div>
           <button type="button" className="panel-add secondary-button" disabled={summaryBlocked || pending} onClick={() => open('fixed-pay', 'new')}><Icon name="plus" size={16} />지급 기록</button>
-        </section><PromotionCarousel placement="daily" disabled={pending} onOpenSettings={()=>go('display-settings')} onOpenRelease={openPatchNotes ?? (()=>go('patch-notes'))}/></div>
+        </section><PromotionCarousel fallbackFocusRef={bannerFallback} placement="daily" disabled={pending} onOpenSettings={()=>go('display-settings')} onOpenRelease={openPatchNotes ?? (()=>go('patch-notes'))}/></div>
       </section>
       {showNavigation && <BottomNav screen="daily" go={go} />}
     </main>

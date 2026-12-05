@@ -83,3 +83,18 @@ test('mouse dragging loops in both directions and dismissal lasts until reload',
  await page.reload({waitUntil:'domcontentloaded'})
  await expect(region).toBeVisible()
 })
+
+test('keyboard navigation and closing keep focus on mounted elements',async({page})=>{
+ const region=page.getByRole('region',{name:'머니시트 소식'})
+ await region.getByRole('button',{name:/레트로 모드 출시/}).focus()
+ await page.keyboard.press('ArrowRight');await expect(region).toBeFocused()
+ await expect(region.getByText('2 / 2')).toBeVisible()
+ await page.waitForTimeout(300)
+ await page.keyboard.press('ArrowLeft');await expect(region).toBeFocused()
+ await expect(region.getByText('1 / 2')).toBeVisible()
+ const close=region.getByRole('button',{name:'배너 닫기'})
+ await close.focus();await page.keyboard.press('Enter')
+ await page.getByRole('button',{name:'취소',exact:true}).click();await expect(close).toBeFocused()
+ await page.keyboard.press('Enter');await page.getByRole('button',{name:'배너 숨기기',exact:true}).click()
+ await expect(region).toHaveCount(0);await expect(page.locator('main.app-shell')).toBeFocused()
+})

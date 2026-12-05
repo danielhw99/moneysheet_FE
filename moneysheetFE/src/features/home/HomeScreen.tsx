@@ -32,6 +32,7 @@ export default function Home({ go, month, changeMonth, selectedDate, selectDate,
   selectedDate: string; selectDate: (date: string) => void;
   openPatchNotes?: (version:string)=>void; showNavigation?: boolean; openRecord?: (kind: DailyRecordKind, entry: RecordEntry) => void;
 }) {
+  const bannerFallback=useRef<HTMLElement>(null)
   const { pending } = useDataAccess()
   const swipe = useHorizontalSwipe({ disabled: pending, onSwipe: activateSwipeArrow })
   const [lastPicked, setLastPicked] = useState<string | null>(null)
@@ -52,10 +53,10 @@ export default function Home({ go, month, changeMonth, selectedDate, selectDate,
   const calendarDays = Array.from({ length: Math.ceil((firstWeekday + daysInMonth) / 7) * 7 }, (_, index) => index - firstWeekday + 1)
   const today = localDateValue(new Date())
   return (
-    <main className="app-shell">
+    <main ref={bannerFallback} tabIndex={-1} className="app-shell">
       <section className="screen-content home-content home-calendar-content swipe-surface" {...swipe}>
         <HomeMonthHeader month={month} changeMonth={changeMonth} disabled={pending} />
-        <PromotionCarousel disabled={pending} onOpenSettings={()=>go('display-settings')} onOpenRelease={openPatchNotes ?? (()=>go('patch-notes'))}/>
+        <PromotionCarousel fallbackFocusRef={bannerFallback} disabled={pending} onOpenSettings={()=>go('display-settings')} onOpenRelease={openPatchNotes ?? (()=>go('patch-notes'))}/>
         {query.error ? <QueryStatus {...query} /> : summary && query.loading ? <QueryStatus {...query} quietLoading /> : null}
         <div className="legend">
           <span><i className="dot blue" />내역</span><span><i className="dot red" />고정지출</span>
