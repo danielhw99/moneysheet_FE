@@ -44,3 +44,12 @@ it('links the manifest and iPhone icon in the HTML shell', () => {
  expect(icon.readUInt32BE(16)).toBe(180)
  expect(icon.readUInt32BE(20)).toBe(180)
 })
+
+it('requests a fixed mobile viewport without changing the safe area contract', () => {
+ const html = readFileSync(`${root}/index.html`, 'utf8')
+ const viewport = html.match(/name="viewport" content="([^"]+)"/)?.[1]
+ expect(viewport).toContain('initial-scale=1.0')
+ expect(viewport).toContain('maximum-scale=1.0')
+ expect(viewport).toContain('user-scalable=no')
+ expect(viewport).toContain('viewport-fit=cover')
+})
