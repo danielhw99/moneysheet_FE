@@ -43,10 +43,16 @@ export default function SimpleSettings({ type, go, busy = false }: { busy?: bool
   return (
     <main className="detail-shell settings-screen">
       <Header title={type === 'account' ? '계정관리' : '설정'} onBack={() => go('my')} />
-      {type === 'account' ? <AccountManagement /> : <div className="menu-list settings-menu">
-        <button type="button" onClick={() => go('display-settings')}><span>화면 설정</span><Icon name="chevron" /></button>
-        <button type="button" onClick={() => go('service-terms')}><span>서비스 약관</span><Icon name="chevron" /></button>
-        <button type="button" onClick={() => go('app-version')}><span>어플리케이션 버전 정보</span><Icon name="chevron" /></button>
+      {type === 'account' ? <AccountManagement /> : <div className="settings-groups">
+        <section className="settings-group" aria-label="화면 설정"><h2>화면 설정</h2><div className="menu-list">
+          <button type="button" onClick={() => go('display-settings')}><span>화면 설정</span><Icon name="chevron" /></button>
+        </div></section>
+        <section className="settings-group" aria-label="서비스 약관"><h2>서비스 약관</h2><div className="menu-list">
+          <button type="button" onClick={() => go('service-terms')}><span>서비스 약관</span><Icon name="chevron" /></button>
+        </div></section>
+        <section className="settings-group" aria-label="애플리케이션 정보"><h2>애플리케이션 정보</h2><div className="menu-list">
+          <button type="button" onClick={() => go('app-version')}><span>어플리케이션 버전 정보</span><Icon name="chevron" /></button>
+        </div></section>
       </div>}
     </main>
   )
