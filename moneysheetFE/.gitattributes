@@ -147,3 +147,7 @@
 
 # Small install icons must be present in normal CI and Docker checkouts.
 public/icons/*.png -filter -diff -merge -text
+
+# Small runtime fonts and guide screenshots must be available without LFS.
+public/fonts/galmuri/*.woff2 -filter -diff -merge -text
+public/guides/app-settings.png -filter -diff -merge -text
