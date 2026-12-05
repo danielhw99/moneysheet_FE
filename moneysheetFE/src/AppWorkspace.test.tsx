@@ -3,6 +3,8 @@ import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, afterEach, expect, it, vi } from 'vitest'
 import App from './App'
+import { mockDialog } from './test/mockDialog'
+mockDialog()
 import { httpClient } from './api/httpClient'
 import { financeResponse, profile, today, budget, home as homeSummary } from './test/financeFixtures'
 import type { AuthApi } from './features/auth/authApi'
@@ -19,7 +21,13 @@ it('shows a centered profile with a working profile settings path and existing m
  expect(screen.getByRole('button',{name:/^설정$/})).toBeInTheDocument()
  expect(screen.getByRole('button',{name:'로그아웃'})).toBeInTheDocument()
  await userEvent.click(screen.getByRole('button',{name:'프로필 설정'}))
- expect(await screen.findByLabelText('닉네임')).toHaveValue(profile.nickname)
+ await userEvent.click(await screen.findByRole('button',{name:'닉네임 수정'}))
+ expect(screen.getByRole('dialog',{name:'닉네임 수정'})).toBeInTheDocument()
+ expect(screen.getByLabelText('닉네임')).toHaveValue(profile.nickname)
+ await userEvent.click(screen.getByRole('button',{name:'취소'}))
+ await userEvent.click(screen.getByRole('button',{name:'프로필 사진 편집'}))
+ expect(await screen.findByLabelText('사진 선택')).toBeInTheDocument()
+ expect(screen.getByRole('button',{name:'MY'})).toHaveAttribute('aria-current','page')
  expect(screen.queryByRole('button',{name:/사진 업로드/})).not.toBeInTheDocument()
 })
 it('moves directly to a selected supported month and retains the same month date',async()=>{

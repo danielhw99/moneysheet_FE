@@ -30,6 +30,7 @@ while (queue.length) {
 }
 const runtime = Object.keys(JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8')).dependencies || {});
 if (runtime.some(name => !['react','react-dom'].includes(name))) throw new Error('Review new production dependencies before generating notices');
+rows.push({name:'Galmuri11',version:'source 71e1cacf1437a11220307120e63e30bc275312d4',license:'OFL-1.1',text:fs.readFileSync(path.join(root,'public/fonts/galmuri/OFL.txt'),'utf8')});
 rows.sort((a,b)=>a.name.localeCompare(b.name,'en'));
 const output = path.join(root,'src/features/legal/opensource.generated.json');
 const content = JSON.stringify(rows,null,2) + '\n';

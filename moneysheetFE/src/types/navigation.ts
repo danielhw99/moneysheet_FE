@@ -14,6 +14,7 @@ export type Screen =
   | 'extra'
   | 'account'
   | 'profile'
+  | 'profile-photo'
   | 'settings'
   | 'display-settings'
   | 'service-terms'

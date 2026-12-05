@@ -1,0 +1,4 @@
+Galmuri11 Regular/Bold
+https://github.com/quiple/galmuri
+Source commit: 71e1cacf1437a11220307120e63e30bc275312d4
+License: SIL OFL 1.1 (OFL.txt)
