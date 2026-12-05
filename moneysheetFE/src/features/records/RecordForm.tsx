@@ -1,3 +1,4 @@
+import { InlineCreationGroup } from '../../components/InlineCreationGroup'
 import { useUnsavedChanges } from '../../navigation/BackNavigation'
 import AppSelect from '../../components/AppSelect'
 import MoneyInput from '../../components/MoneyInput'
@@ -96,7 +97,7 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
     try { await onDelete() } catch (error) { if (active.current) setError(errorMessage(error)) }
     finally { working.current = false; if (active.current) setSubmitting(false) }
   }
-  return <form className="record-form" onSubmit={event => { event.preventDefault(); void submit() }} noValidate
+  return <InlineCreationGroup><form className="record-form" onSubmit={event => { event.preventDefault(); void submit() }} noValidate
     onCompositionStartCapture={() => { composing.current = true }} onCompositionEndCapture={() => { composing.current = false }}
     onKeyDownCapture={event => {
       if ((event.key === 'Enter' || event.code === 'Enter') && (composing.current || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229)) {
@@ -133,5 +134,5 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
     {kind === 'transactions' && <button type="button" className="secondary-button record-save" onClick={() => void submit(true)}>저장 및 계속 이어쓰기</button>}
     {item && <button type="button" className="delete-button" onClick={() => void remove()}>삭제</button>}
     </fieldset>
-  </form>
+  </form></InlineCreationGroup>
 }

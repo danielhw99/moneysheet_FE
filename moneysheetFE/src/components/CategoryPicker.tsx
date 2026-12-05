@@ -1,3 +1,4 @@
+import { useInlineCreation } from './InlineCreationGroup'
 import { useUnsavedChanges } from '../navigation/BackNavigation'
 import AppSelect from './AppSelect'
 import LoadingSpinner from './LoadingSpinner'
@@ -14,13 +15,13 @@ export default function CategoryPicker({ value, onChange, scope, direction, opti
   const { pending, mutate } = useDataAccess()
   const query = useDataQuery(`categories:${scope}:${direction ?? ''}`, api => api.getCategories({ scope, direction }))
   const statusId = useId()
-  const [adding, setAdding] = useState(false)
+  const [adding, setAdding] = useInlineCreation()
   const [name, setName] = useState('')
   const [error, setError] = useState('')
   const [created, setCreated] = useState<Readonly<Category> | null>(null)
   const choices = query.data ?? []
   const displayed = created && !choices.some(item => item.id === created.id) ? [...choices, created] : choices
-  useUnsavedChanges(adding && name !== '')
+  useUnsavedChanges(name !== '')
   const cancel = () => { setAdding(false); setName(''); setError('') }
   const add = async () => {
     if (pending) return

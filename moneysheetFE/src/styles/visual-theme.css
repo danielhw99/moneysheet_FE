@@ -403,3 +403,12 @@ html { touch-action: pan-x pan-y; }
 .app-select-trigger:disabled { background: var(--surface); cursor: default; }
 .category-select-field:has(.loading-spinner) .app-select-trigger { padding-right: 54px; }
 .app-select-dialog button:focus-visible { outline: 2px solid var(--primary-dark); outline-offset: -3px; }
+
+/* Keep selectors side by side, while their inline creation forms use the full row. */
+.record-selection-row > .category-picker { display: contents; }
+.record-selection-row > .category-picker > .field { grid-row: 1; }
+.record-selection-row > .category-picker:first-child > .field { grid-column: 1; }
+.record-selection-row > .category-picker:nth-child(2) > .field { grid-column: 2; }
+.record-selection-row > .category-picker > :is(.category-add, .category-picker-status) { grid-column: 1 / -1; }
+/* The second selector's creation heading stays directly below that selector. */
+.record-selection-row > .category-picker:nth-child(2) > .category-add > legend { margin-inline-start: calc(50% + 6px); }

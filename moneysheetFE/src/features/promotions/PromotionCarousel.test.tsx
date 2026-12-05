@@ -1,0 +1,93 @@
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
+import { mockDialog } from '../../test/mockDialog'
+import { InstallPromptProvider } from '../../pwa/AutoInstallPrompt'
+import PromotionCarousel from './PromotionCarousel'
+import { PromotionVisibilityProvider } from './PromotionVisibility'
+mockDialog()
+function swipe(dx:number) {
+ const region=screen.getByRole('region',{name:'머니시트 소식'})
+ fireEvent.touchStart(region,{touches:[{identifier:1,clientX:200,clientY:100}]})
+ fireEvent.touchEnd(region,{touches:[],changedTouches:[{identifier:1,clientX:200+dx,clientY:100}]})
+ const event=new Event('transitionend',{bubbles:true});Object.defineProperty(event,'propertyName',{value:'transform'})
+ fireEvent(region.querySelector('.promo-track')!,event)
+}
+
+afterEach(()=>{vi.unstubAllGlobals();localStorage.clear()})
+
+it('opens display settings for retro and shows installation instructions on the second slide',async()=>{
+ const open=vi.fn(),settings=vi.fn();render(<InstallPromptProvider><PromotionCarousel onOpenRelease={open} onOpenSettings={settings}/></InstallPromptProvider>)
+ fireEvent.click(screen.getByRole('button',{name:/레트로 모드 출시/}))
+ expect(settings).toHaveBeenCalledTimes(1)
+ expect(open).not.toHaveBeenCalled()
+ expect(screen.getByRole('button',{name:/레트로 모드 출시/})).toHaveTextContent('화면 설정 열기')
+ swipe(-100)
+ expect(screen.getByText('2 / 2')).toBeInTheDocument()
+ fireEvent.click(screen.getByRole('button',{name:/앱으로 더 편하게/}))
+ expect(await screen.findByRole('alertdialog',{name:'홈 화면에 MoneySheet 추가'})).toBeInTheDocument()
+})
+
+it('hides the installation promotion after installation',()=>{
+ render(<InstallPromptProvider><PromotionCarousel onOpenRelease={vi.fn()}/></InstallPromptProvider>)
+ act(()=>window.dispatchEvent(new Event('appinstalled')))
+ expect(screen.queryByText('앱으로 더 편하게')).not.toBeInTheDocument()
+ expect(screen.getByText('1 / 1')).toBeInTheDocument()
+ expect(screen.queryByRole('button',{name:'다음 소식'})).not.toBeInTheDocument()
+})
+
+it('swipes inside the banner without activating a release or installation',()=>{
+ const open=vi.fn();render(<PromotionCarousel onOpenRelease={open}/>)
+ const region=screen.getByRole('region',{name:'머니시트 소식'})
+ fireEvent.touchStart(region,{touches:[{identifier:1,clientX:200,clientY:100}]})
+ fireEvent.touchEnd(region,{touches:[],changedTouches:[{identifier:1,clientX:100,clientY:100}]})
+ expect(screen.getByText('2 / 2')).toBeInTheDocument()
+ fireEvent.click(screen.getByRole('button',{name:/앱으로 더 편하게/}),{detail:1})
+ expect(screen.queryByRole('dialog')).not.toBeInTheDocument();expect(open).not.toHaveBeenCalled()
+})
+
+it('keeps disabled promotions from changing pages or navigating',()=>{
+ const open=vi.fn();render(<PromotionCarousel onOpenRelease={open} disabled/>)
+ fireEvent.click(screen.getByRole('button',{name:/레트로 모드 출시/}))
+ expect(screen.getByRole('button',{name:'배너 닫기'})).toBeDisabled();swipe(-100);expect(screen.getByText('1 / 2')).toBeInTheDocument();expect(open).not.toHaveBeenCalled()
+})
+
+it('supports HTTPS advertisement links with safe new-tab attributes',()=>{
+ const ad={id:'ad',title:'광고 안내',description:'Example',image:'promotions/retro-v1.webp',tone:'retro' as const,kind:'advertisement' as const,href:'https://example.com/'}
+ const view=render(<PromotionCarousel onOpenRelease={vi.fn()} items={[ad]}/>)
+ expect(screen.getByRole('link')).toHaveAttribute('href','https://example.com/')
+ expect(screen.getByRole('link')).toHaveAttribute('rel','noopener noreferrer sponsored')
+ view.rerender(<PromotionCarousel onOpenRelease={vi.fn()} items={[{...ad,href:'javascript:alert(1)'}]}/>)
+ expect(screen.queryByRole('link')).not.toBeInTheDocument()
+})
+
+it('asks before temporarily hiding the banner and allows cancellation',async()=>{
+ render(<PromotionCarousel onOpenRelease={vi.fn()}/>)
+ fireEvent.click(screen.getByRole('button',{name:'배너 닫기'}))
+ expect(screen.getByRole('dialog',{name:'일시적으로 배너를 제거합니다'})).toBeInTheDocument()
+ fireEvent.click(screen.getByRole('button',{name:'취소'}))
+ expect(screen.getByRole('region',{name:'머니시트 소식'})).toBeInTheDocument()
+ fireEvent.click(screen.getByRole('button',{name:'배너 닫기'}))
+ fireEvent.click(screen.getByRole('button',{name:'배너 숨기기'}))
+ expect(screen.queryByRole('region',{name:'머니시트 소식'})).not.toBeInTheDocument()
+})
+
+it('loops from the final slide to the first and back without duplicate interactive slides',()=>{
+ render(<PromotionCarousel onOpenRelease={vi.fn()}/>)
+ swipe(-100);expect(screen.getByText('2 / 2')).toBeInTheDocument()
+ swipe(-100);expect(screen.getByText('1 / 2')).toBeInTheDocument()
+ swipe(100);expect(screen.getByText('2 / 2')).toBeInTheDocument()
+ expect(screen.queryByRole('button',{name:'다음 소식'})).not.toBeInTheDocument()
+ expect(document.querySelectorAll('.promo-slide:not([inert])')).toHaveLength(1)
+})
+
+it('keeps hiding across screen remounts, independently by placement, until the provider resets',()=>{
+ const view=render(<PromotionVisibilityProvider><PromotionCarousel key="one" onOpenRelease={vi.fn()}/></PromotionVisibilityProvider>)
+ fireEvent.click(screen.getByRole('button',{name:'배너 닫기'}));fireEvent.click(screen.getByRole('button',{name:'배너 숨기기'}))
+ view.rerender(<PromotionVisibilityProvider><PromotionCarousel key="two" onOpenRelease={vi.fn()}/></PromotionVisibilityProvider>)
+ expect(screen.queryByRole('region')).not.toBeInTheDocument()
+ view.rerender(<PromotionVisibilityProvider><PromotionCarousel key="daily" placement="daily" onOpenRelease={vi.fn()}/></PromotionVisibilityProvider>)
+ expect(screen.getByRole('region')).toBeInTheDocument()
+ view.unmount()
+ render(<PromotionVisibilityProvider><PromotionCarousel onOpenRelease={vi.fn()}/></PromotionVisibilityProvider>)
+ expect(screen.getByRole('region')).toBeInTheDocument()
+})

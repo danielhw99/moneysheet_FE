@@ -1,0 +1,17 @@
+.patch-notes-screen { display: flex; flex-direction: column; }
+.patch-notes-screen > .topbar { flex-shrink: 0; }
+.patch-notes-content { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; }
+.patch-notes-intro { margin: 0 0 16px; color: var(--secondary); font-size: calc(13px + var(--font-size-adjustment, 0px)); line-height: 1.6; }
+.release-versions { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 12px; }
+.release-versions button { flex: 0 0 auto; min-height: 44px; padding: 8px 16px; border: 1px solid var(--divider); border-radius: var(--radius-md); background: var(--background); color: var(--secondary); font-weight: 700; }
+.release-versions button[aria-pressed="true"] { background: var(--primary-soft); color: var(--primary-dark); border-color: var(--primary-dark); }
+.release-detail { display: grid; gap: 12px; padding: 8px 0 12px; overflow-wrap: anywhere; }
+.release-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 8px 0; }
+.release-heading span, .release-heading time { color: var(--secondary); font-size: calc(12px + var(--font-size-adjustment, 0px)); }
+.release-heading h2 { margin: 2px 0 0; font-size: calc(28px + var(--font-size-adjustment, 0px)); font-weight: 700; }
+.release-section { padding: 16px; border: 1px solid var(--divider); border-radius: var(--radius-md); background: var(--surface); }
+.release-section h3 { margin: 0 0 10px; font-size: calc(14px + var(--font-size-adjustment, 0px)); font-weight: 700; }
+.release-section ul { margin: 0; padding-left: 18px; list-style: disc; }
+.release-section li { font-size: calc(13px + var(--font-size-adjustment, 0px)); line-height: 1.75; }
+.release-section li + li { margin-top: 6px; }
+.app-info-links { margin-top: 20px; }
