@@ -1,6 +1,6 @@
 export type TutorialPage = { title: string; lead: string; paragraphs: string[]; example?: readonly (readonly [string,string])[]; tip?: string; warning?: string; image?: {src:string;alt:string} }
 export const tutorialPages: readonly TutorialPage[] = [
- {title:'Moneysheet 사용 방법 가이드',lead:'Moneysheet는 기존 장부 앱과는 다릅니다.',paragraphs:['기록만 하고 관리하지 못했던 모습은 잊으세요', '이제부턴 Moneysheet로 습관을 만들어드립니다.']},
+ {title:'Moneysheet 사용 방법 가이드',image:{src:'guides/visual/01-welcome.svg',alt:'초록색 머니시트 장부와 달력, 동전으로 예산·기록·확인을 표현한 환영 그림'},lead:'Moneysheet는 기존 장부 앱과는 다릅니다.',paragraphs:['기록만 하고 관리하지 못했던 모습은 잊으세요', '이제부턴 Moneysheet로 습관을 만들어드립니다.']},
  {title:'계좌 세팅',lead:'주로 쓰는 계좌, 고정비 관리 계좌를 구분해주세요.',
     example:[['[주로 사용할 계좌를 하나를 선택해주세요.]', 'Main계좌'],
              ['- 해당 계좌의 입출금 내역을 기록할거에요.',''],

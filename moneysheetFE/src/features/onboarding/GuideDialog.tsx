@@ -31,7 +31,7 @@ export default function GuideDialog({onFinish}:{onFinish?:()=>void}) {
  return <dialog ref={dialog} className="guide-dialog tutorial-dialog" aria-labelledby="guide-title" onCancel={e=>{e.preventDefault();finish(false)}}>
   <header className="tutorial-header"><span>사용 가이드</span>{!last&&<button className="text-button" onClick={()=>finish(false)}>건너뛰기</button>}<span className="tutorial-progress" aria-label="진행 상황">{index+1} / {tutorialPages.length}</span></header>
   <div className="tutorial-body" ref={body}><h2 id="guide-title" ref={heading} tabIndex={-1}>{page.title}</h2><p className="tutorial-lead">{page.lead}</p>
-   {page.image&&<figure className="tutorial-screenshot"><img src={import.meta.env.BASE_URL+page.image.src} alt={page.image.alt} width="472" height="668"/><figcaption>앱 설정 메뉴 예시</figcaption></figure>}
+   {page.image&&<figure className="tutorial-screenshot"><img src={import.meta.env.BASE_URL+page.image.src} alt={page.image.alt} width="472" height="668"/><figcaption>{page.title} 예시</figcaption></figure>}
    {page.example&&<section className="tutorial-example" aria-label="설명용 예시"><small>예시</small><dl>{page.example.map(([label,value],exampleIndex)=><div key={exampleIndex}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></section>}
    {page.paragraphs.map((text,paragraphIndex)=><p key={paragraphIndex}>{text}</p>)}
    {page.tip&&<aside className="tutorial-tip"><b>💡 tip</b><p>{page.tip}</p></aside>}
