@@ -26,10 +26,10 @@ export default function AppSelect({ onValueChange, children, disabled, value, na
   chosen?.scrollIntoView?.({ block: 'nearest' })
   return () => {
    if (element?.open) element.close()
-   if (trigger.current?.isConnected && !trigger.current.disabled) trigger.current.focus({ preventScroll: true })
+   if (trigger.current?.isConnected && !trigger.current.matches(':disabled')) trigger.current.focus({ preventScroll: true })
   }
  }, [open, disabled])
- const show = () => { if (!disabled && !trigger.current?.disabled) setOpen(true) }
+ const show = () => { if (!disabled && !trigger.current?.matches(':disabled')) setOpen(true) }
  return <>
   {name && <input type="hidden" name={name} value={value ?? ''} disabled={disabled} />}
   <button {...props} type="button" ref={trigger} className={`app-select-trigger ${className ?? ''}`} disabled={disabled}
@@ -62,7 +62,7 @@ export default function AppSelect({ onValueChange, children, disabled, value, na
    <div className="app-select-options" role="listbox" aria-label={props['aria-label'] ?? '카테고리 선택'}>
     {options.map(option=><button type="button" role="option" data-value={String(option.props.value)} key={option.props.value} disabled={option.props.disabled}
      aria-selected={String(option.props.value)===String(value)}
-     onClick={()=>{if(trigger.current?.disabled)return;close();onValueChange(String(option.props.value))}}>
+     onClick={()=>{if(trigger.current?.matches(':disabled'))return;close();onValueChange(String(option.props.value))}}>
      <span>{option.props.children}</span><span aria-hidden="true">{String(option.props.value)===String(value)?'✓':''}</span>
     </button>)}
    </div>

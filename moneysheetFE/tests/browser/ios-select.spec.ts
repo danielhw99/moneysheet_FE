@@ -9,19 +9,22 @@ test.beforeEach(async ({ page }) => {
 
 test('touch selection closes once and stays closed in wrapping labels', async ({ page }) => {
  const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message))
- for(const [label,option] of [['카테고리','식비'],['결제수단','신용카드'],['고정비 항목','월세']]) {
+ for(const [label,option,counter] of [['카테고리','식비','category'],['결제수단','신용카드','payment'],['고정비 항목','월세','fixed']]) {
   const trigger=page.getByRole('combobox',{name:new RegExp('^'+label)})
   await expect(trigger).toBeEnabled()
   for(let repeat=0;repeat<2;repeat++) {
+   const countsBefore=JSON.parse(await page.getByLabel('선택 횟수').innerText())
    await trigger.tap()
    await expect(page.locator('dialog[open]')).toHaveCount(1)
    await page.getByRole('option',{name:option,exact:true}).tap()
    await expect(page.locator('dialog[open]')).toHaveCount(0)
    await expect(trigger).toContainText(option)
    await expect(trigger).toBeFocused()
+   await expect(page.getByLabel('선택 횟수')).toHaveText(JSON.stringify({...countsBefore,[counter]:countsBefore[counter]+1}))
    // Include compatibility clicks/focus events arriving after touchend.
    await page.waitForTimeout(350)
    await expect(page.locator('dialog[open]')).toHaveCount(0)
+   expect(JSON.parse(await page.getByLabel('선택 횟수').innerText())[counter]).toBe(countsBefore[counter]+1)
   }
  }
  expect(errors).toEqual([])
@@ -38,8 +41,12 @@ test('close, backdrop, disabled choice and keyboard paths stay usable', async ({
  await expect(page.locator('dialog[open]')).toHaveCount(0)
  await trigger.focus();await page.keyboard.press('Enter');await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter')
  await expect(trigger).toContainText('월세')
+ const triggers=[trigger,page.getByRole('combobox',{name:/^카테고리/}),page.getByRole('combobox',{name:'결제수단',exact:true})]
+ for(const item of triggers)await expect(item).toBeEnabled()
  await page.getByRole('button',{name:'입력 잠금 전환'}).tap()
- await expect(trigger).toBeDisabled()
+ for(const item of triggers)await expect(item).toBeDisabled()
+ await page.getByRole('button',{name:'입력 잠금 전환'}).tap()
+ for(const item of triggers)await expect(item).toBeEnabled()
 })
 
 test('nested year and month dialogs do not reopen or dismiss their parent', async ({ page }) => {

@@ -14,7 +14,7 @@
     "check": "pnpm legal:check && pnpm test && pnpm typecheck && pnpm build",
     "legal:generate": "node scripts/generate-legal-notices.cjs",
     "legal:check": "node scripts/generate-legal-notices.cjs --check",
-    "test:browser": "playwright test"
+    "test:browser": "tsc --project tsconfig.browser.json && playwright test"
   },
   "dependencies": {
     "react": "^19.0.0",
