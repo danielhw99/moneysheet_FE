@@ -3,7 +3,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { AuthProvider, useAuth } from '../auth/AuthProvider'
 import { createAuthApi } from '../auth/authApi'
 import { ApiError } from '../../api/httpClient'
-import ProfileSettingsScreen from './ProfileSettingsScreen'
+import ProfileSettingsScreen from './ProfilePhotoScreen'
+import { mockDialog } from '../../test/mockDialog'
+mockDialog()
 
 const original={id:'7',email:'user@example.com',nickname:'Nick',avatarUrl:'/api/v1/me/avatar?v='+'a'.repeat(32)}
 const createUrl=vi.fn(()=> 'blob:preview'),revokeUrl=vi.fn()
@@ -42,8 +44,6 @@ it('rejects unsupported and oversized files without uploading and cleans a previ
  unmount();expect(revokeUrl).toHaveBeenCalledWith('blob:preview')
 })
 it('asks before deleting and restores initials after successful deletion',async()=>{
- HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','')}
- HTMLDialogElement.prototype.close=function(){this.removeAttribute('open')}
  const {api}=setup();const deleteButton=await screen.findByRole('button',{name:'사진 삭제'})
  deleteButton.focus()
  fireEvent.click(deleteButton)
@@ -55,8 +55,6 @@ it('asks before deleting and restores initials after successful deletion',async(
  expect(screen.getByLabelText('사진 선택')).toHaveFocus()
 })
 it('restores focus to delete button when deletion is cancelled',async()=>{
- HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','')}
- HTMLDialogElement.prototype.close=function(){this.removeAttribute('open')}
  setup();const deleteButton=await screen.findByRole('button',{name:'사진 삭제'})
  deleteButton.focus()
  fireEvent.click(deleteButton)

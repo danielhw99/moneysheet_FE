@@ -68,6 +68,10 @@
 .profile-centered .profile-photo { object-fit: cover; display: block; }
 .profile-settings-screen { display: flex; flex-direction: column; }
 .profile-settings-screen > .topbar { flex-shrink: 0; }
+.profile-name-summary { margin: 0 18px 24px; padding: 20px 0; border-top: 1px solid var(--divider); display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.profile-name-summary > div { min-width: 0; display: grid; gap: 8px; overflow-wrap: anywhere; }
+.profile-name-summary button { flex-shrink: 0; }
+.nickname-dialog .nickname-form { gap: 16px; }
 .profile-settings-body { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 24px; }
 .profile-photo-editor { gap: 16px; }
 .profile-photo-editor .field { width: 100%; text-align: left; }
