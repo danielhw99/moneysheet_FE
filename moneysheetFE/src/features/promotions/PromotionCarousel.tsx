@@ -1,7 +1,7 @@
 import FeedbackDialog from '../../components/FeedbackDialog'
 import { usePromotionVisibility } from './PromotionVisibility'
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type TouchEvent, type RefObject } from 'react'
-import { INSTALL_LABEL, useInstallAction } from '../../pwa/AutoInstallPrompt'
+import { useInstallAction } from '../../pwa/AutoInstallPrompt'
 import './promotions.css'
 
 type Promotion = { id: string; title: string; description: string; image: string; tone: 'retro' | 'install' } & (
@@ -9,7 +9,7 @@ type Promotion = { id: string; title: string; description: string; image: string
 )
 export const promotions: readonly Promotion[] = [
  {id:'retro',kind:'settings',title:'레트로 모드 출시',description:'익숙한 머니시트에 레트로 감성을 더해보세요.',image:'promotions/retro-v1.webp',tone:'retro'},
- {id:'install',kind:'install',title:INSTALL_LABEL,description:'',image:'promotions/install-v1.webp',tone:'install'},
+ {id:'install',kind:'install',title:'Moneysheet Download',description:'',image:'promotions/install-v1.webp',tone:'install'},
 ]
 
 export default function PromotionCarousel({onOpenRelease,onOpenSettings,fallbackFocusRef,placement='home',disabled=false,items=promotions}:{
@@ -18,7 +18,7 @@ export default function PromotionCarousel({onOpenRelease,onOpenSettings,fallback
  const install=useInstallAction()
  const [hidden,dismiss]=usePromotionVisibility(placement)
  const [closeOpen,setCloseOpen]=useState(false)
- const [paused,setPaused]=useState(false),[hovered,setHovered]=useState(false)
+ const [hovered,setHovered]=useState(false)
  const carousel=useRef<HTMLElement>(null)
  const visible=items.filter(item=>!(item.kind==='install' && install?.installed) && (item.kind!=='advertisement'||/^https:\/\//i.test(item.href)))
  const [cursor,setCursor]=useState(1),[moving,setMoving]=useState(false),[dragX,setDragX]=useState(0)
@@ -30,16 +30,15 @@ export default function PromotionCarousel({onOpenRelease,onOpenSettings,fallback
  // Reset the five-second period after a manual move. Never move a focused link
  // into an inert slide or interfere with a gesture, dialog or background tab.
  useEffect(()=>{
-  if(!loop||blocked||hidden||paused||hovered||closeOpen)return
+  if(!loop||blocked||hidden||hovered||closeOpen)return
   const timer=window.setInterval(()=>{
    const focused=document.activeElement
    if(document.hidden||gesture.current||document.querySelector('dialog[open]'))return
-   // This persistent control can keep focus when the user resumes playback.
-   if(carousel.current?.contains(focused)&&!focused?.closest('.promo-rotation'))return
+   if(carousel.current?.contains(focused))return
    setMoving(true);setCursor(value=>value+1)
   },5000)
   return()=>window.clearInterval(timer)
- },[loop,blocked,hidden,paused,hovered,closeOpen,cursor,count])
+ },[loop,blocked,hidden,hovered,closeOpen,cursor,count])
  const next=(offset:number)=>{if(!blocked&&!moving&&loop){setMoving(true);setCursor(value=>value+offset)}}
  const activate=async(item:Promotion)=>{
   if(blocked||moving)return
@@ -91,14 +90,14 @@ export default function PromotionCarousel({onOpenRelease,onOpenSettings,fallback
   <div className="promo-window"><div className="promo-track" onTransitionEnd={event=>{if(event.target===event.currentTarget&&event.propertyName==='transform')finish()}} style={{transform:`translateX(calc(-${(loop?cursor:0)*100}% + ${dragX}px))`,transition:dragX!==0||!moving?'none':undefined}}>
    {slides.map((item,position)=>{
     const clone=loop&&(position===0||position===count+1),selected=!clone&&(loop?position-1:position)===active
-    const content=<><div className="promo-text">{item.kind!=='install'&&<small>{item.kind==='advertisement'?'광고':'새 기능'}</small>}<strong>{item.title}</strong><p>{item.description}</p>{item.kind!=='install'&&<span>{item.kind==='settings'?'화면 설정 열기':item.kind==='release'?'패치노트 보기':'자세히 보기'} ↗</span>}</div><img src={import.meta.env.BASE_URL+item.image} alt="" width={1254} height={1254} loading={selected?'eager':'lazy'} draggable={false} decoding="async"/></>
+    const content=<><div className="promo-text">{item.kind==='install'?<><strong className="promo-install-title"><span>Moneysheet</span>{' '}<span className="promo-download-line"><span>Download</span>{' '}<img className="promo-install-badge" src={import.meta.env.BASE_URL+'promotions/install-button-v2.webp'} alt="설치" width={76} height={25} draggable={false}/></span></strong></>:<><small>{item.kind==='advertisement'?'광고':'새 기능'}</small><strong>{item.title}</strong><p>{item.description}</p><span>{item.kind==='settings'?'화면 설정 열기':item.kind==='release'?'패치노트 보기':'자세히 보기'} ↗</span></>}</div><img className="promo-artwork" src={import.meta.env.BASE_URL+item.image} alt="" width={1254} height={1254} loading={selected?'eager':'lazy'} draggable={false} decoding="async"/></>
     return <div key={`${item.id}:${position}`} className="promo-slide" data-tone={item.tone} aria-hidden={!selected} inert={!selected}>
      {clone?<div className="promo-creative">{content}</div>:item.kind==='advertisement'?<a className="promo-creative" href={blocked?undefined:item.href} target="_blank" rel="noopener noreferrer sponsored" aria-disabled={blocked} tabIndex={blocked?-1:0}>{content}</a>
       :<button type="button" className="promo-creative" disabled={blocked} onClick={()=>void activate(item)}>{content}</button>}
     </div>
    })}
   </div></div>
-  <div className="promo-controls">{loop&&<button type="button" className="promo-rotation" aria-label={paused?'배너 자동 전환 시작':'배너 자동 전환 일시정지'} disabled={blocked} onClick={()=>setPaused(value=>!value)}>{paused?'▶':'Ⅱ'}</button>}<span aria-live={paused?'polite':'off'}>{active+1} / {count}</span></div>
+  <div className="promo-controls" role="group" aria-label="배너 페이지">{visible.map((item,index)=><span key={item.id} className="promo-page" role="img" aria-label={`${index+1}번째 배너`} aria-current={index===active?'true':undefined}/>)}</div>
   <FeedbackDialog fallbackFocusRef={fallbackFocusRef} focusAfterConfirm="fallback" open={closeOpen} mode="confirm" title="일시적으로 배너를 제거합니다" description="이 화면의 배너를 숨길까요? 새로고침하면 다시 표시됩니다." cancelLabel="취소" confirmLabel="배너 숨기기" confirmDisabled={blocked} onClose={()=>setCloseOpen(false)} onConfirm={dismiss}/>
  </section>
 }

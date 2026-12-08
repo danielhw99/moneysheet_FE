@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { mockDialog } from '../../test/mockDialog'
 import { InstallPromptProvider } from '../../pwa/AutoInstallPrompt'
@@ -24,8 +24,8 @@ it('opens display settings for retro and shows installation instructions on the 
  expect(open).not.toHaveBeenCalled()
  expect(screen.getByRole('button',{name:/레트로 모드 출시/})).toHaveTextContent('화면 설정 열기')
  swipe(-100)
- expect(screen.getByText('2 / 2')).toBeInTheDocument()
- fireEvent.click(screen.getByRole('button',{name:/Moneysheet 다운로드/}))
+ expect(screen.getByRole('img',{name:'2번째 배너',current:true})).toBeInTheDocument()
+ fireEvent.click(screen.getByRole('button',{name:/Moneysheet Download/}))
  expect(window.alert).toHaveBeenCalledExactlyOnceWith('공유 → 홈 화면에 추가')
  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
 })
@@ -33,8 +33,9 @@ it('opens display settings for retro and shows installation instructions on the 
 it('hides the installation promotion after installation',()=>{
  render(<InstallPromptProvider><PromotionCarousel onOpenRelease={vi.fn()}/></InstallPromptProvider>)
  act(()=>window.dispatchEvent(new Event('appinstalled')))
- expect(screen.queryByText('Moneysheet 다운로드')).not.toBeInTheDocument()
- expect(screen.getByText('1 / 1')).toBeInTheDocument()
+ expect(screen.queryByRole('button',{name:/Moneysheet Download/})).not.toBeInTheDocument()
+ expect(screen.getByRole('img',{name:'1번째 배너',current:true})).toBeInTheDocument()
+ expect(screen.getByRole('group',{name:'배너 페이지'}).children).toHaveLength(1)
  expect(screen.queryByRole('button',{name:'다음 소식'})).not.toBeInTheDocument()
 })
 
@@ -43,15 +44,15 @@ it('swipes inside the banner without activating a release or installation',()=>{
  const region=screen.getByRole('region',{name:'머니시트 소식'})
  fireEvent.touchStart(region,{touches:[{identifier:1,clientX:200,clientY:100}]})
  fireEvent.touchEnd(region,{touches:[],changedTouches:[{identifier:1,clientX:100,clientY:100}]})
- expect(screen.getByText('2 / 2')).toBeInTheDocument()
- fireEvent.click(screen.getByRole('button',{name:/Moneysheet 다운로드/}),{detail:1})
+ expect(screen.getByRole('img',{name:'2번째 배너',current:true})).toBeInTheDocument()
+ fireEvent.click(screen.getByRole('button',{name:/Moneysheet Download/}),{detail:1})
  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();expect(open).not.toHaveBeenCalled()
 })
 
 it('keeps disabled promotions from changing pages or navigating',()=>{
  const open=vi.fn();render(<PromotionCarousel onOpenRelease={open} disabled/>)
  fireEvent.click(screen.getByRole('button',{name:/레트로 모드 출시/}))
- expect(screen.getByRole('button',{name:'배너 닫기'})).toBeDisabled();swipe(-100);expect(screen.getByText('1 / 2')).toBeInTheDocument();expect(open).not.toHaveBeenCalled()
+ expect(screen.getByRole('button',{name:'배너 닫기'})).toBeDisabled();swipe(-100);expect(screen.getByRole('img',{name:'1번째 배너',current:true})).toBeInTheDocument();expect(open).not.toHaveBeenCalled()
 })
 
 it('supports HTTPS advertisement links with safe new-tab attributes',()=>{
@@ -76,9 +77,9 @@ it('asks before temporarily hiding the banner and allows cancellation',async()=>
 
 it('loops from the final slide to the first and back without duplicate interactive slides',()=>{
  render(<PromotionCarousel onOpenRelease={vi.fn()}/>)
- swipe(-100);expect(screen.getByText('2 / 2')).toBeInTheDocument()
- swipe(-100);expect(screen.getByText('1 / 2')).toBeInTheDocument()
- swipe(100);expect(screen.getByText('2 / 2')).toBeInTheDocument()
+ swipe(-100);expect(screen.getByRole('img',{name:'2번째 배너',current:true})).toBeInTheDocument()
+ swipe(-100);expect(screen.getByRole('img',{name:'1번째 배너',current:true})).toBeInTheDocument()
+ swipe(100);expect(screen.getByRole('img',{name:'2번째 배너',current:true})).toBeInTheDocument()
  expect(screen.queryByRole('button',{name:'다음 소식'})).not.toBeInTheDocument()
  expect(document.querySelectorAll('.promo-slide:not([inert])')).toHaveLength(1)
 })
@@ -100,10 +101,10 @@ it.each(['accepted','dismissed'])('opens the native installer without a custom d
  render(<InstallPromptProvider><PromotionCarousel onOpenRelease={vi.fn()}/></InstallPromptProvider>)
  const event=new Event('beforeinstallprompt',{cancelable:true});Object.assign(event,{prompt})
  act(()=>window.dispatchEvent(event));swipe(-100)
- await act(async()=>fireEvent.click(screen.getByRole('button',{name:/Moneysheet 다운로드/})))
+ await act(async()=>fireEvent.click(screen.getByRole('button',{name:/Moneysheet Download/})))
  expect(prompt).toHaveBeenCalledOnce();expect(window.alert).not.toHaveBeenCalled()
  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
- expect(screen.getByRole('button',{name:/Moneysheet 다운로드/})).not.toBeDisabled()
+ expect(screen.getByRole('button',{name:/Moneysheet Download/})).not.toBeDisabled()
 })
 
 it('retains keyboard focus on the carousel when changing slides',()=>{
@@ -111,12 +112,12 @@ it('retains keyboard focus on the carousel when changing slides',()=>{
  const button=screen.getByRole('button',{name:/레트로 모드 출시/})
  button.focus();fireEvent.keyDown(button,{key:'ArrowRight'})
  expect(screen.getByRole('region')).toHaveFocus()
- expect(screen.getByText('2 / 2')).toBeInTheDocument()
+ expect(screen.getByRole('img',{name:'2번째 배너',current:true})).toBeInTheDocument()
  const transition=new Event('transitionend',{bubbles:true});Object.defineProperty(transition,'propertyName',{value:'transform'})
  fireEvent(document.querySelector('.promo-track')!,transition)
  fireEvent.keyDown(document.activeElement!,{key:'ArrowLeft'})
  expect(screen.getByRole('region')).toHaveFocus()
- expect(screen.getByText('1 / 2')).toBeInTheDocument()
+ expect(screen.getByRole('img',{name:'1번째 배너',current:true})).toBeInTheDocument()
 })
 
 it('restores close-button focus on cancel and persistent outside focus after hiding',async()=>{
@@ -133,52 +134,64 @@ it('restores close-button focus on cancel and persistent outside focus after hid
 it.each(['home','daily'] as const)('automatically advances %s banners after five seconds and loops',placement=>{
  vi.useFakeTimers()
  render(<PromotionCarousel placement={placement} onOpenRelease={vi.fn()}/>)
- act(()=>vi.advanceTimersByTime(4999));expect(screen.getByText('1 / 2')).toBeInTheDocument()
- act(()=>vi.advanceTimersByTime(1));expect(screen.getByText('2 / 2')).toBeInTheDocument()
+ act(()=>vi.advanceTimersByTime(4999));expect(screen.getByRole('img',{name:'1번째 배너',current:true})).toBeInTheDocument()
+ act(()=>vi.advanceTimersByTime(1));expect(screen.getByRole('img',{name:'2번째 배너',current:true})).toBeInTheDocument()
  act(()=>vi.advanceTimersByTime(260))
- act(()=>vi.advanceTimersByTime(4740));expect(screen.getByText('1 / 2')).toBeInTheDocument()
+ act(()=>vi.advanceTimersByTime(4740));expect(screen.getByRole('img',{name:'1번째 배너',current:true})).toBeInTheDocument()
  act(()=>vi.advanceTimersByTime(260))
- act(()=>vi.advanceTimersByTime(5000));expect(screen.getByText('2 / 2')).toBeInTheDocument()
-})
-
-it('allows pausing and restarting automatic banners while preserving manual swipes',()=>{
- vi.useFakeTimers()
- render(<PromotionCarousel onOpenRelease={vi.fn()}/>)
- fireEvent.click(screen.getByRole('button',{name:'배너 자동 전환 일시정지'}))
- act(()=>vi.advanceTimersByTime(10000));expect(screen.getByText('1 / 2')).toBeInTheDocument()
- swipe(-100);expect(screen.getByText('2 / 2')).toBeInTheDocument()
- fireEvent.click(screen.getByRole('button',{name:'배너 자동 전환 시작'}))
- screen.getByRole('button',{name:'배너 자동 전환 일시정지'}).focus()
- act(()=>vi.advanceTimersByTime(5000));expect(screen.getByText('1 / 2')).toBeInTheDocument()
+ act(()=>vi.advanceTimersByTime(5000));expect(screen.getByRole('img',{name:'2번째 배너',current:true})).toBeInTheDocument()
 })
 
 it('does not automatically move during disabled, hover, focus or dialog interactions',()=>{
  vi.useFakeTimers()
  const view=render(<><button>바깥 버튼</button><PromotionCarousel onOpenRelease={vi.fn()} disabled/></>)
- act(()=>vi.advanceTimersByTime(5000));expect(screen.getByText('1 / 2')).toBeInTheDocument()
+ act(()=>vi.advanceTimersByTime(5000));expect(screen.getByRole('img',{name:'1번째 배너',current:true})).toBeInTheDocument()
  view.rerender(<><button>바깥 버튼</button><PromotionCarousel onOpenRelease={vi.fn()}/></>)
  const region=screen.getByRole('region',{name:'머니시트 소식'})
- fireEvent.mouseEnter(region);act(()=>vi.advanceTimersByTime(5000));expect(screen.getByText('1 / 2')).toBeInTheDocument()
+ fireEvent.mouseEnter(region);act(()=>vi.advanceTimersByTime(5000));expect(screen.getByRole('img',{name:'1번째 배너',current:true})).toBeInTheDocument()
  fireEvent.mouseLeave(region)
  screen.getByRole('button',{name:/레트로 모드 출시/}).focus()
- act(()=>vi.advanceTimersByTime(5000));expect(screen.getByText('1 / 2')).toBeInTheDocument()
+ act(()=>vi.advanceTimersByTime(5000));expect(screen.getByRole('img',{name:'1번째 배너',current:true})).toBeInTheDocument()
  screen.getByRole('button',{name:'바깥 버튼'}).focus()
  fireEvent.click(screen.getByRole('button',{name:'배너 닫기'}))
- act(()=>vi.advanceTimersByTime(5000));expect(screen.getByText('1 / 2')).toBeInTheDocument()
+ act(()=>vi.advanceTimersByTime(5000));expect(screen.getByRole('img',{name:'1번째 배너',current:true})).toBeInTheDocument()
  fireEvent.click(screen.getByRole('button',{name:'취소'}))
  screen.getByRole('button',{name:'바깥 버튼'}).focus()
- act(()=>vi.advanceTimersByTime(5000));expect(screen.getByText('2 / 2')).toBeInTheDocument()
+ act(()=>vi.advanceTimersByTime(5000));expect(screen.getByRole('img',{name:'2번째 배너',current:true})).toBeInTheDocument()
 })
 
 it('skips rotation while the page is hidden or a swipe is in progress',()=>{
  vi.useFakeTimers()
  const hidden=vi.spyOn(document,'hidden','get').mockReturnValue(true)
  render(<PromotionCarousel onOpenRelease={vi.fn()}/>)
- act(()=>vi.advanceTimersByTime(5000));expect(screen.getByText('1 / 2')).toBeInTheDocument()
+ act(()=>vi.advanceTimersByTime(5000));expect(screen.getByRole('img',{name:'1번째 배너',current:true})).toBeInTheDocument()
  hidden.mockReturnValue(false)
  const region=screen.getByRole('region',{name:'머니시트 소식'})
  fireEvent.touchStart(region,{touches:[{identifier:1,clientX:200,clientY:100}]})
- act(()=>vi.advanceTimersByTime(5000));expect(screen.getByText('1 / 2')).toBeInTheDocument()
+ act(()=>vi.advanceTimersByTime(5000));expect(screen.getByRole('img',{name:'1번째 배너',current:true})).toBeInTheDocument()
  fireEvent.touchCancel(region)
- act(()=>vi.advanceTimersByTime(5000));expect(screen.getByText('2 / 2')).toBeInTheDocument()
+ act(()=>vi.advanceTimersByTime(5000));expect(screen.getByRole('img',{name:'2번째 배너',current:true})).toBeInTheDocument()
+})
+
+
+it('shows dot indicators for the active page without number text or playback buttons',()=>{
+ render(<PromotionCarousel onOpenRelease={vi.fn()}/>)
+ expect(screen.queryByRole('button',{name:/배너 자동 전환/})).not.toBeInTheDocument()
+ expect(screen.queryByText(/^\d+ \/ \d+$/)).not.toBeInTheDocument()
+ const pages=screen.getByRole('group',{name:'배너 페이지'})
+ expect(pages.querySelectorAll('[role="img"]')).toHaveLength(2)
+ expect(screen.getByRole('img',{name:'1번째 배너',current:true})).toBeInTheDocument()
+ swipe(-100)
+ expect(screen.getByRole('img',{name:'2번째 배너',current:true})).toBeInTheDocument()
+})
+
+
+it('shows Moneysheet and Download on separate lines with an installation badge image',()=>{
+ render(<PromotionCarousel onOpenRelease={vi.fn()}/>)
+ swipe(-100)
+ const banner=screen.getByRole('button',{name:'Moneysheet Download 설치'})
+ const title=banner.querySelector('.promo-install-title')!
+ expect(Array.from(title.children,child=>child.textContent?.trim())).toEqual(['Moneysheet','Download'])
+ expect(within(banner).getByRole('img',{name:'설치'})).toHaveAttribute('src','/promotions/install-button-v2.webp')
+ expect(within(banner).queryByRole('button')).not.toBeInTheDocument()
 })

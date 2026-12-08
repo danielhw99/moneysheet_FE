@@ -11,9 +11,8 @@
 .promo-text strong { display: block; font-size: calc(15px + var(--font-size-adjustment,0px)); line-height: 1.4; font-weight: 700; overflow-wrap: anywhere; }
 .promo-text p { margin: 3px 0; font-size: calc(11px + var(--font-size-adjustment,0px)); line-height: 1.5; color: #465d4c; }
 .promo-text > span { display: block; margin-top: 4px; font-size: calc(10px + var(--font-size-adjustment,0px)); color: #395f43; }
-.promo-creative img { flex: 0 0 76px; width: 76px; height: 76px; object-fit: contain; border: 0; border-radius: 8px; }
-.promo-controls { display: flex; justify-content: flex-end; align-items: center; gap: 6px; padding: 0 10px 4px; min-height: 24px; color: #465d4c; font-size: calc(10px + var(--font-size-adjustment,0px)); }
-.promo-controls button { display: grid; place-items: center; width: 30px; height: 28px; padding: 0; border: 0; background: transparent; color: #28372b; font-size: 22px; }
+.promo-creative > .promo-artwork { flex: 0 0 76px; width: 76px; height: 76px; object-fit: contain; border: 0; border-radius: 8px; }
+.promo-controls { display: flex; justify-content: center; align-items: center; gap: 6px; padding: 4px 10px; min-height: 16px; pointer-events: none; }
 .promo-carousel :is(button,a):focus-visible { outline: 2px solid #395f43; outline-offset: -3px; }
 .home-calendar-content > .promo-carousel { flex-shrink: 0; margin: 2px 12px 8px; }
 .daily-content > .daily-fixed-area { display: grid; grid-template-columns: minmax(0,3fr) minmax(0,1fr); gap: 8px; flex: 1 0 218px; min-height: 218px; margin-top: 8px; }
@@ -22,11 +21,11 @@
 .promo-daily .promo-window { flex: 1; }
 .promo-daily .promo-track,.promo-daily .promo-slide,.promo-daily .promo-creative { height: 100%; }
 .promo-daily .promo-creative { flex-direction: column-reverse; justify-content: flex-end; align-items: stretch; gap: 6px; padding: 8px 6px 0; }
-.promo-daily .promo-creative img { flex: 0 0 auto; width: 100%; height: auto; max-height: 88px; aspect-ratio: 1; }
+.promo-daily .promo-creative > .promo-artwork { flex: 0 0 auto; width: 100%; height: auto; max-height: 88px; aspect-ratio: 1; }
 .promo-daily .promo-text strong { font-size: calc(11px + var(--font-size-adjustment,0px)); }
 .promo-daily .promo-text p { display: none; }
 .promo-daily .promo-text > span { font-size: calc(9px + var(--font-size-adjustment,0px)); }
-.promo-daily .promo-controls { justify-content: center; padding: 0 2px 4px; gap: 2px; }
+.promo-daily .promo-controls { justify-content: center; padding: 4px 2px; gap: 6px; }
 @media (prefers-reduced-motion: reduce) { .promo-track { transition: none; } }
 
 /* Leave the full fixed-balance text readable after reserving the right quarter. */
@@ -39,12 +38,25 @@
 .promo-close { position: absolute; z-index: 2; top: 4px; right: 4px; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: #ffffffb3; color: #395345; font: 20px/1 sans-serif; cursor: pointer; }
 .promo-home { height: 80px; }
 .promo-home .promo-window,.promo-home .promo-track,.promo-home .promo-slide,.promo-home .promo-creative { height: 100%; }
-.promo-home .promo-creative { padding: 4px 34px 4px 12px; }
-.promo-home .promo-creative img { flex-basis: 52px; width: 52px; height: 52px; }
+.promo-home .promo-creative { padding: 4px 34px 12px 12px; }
+.promo-home .promo-creative > .promo-artwork { flex-basis: 52px; width: 52px; height: 52px; }
 .promo-home .promo-text p { display: none; }
-.promo-home .promo-controls { position: absolute; right: 4px; bottom: 1px; min-height: 16px; padding: 0 4px; pointer-events: none; }
+.promo-home .promo-controls { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); min-height: 8px; padding: 0; }
 .promo-daily .promo-creative { padding-top: 30px; }
 .daily-content > .daily-fixed-area:not(:has(.promo-carousel)) { grid-template-columns: minmax(0,1fr); }
 
-/* Keep automatic rotation controllable even in the compact home overlay. */
-.promo-controls .promo-rotation { pointer-events: auto; width: 20px; height: 20px; border-radius: 4px; background: #ffffffb3; font: 12px/1 sans-serif; cursor: pointer; }
+
+.promo-page { display: block; flex: 0 0 6px; width: 6px; height: 6px; border-radius: 50%; background: #91a096; }
+.promo-page[aria-current="true"] { background: #395f43; }
+
+/* Keep the two-line download label and installation badge distinct from artwork. */
+.promo-text .promo-install-title { line-height: 1.1; }
+.promo-install-title > span { display: block; white-space: nowrap; }
+.promo-text .promo-install-badge { display: block; flex: 0 0 auto; width: 76px; max-width: 100%; height: auto; margin: 0; border: 0; border-radius: 0; }
+.promo-daily .promo-text { container-type: inline-size; }
+.promo-daily .promo-text strong.promo-install-title { font-size: 8px; font-size: min(calc(11px + var(--font-size-adjustment,0px)),16cqi); }
+
+/* Align the illustrated call-to-action with Download; wrap neatly in Daily. */
+.promo-install-title > .promo-download-line { display: flex; align-items: center; gap: 6px; margin-top: 3px; font-size: .83em; font-weight: 600; }
+.promo-daily .promo-install-title > .promo-download-line { flex-wrap: wrap; gap: 3px; font-size: 1em; }
+.promo-home .promo-slide[data-tone="install"] .promo-artwork { flex-basis: 60px; width: 60px; height: 60px; }

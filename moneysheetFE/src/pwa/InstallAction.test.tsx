@@ -32,3 +32,17 @@ it('prevents installation while saving and hides the action after appinstalled',
  view.rerender(tree(false));act(()=>window.dispatchEvent(new Event('appinstalled')))
  expect(screen.queryByRole('button',{name:label})).not.toBeInTheDocument()
 })
+
+
+it('recognizes iOS standalone mode and hides the installation action',async()=>{
+ const previous=Object.getOwnPropertyDescriptor(navigator,'standalone')
+ Object.defineProperty(navigator,'standalone',{configurable:true,value:true})
+ try {
+  render(<InstallPromptProvider><AppSettings openGuide={()=>{}}/></InstallPromptProvider>)
+  await userEvent.click(screen.getByRole('button',{name:'앱 설정'}))
+  expect(screen.queryByRole('button',{name:label})).not.toBeInTheDocument()
+ }finally{
+  if(previous)Object.defineProperty(navigator,'standalone',previous)
+  else delete (navigator as Navigator & {standalone?:boolean}).standalone
+ }
+})
