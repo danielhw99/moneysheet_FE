@@ -11,7 +11,17 @@ test('public policy and deletion request remain accessible without signing in',a
 })
 
 test('login renders Korean and Latin text using same-origin fonts',async({page})=>{
- const external:string[]=[],fonts:string[]=[]
+ const external:string[]=[],fonts:string[]=[],authRequests:string[]=[],unexpected:string[]=[]
+ // This visual test must not depend on a locally running backend or real session.
+ await page.route('http://127.0.0.1:18444/api/v1/**',async route=>{
+  const path=new URL(route.request().url()).pathname
+  authRequests.push(path)
+  if(path==='/api/v1/auth/csrf'){
+   await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({token:'test-csrf',headerName:'X-CSRF-TOKEN'})})
+  }else if(path==='/api/v1/me'||path==='/api/v1/auth/session'){
+   await route.fulfill({status:401,contentType:'application/json',body:JSON.stringify({code:'UNAUTHENTICATED',message:'로그인이 필요합니다.',fieldErrors:[],traceId:'test-only'})})
+  }else{unexpected.push(path);await route.abort()}
+ })
  page.on('request',request=>{
   const url=request.url()
   if(/fonts\.googleapis\.com|fonts\.gstatic\.com/.test(url))external.push(url)
@@ -23,4 +33,6 @@ test('login renders Korean and Latin text using same-origin fonts',async({page})
  expect(fonts.length).toBeGreaterThan(0)
  expect(fonts.every(url=>new URL(url).origin===new URL(page.url()).origin)).toBe(true)
  expect(external).toEqual([])
+ expect(unexpected).toEqual([])
+ expect(authRequests).toEqual(expect.arrayContaining(['/api/v1/me','/api/v1/auth/csrf','/api/v1/auth/session']))
 })

@@ -22,7 +22,7 @@ it('shows a short caption below the first and last images without a details cont
 
 it('preserves approved guide sentences, examples, tips and current installation guidance',()=>{
  const copy=JSON.stringify(tutorialPages.map(({image,...page})=>page))
- expect(createHash('sha256').update(copy).digest('hex')).toBe('9966663cb0f4ed02a779cf7e7a53b4caaef1360d47a730ad8cf9fa7e45fb73e9')
+ expect(createHash('sha256').update(copy).digest('hex')).toBe('1ac2a97b174141695cc41a70b9c036832581d12f2f31220975cce0ec63a496d7')
 })
 it('provides a real visual asset for every page from2 through10',()=>{
  for(const page of tutorialPages.slice(1,10)){

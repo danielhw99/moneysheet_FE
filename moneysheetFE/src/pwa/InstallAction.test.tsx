@@ -11,7 +11,7 @@ it('opens a short browser alert without a custom dialog when installation is uns
  render(<InstallPromptProvider><AppSettings openGuide={()=>{}}/></InstallPromptProvider>)
  const trigger=screen.getByRole('button',{name:'앱 설정'})
  await userEvent.click(trigger);await userEvent.click(screen.getByRole('button',{name:label}))
- expect(alert).toHaveBeenCalledExactlyOnceWith('공유 → 홈 화면에 추가')
+ expect(alert).toHaveBeenCalledExactlyOnceWith('Android Chrome: 주소창 오른쪽 ⋮ → 앱 설치 또는 홈 화면에 추가\nSafari: 공유 → 홈 화면에 추가')
  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
  expect(trigger).toHaveFocus()
 })

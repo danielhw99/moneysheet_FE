@@ -34,3 +34,16 @@ it.each(['/','/preview/'])('serves public documents over HTTP below base %s',asy
   }
  }finally{await server.close()}
 })
+
+
+it.each([['/','/'],['/preview/','/preview/'],['./','/mounted/'],['','/mounted/']])('resolves public document links with base %s', (base,prefix)=>{
+ const documents=[['privacy',renderLegalDocument('privacy',base)],['terms',renderLegalDocument('terms',base)],['account-deletion',renderDeletionPage(base)]]
+ for(const [name,html] of documents)for(const suffix of ['/','/index.html']){
+  const location='https://moneysheet.invalid'+prefix+name+suffix
+  const links=[...html.matchAll(/href="([^"]+)"/g)].map(match=>match[1]).filter(href=>!href.startsWith('mailto:'))
+  expect(links.length).toBeGreaterThanOrEqual(3)
+  expect(links.map(href=>new URL(href,location).pathname)).toEqual([
+   prefix+'privacy/',prefix+'terms/',prefix+'account-deletion/',...(name==='account-deletion'?[prefix+'privacy/']:[])
+  ])
+ }
+})

@@ -1,7 +1,7 @@
 import { createContext, useCallback, useMemo, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 
 export const INSTALL_LABEL='Moneysheet 다운로드 (설치)'
-export const MANUAL_INSTALL_MESSAGE='공유 → 홈 화면에 추가'
+export const MANUAL_INSTALL_MESSAGE='Android Chrome: 주소창 오른쪽 ⋮ → 앱 설치 또는 홈 화면에 추가\nSafari: 공유 → 홈 화면에 추가'
 type InstallEvent = Event & { prompt: () => Promise<{ outcome: 'accepted' | 'dismissed' }> }
 type InstallState = { event: InstallEvent | null; installed: boolean; installing: boolean; install: () => Promise<boolean> }
 const Context=createContext<InstallState | null>(null)

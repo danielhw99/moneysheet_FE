@@ -27,13 +27,23 @@ export default function PromotionCarousel({onOpenRelease,onOpenSettings,fallback
  const active=count?((cursor-1)%count+count)%count:0,blocked=disabled||install.installing
  const finish=useCallback(()=>{setCursor(value=>value<=0?count:value>count?1:value);setMoving(false)},[count])
  useEffect(()=>{if(!moving)return;const timer=window.setTimeout(finish,260);return()=>window.clearTimeout(timer)},[moving,finish])
+ useEffect(()=>{
+  const clearMouseGesture=(event:PointerEvent)=>{
+   if(event.pointerType!=='mouse'||gesture.current?.id!==event.pointerId)return
+   gesture.current=null;setDragX(0)
+  }
+  // Element handlers finish normal swipes before these bubbling listeners run.
+  window.addEventListener('pointerup',clearMouseGesture)
+  window.addEventListener('pointercancel',clearMouseGesture)
+  return()=>{window.removeEventListener('pointerup',clearMouseGesture);window.removeEventListener('pointercancel',clearMouseGesture)}
+ },[])
  // Reset the five-second period after a manual move. Never move a focused link
  // into an inert slide or interfere with a gesture, dialog or background tab.
  useEffect(()=>{
   if(!loop||blocked||hidden||hovered||closeOpen)return
   const timer=window.setInterval(()=>{
    const focused=document.activeElement
-   if(document.hidden||gesture.current||document.querySelector('dialog[open]'))return
+   if(document.hidden||gesture.current||document.querySelector('dialog[open], nav.app-settings-dropdown'))return
    if(carousel.current?.contains(focused))return
    setMoving(true);setCursor(value=>value+1)
   },5000)

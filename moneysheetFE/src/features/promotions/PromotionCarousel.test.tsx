@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { mockDialog } from '../../test/mockDialog'
 import { InstallPromptProvider } from '../../pwa/AutoInstallPrompt'
 import PromotionCarousel from './PromotionCarousel'
+import AppSettings from '../../components/AppSettings'
 import { PromotionVisibilityProvider } from './PromotionVisibility'
 mockDialog()
 beforeEach(()=>vi.spyOn(window,'alert').mockImplementation(()=>{}))
@@ -26,7 +27,7 @@ it('opens display settings for retro and shows installation instructions on the 
  swipe(-100)
  expect(screen.getByRole('img',{name:'2번째 배너',current:true})).toBeInTheDocument()
  fireEvent.click(screen.getByRole('button',{name:/Moneysheet Download/}))
- expect(window.alert).toHaveBeenCalledExactlyOnceWith('공유 → 홈 화면에 추가')
+ expect(window.alert).toHaveBeenCalledExactlyOnceWith('Android Chrome: 주소창 오른쪽 ⋮ → 앱 설치 또는 홈 화면에 추가\nSafari: 공유 → 홈 화면에 추가')
  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
 })
 
@@ -194,4 +195,29 @@ it('shows Moneysheet and Download on separate lines with an installation badge i
  expect(Array.from(title.children,child=>child.textContent?.trim())).toEqual(['Moneysheet','Download'])
  expect(within(banner).getByRole('img',{name:'설치'})).toHaveAttribute('src','/promotions/install-button-v2.webp')
  expect(within(banner).queryByRole('button')).not.toBeInTheDocument()
+})
+
+
+it.each(['pointerup','pointercancel'])('clears a mouse gesture ending outside the banner on %s',type=>{
+ vi.useFakeTimers()
+ render(<PromotionCarousel onOpenRelease={vi.fn()}/>)
+ const region=screen.getByRole('region',{name:'머니시트 소식'})
+ const down=new Event('pointerdown',{bubbles:true});Object.assign(down,{pointerType:'mouse',pointerId:7,button:0,clientX:40,clientY:20})
+ fireEvent(region,down)
+ const end=new Event(type,{bubbles:true});Object.assign(end,{pointerType:'mouse',pointerId:7})
+ fireEvent(window,end)
+ act(()=>vi.advanceTimersByTime(5000))
+ expect(screen.getByRole('img',{name:'2번째 배너',current:true})).toBeInTheDocument()
+})
+
+it('pauses automatic banners while the real settings navigation is open and resumes when closed',()=>{
+ vi.useFakeTimers()
+ render(<><AppSettings openGuide={vi.fn()}/><PromotionCarousel onOpenRelease={vi.fn()}/></>)
+ fireEvent.click(screen.getByRole('button',{name:'앱 설정'}))
+ expect(screen.getByRole('navigation',{name:'앱 설정 항목'})).toBeInTheDocument()
+ act(()=>vi.advanceTimersByTime(5000))
+ expect(screen.getByRole('img',{name:'1번째 배너',current:true})).toBeInTheDocument()
+ fireEvent.click(screen.getByRole('button',{name:'앱 설정'}))
+ act(()=>vi.advanceTimersByTime(5000))
+ expect(screen.getByRole('img',{name:'2번째 배너',current:true})).toBeInTheDocument()
 })

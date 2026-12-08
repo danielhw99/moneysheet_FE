@@ -25,7 +25,7 @@ test('banner swipe stays inside home, opens installation help and hides after in
  await page.waitForTimeout(460)
  const alertPromise=page.waitForEvent('dialog')
  const click=region.getByRole('button',{name:/Moneysheet Download/}).tap()
- const alert=await alertPromise;expect(alert.type()).toBe('alert');expect(alert.message()).toBe('공유 → 홈 화면에 추가');await alert.accept();await click
+ const alert=await alertPromise;expect(alert.type()).toBe('alert');expect(alert.message()).toBe('Android Chrome: 주소창 오른쪽 ⋮ → 앱 설치 또는 홈 화면에 추가\nSafari: 공유 → 홈 화면에 추가');await alert.accept();await click
  await expect(page.getByRole('alertdialog')).toHaveCount(0)
  await page.evaluate(()=>window.dispatchEvent(new Event('appinstalled')))
  await expect(region.getByRole('img',{name:'1번째 배너'}).and(region.locator('[aria-current="true"]'))).toBeVisible()
