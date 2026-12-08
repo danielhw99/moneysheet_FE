@@ -45,3 +45,6 @@
 .promo-home .promo-controls { position: absolute; right: 4px; bottom: 1px; min-height: 16px; padding: 0 4px; pointer-events: none; }
 .promo-daily .promo-creative { padding-top: 30px; }
 .daily-content > .daily-fixed-area:not(:has(.promo-carousel)) { grid-template-columns: minmax(0,1fr); }
+
+/* Keep automatic rotation controllable even in the compact home overlay. */
+.promo-controls .promo-rotation { pointer-events: auto; width: 20px; height: 20px; border-radius: 4px; background: #ffffffb3; font: 12px/1 sans-serif; cursor: pointer; }

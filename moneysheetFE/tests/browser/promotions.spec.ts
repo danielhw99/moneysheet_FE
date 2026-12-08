@@ -113,3 +113,21 @@ test('prepared install event uses the native path without an explanatory popup',
  await expect.poll(()=>page.evaluate(()=>(window as unknown as {installCalls:number}).installCalls)).toBe(1)
  expect(dialogs).toEqual([]);await expect(page.getByRole('alertdialog')).toHaveCount(0)
 })
+
+
+test('banners rotate at five seconds and can be paused on mobile',async({page})=>{
+ const region=page.getByRole('region',{name:'머니시트 소식'})
+ await expect(region.getByText('1 / 2')).toBeVisible()
+ await page.clock.install()
+ await page.clock.fastForward(4999)
+ await expect(region.getByText('1 / 2')).toBeVisible()
+ await page.clock.fastForward(1)
+ await expect(region.getByText('2 / 2')).toBeVisible()
+ await page.clock.fastForward(260)
+ await region.getByRole('button',{name:'배너 자동 전환 일시정지'}).tap()
+ await page.clock.fastForward(10000)
+ await expect(region.getByText('2 / 2')).toBeVisible()
+ await region.getByRole('button',{name:'배너 자동 전환 시작'}).tap()
+ await page.clock.fastForward(5000)
+ await expect(region.getByText('1 / 2')).toBeVisible()
+})

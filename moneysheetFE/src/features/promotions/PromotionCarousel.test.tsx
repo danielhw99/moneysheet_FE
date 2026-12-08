@@ -15,7 +15,7 @@ function swipe(dx:number) {
  fireEvent(region.querySelector('.promo-track')!,event)
 }
 
-afterEach(()=>{vi.unstubAllGlobals();vi.restoreAllMocks();localStorage.clear()})
+afterEach(()=>{vi.clearAllTimers();vi.useRealTimers();vi.unstubAllGlobals();vi.restoreAllMocks();localStorage.clear()})
 
 it('opens display settings for retro and shows installation instructions on the second slide',async()=>{
  const open=vi.fn(),settings=vi.fn();render(<InstallPromptProvider><PromotionCarousel onOpenRelease={open} onOpenSettings={settings}/></InstallPromptProvider>)
@@ -127,4 +127,58 @@ it('restores close-button focus on cancel and persistent outside focus after hid
  fireEvent.click(screen.getByRole('button',{name:'취소'}));expect(close).toHaveFocus()
  fireEvent.click(close);fireEvent.click(screen.getByRole('button',{name:'배너 숨기기'}))
  await waitFor(()=>expect(screen.getByTestId('banner-host')).toHaveFocus())
+})
+
+
+it.each(['home','daily'] as const)('automatically advances %s banners after five seconds and loops',placement=>{
+ vi.useFakeTimers()
+ render(<PromotionCarousel placement={placement} onOpenRelease={vi.fn()}/>)
+ act(()=>vi.advanceTimersByTime(4999));expect(screen.getByText('1 / 2')).toBeInTheDocument()
+ act(()=>vi.advanceTimersByTime(1));expect(screen.getByText('2 / 2')).toBeInTheDocument()
+ act(()=>vi.advanceTimersByTime(260))
+ act(()=>vi.advanceTimersByTime(4740));expect(screen.getByText('1 / 2')).toBeInTheDocument()
+ act(()=>vi.advanceTimersByTime(260))
+ act(()=>vi.advanceTimersByTime(5000));expect(screen.getByText('2 / 2')).toBeInTheDocument()
+})
+
+it('allows pausing and restarting automatic banners while preserving manual swipes',()=>{
+ vi.useFakeTimers()
+ render(<PromotionCarousel onOpenRelease={vi.fn()}/>)
+ fireEvent.click(screen.getByRole('button',{name:'배너 자동 전환 일시정지'}))
+ act(()=>vi.advanceTimersByTime(10000));expect(screen.getByText('1 / 2')).toBeInTheDocument()
+ swipe(-100);expect(screen.getByText('2 / 2')).toBeInTheDocument()
+ fireEvent.click(screen.getByRole('button',{name:'배너 자동 전환 시작'}))
+ screen.getByRole('button',{name:'배너 자동 전환 일시정지'}).focus()
+ act(()=>vi.advanceTimersByTime(5000));expect(screen.getByText('1 / 2')).toBeInTheDocument()
+})
+
+it('does not automatically move during disabled, hover, focus or dialog interactions',()=>{
+ vi.useFakeTimers()
+ const view=render(<><button>바깥 버튼</button><PromotionCarousel onOpenRelease={vi.fn()} disabled/></>)
+ act(()=>vi.advanceTimersByTime(5000));expect(screen.getByText('1 / 2')).toBeInTheDocument()
+ view.rerender(<><button>바깥 버튼</button><PromotionCarousel onOpenRelease={vi.fn()}/></>)
+ const region=screen.getByRole('region',{name:'머니시트 소식'})
+ fireEvent.mouseEnter(region);act(()=>vi.advanceTimersByTime(5000));expect(screen.getByText('1 / 2')).toBeInTheDocument()
+ fireEvent.mouseLeave(region)
+ screen.getByRole('button',{name:/레트로 모드 출시/}).focus()
+ act(()=>vi.advanceTimersByTime(5000));expect(screen.getByText('1 / 2')).toBeInTheDocument()
+ screen.getByRole('button',{name:'바깥 버튼'}).focus()
+ fireEvent.click(screen.getByRole('button',{name:'배너 닫기'}))
+ act(()=>vi.advanceTimersByTime(5000));expect(screen.getByText('1 / 2')).toBeInTheDocument()
+ fireEvent.click(screen.getByRole('button',{name:'취소'}))
+ screen.getByRole('button',{name:'바깥 버튼'}).focus()
+ act(()=>vi.advanceTimersByTime(5000));expect(screen.getByText('2 / 2')).toBeInTheDocument()
+})
+
+it('skips rotation while the page is hidden or a swipe is in progress',()=>{
+ vi.useFakeTimers()
+ const hidden=vi.spyOn(document,'hidden','get').mockReturnValue(true)
+ render(<PromotionCarousel onOpenRelease={vi.fn()}/>)
+ act(()=>vi.advanceTimersByTime(5000));expect(screen.getByText('1 / 2')).toBeInTheDocument()
+ hidden.mockReturnValue(false)
+ const region=screen.getByRole('region',{name:'머니시트 소식'})
+ fireEvent.touchStart(region,{touches:[{identifier:1,clientX:200,clientY:100}]})
+ act(()=>vi.advanceTimersByTime(5000));expect(screen.getByText('1 / 2')).toBeInTheDocument()
+ fireEvent.touchCancel(region)
+ act(()=>vi.advanceTimersByTime(5000));expect(screen.getByText('2 / 2')).toBeInTheDocument()
 })

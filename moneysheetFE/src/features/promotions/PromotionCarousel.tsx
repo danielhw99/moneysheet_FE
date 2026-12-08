@@ -18,6 +18,7 @@ export default function PromotionCarousel({onOpenRelease,onOpenSettings,fallback
  const install=useInstallAction()
  const [hidden,dismiss]=usePromotionVisibility(placement)
  const [closeOpen,setCloseOpen]=useState(false)
+ const [paused,setPaused]=useState(false),[hovered,setHovered]=useState(false)
  const carousel=useRef<HTMLElement>(null)
  const visible=items.filter(item=>!(item.kind==='install' && install?.installed) && (item.kind!=='advertisement'||/^https:\/\//i.test(item.href)))
  const [cursor,setCursor]=useState(1),[moving,setMoving]=useState(false),[dragX,setDragX]=useState(0)
@@ -26,6 +27,19 @@ export default function PromotionCarousel({onOpenRelease,onOpenSettings,fallback
  const active=count?((cursor-1)%count+count)%count:0,blocked=disabled||install.installing
  const finish=useCallback(()=>{setCursor(value=>value<=0?count:value>count?1:value);setMoving(false)},[count])
  useEffect(()=>{if(!moving)return;const timer=window.setTimeout(finish,260);return()=>window.clearTimeout(timer)},[moving,finish])
+ // Reset the five-second period after a manual move. Never move a focused link
+ // into an inert slide or interfere with a gesture, dialog or background tab.
+ useEffect(()=>{
+  if(!loop||blocked||hidden||paused||hovered||closeOpen)return
+  const timer=window.setInterval(()=>{
+   const focused=document.activeElement
+   if(document.hidden||gesture.current||document.querySelector('dialog[open]'))return
+   // This persistent control can keep focus when the user resumes playback.
+   if(carousel.current?.contains(focused)&&!focused?.closest('.promo-rotation'))return
+   setMoving(true);setCursor(value=>value+1)
+  },5000)
+  return()=>window.clearInterval(timer)
+ },[loop,blocked,hidden,paused,hovered,closeOpen,cursor,count])
  const next=(offset:number)=>{if(!blocked&&!moving&&loop){setMoving(true);setCursor(value=>value+offset)}}
  const activate=async(item:Promotion)=>{
   if(blocked||moving)return
@@ -66,7 +80,7 @@ export default function PromotionCarousel({onOpenRelease,onOpenSettings,fallback
  const slides=loop?[visible[count-1],...visible,visible[0]]:visible
  if(!visible.length||hidden)return null
  return <section ref={carousel} tabIndex={0} className={`promo-carousel promo-${placement}`} data-tone={visible[active].tone} data-no-swipe
-  aria-label="머니시트 소식" aria-roledescription="캐러셀" onTouchStart={start} onTouchMove={event=>{if(event.touches.length!==1){gesture.current=null;setDragX(0);return}const touch=event.touches[0];move(touch.identifier,touch.clientX,touch.clientY)}} onTouchEnd={end} onTouchCancel={()=>{gesture.current=null;setDragX(0)}}
+  aria-label="머니시트 소식" aria-roledescription="캐러셀" onMouseEnter={()=>setHovered(true)} onMouseLeave={()=>setHovered(false)} onTouchStart={start} onTouchMove={event=>{if(event.touches.length!==1){gesture.current=null;setDragX(0);return}const touch=event.touches[0];move(touch.identifier,touch.clientX,touch.clientY)}} onTouchEnd={end} onTouchCancel={()=>{gesture.current=null;setDragX(0)}}
   onPointerDown={event=>{if(event.pointerType==='mouse'&&event.button===0)begin(event.pointerId,event.clientX,event.clientY,event.target)}}
   onPointerMove={event=>{if(event.pointerType==='mouse'&&move(event.pointerId,event.clientX,event.clientY))event.currentTarget.setPointerCapture(event.pointerId)}}
   onPointerUp={event=>{if(event.pointerType==='mouse'&&endPoint(event.pointerId,event.clientX,event.clientY))event.preventDefault()}}
@@ -84,7 +98,7 @@ export default function PromotionCarousel({onOpenRelease,onOpenSettings,fallback
     </div>
    })}
   </div></div>
-  <div className="promo-controls"><span aria-live="polite">{active+1} / {count}</span></div>
+  <div className="promo-controls">{loop&&<button type="button" className="promo-rotation" aria-label={paused?'배너 자동 전환 시작':'배너 자동 전환 일시정지'} disabled={blocked} onClick={()=>setPaused(value=>!value)}>{paused?'▶':'Ⅱ'}</button>}<span aria-live={paused?'polite':'off'}>{active+1} / {count}</span></div>
   <FeedbackDialog fallbackFocusRef={fallbackFocusRef} focusAfterConfirm="fallback" open={closeOpen} mode="confirm" title="일시적으로 배너를 제거합니다" description="이 화면의 배너를 숨길까요? 새로고침하면 다시 표시됩니다." cancelLabel="취소" confirmLabel="배너 숨기기" confirmDisabled={blocked} onClose={()=>setCloseOpen(false)} onConfirm={dismiss}/>
  </section>
 }

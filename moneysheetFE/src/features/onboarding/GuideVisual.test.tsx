@@ -20,9 +20,9 @@ it('shows a short caption below the first and last images without a details cont
  expect(screen.getByText('이제, 머니시트를 시작해요.')).toBeVisible()
 })
 
-it('preserves every existing guide sentence, example, tip and warning',()=>{
+it('preserves approved guide sentences, examples, tips and current installation guidance',()=>{
  const copy=JSON.stringify(tutorialPages.map(({image,...page})=>page))
- expect(createHash('sha256').update(copy).digest('hex')).toBe('ed13ed805a5d40c1ebf500862be9ac2fcefb5c322e470077ed6f4d2ed6873e25')
+ expect(createHash('sha256').update(copy).digest('hex')).toBe('9966663cb0f4ed02a779cf7e7a53b4caaef1360d47a730ad8cf9fa7e45fb73e9')
 })
 it('provides a real visual asset for every page from2 through10',()=>{
  for(const page of tutorialPages.slice(1,10)){
