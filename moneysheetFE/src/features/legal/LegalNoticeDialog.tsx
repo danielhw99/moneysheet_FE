@@ -37,7 +37,7 @@ export default function LegalNoticeDialog({kind,onClose,onAgree,disabled=false}:
   <header className="legal-dialog-header"><h1 ref={heading} tabIndex={-1} id={id}>{title}</h1><button type="button" className="text-button" onClick={onClose}>닫기</button></header>
   <div ref={content} onScroll={checkEnd} className="legal-dialog-content" tabIndex={0} aria-label={`${title} 본문`}>
    {kind==='opensource'?<>{openSourcePolicy.map(section=><section key={section.title}><h2>{section.title}</h2><p>{section.body}</p></section>)}<p><a href="https://opensource.org/license/mit" target="_blank" rel="noopener noreferrer">MIT 라이선스 안내</a> · <a href="https://openfontlicense.org/" target="_blank" rel="noopener noreferrer">SIL Open Font License 안내</a></p><h2>구성요소별 라이선스·저작권 원문</h2>{notices.map(item=><section key={item.name}><h2>{item.name} {item.version}</h2><p>{item.license}</p><pre>{item.text}</pre></section>)}</>:<>
-    <p>시행일: 2026.12.01</p>
+    <p>시행일: {legalDocuments[kind].effectiveDate.replace(/-/g, '.')}</p>
     {legalDocuments[kind].sections.map(section=><section key={section.title}><h2>{section.title}</h2><p>{section.body}</p></section>)}
    </>}
   </div>

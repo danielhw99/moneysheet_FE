@@ -26,3 +26,40 @@ legal:generate는 배포 대상 의존성의 고지를 opensource.generated.json
 
 설정과 회원가입에서 동일한 문서가 열리는지, 닫기·Escape·뒤로가기와 긴 문서 내부 스크롤이 동작하는지 확인합니다.
 라이트·다크 모드에서 문서·링크·체크박스·오류 안내를 확인합니다.
+
+
+## 공개 URL과 글꼴 자체 제공 — FE #119
+
+`scripts/publicLegalPages.ts`는 같은 legalDocuments.ts 원본으로 로그인·JavaScript가 필요 없는 HTML을 생성합니다.
+
+| 경로 | 용도 |
+|---|---|
+| `/privacy/` | 공개 개인정보처리방침 |
+| `/terms/` | 공개 이용약관 |
+| `/account-deletion/` | 앱을 설치하거나 로그인하지 않고 이메일로 계정·데이터 삭제 요청 |
+
+개발 서버와 빌드 모두 지원하며 Vite base 경로를 반영합니다. 운영 배포 전에는 위 URL이 운영 HTTPS에서 실제로 열리는지 별도로 확인합니다. 삭제 요청 페이지는 이메일을 보내는 경로이며 자동 삭제 기능이 아닙니다. 등록 이메일 소유 확인과 실제 삭제 처리 절차가 갖춰져야 합니다. 비밀번호·인증 코드·신분증·금융 기록을 메일로 요청하지 않습니다.
+
+Inter·Noto Sans KR은 `public/fonts/google/`의 WOFF2를 자체 제공하고 Galmuri는 기존 파일을 유지합니다. unicode-range로 필요한 글꼴 부분만 요청합니다. sources.json에 원본 출처·파일 해시·라이선스 출처를 남기고 OFL 원문을 보존합니다. 법적 고지 생성기는 해당 라이선스도 포함합니다. CSS·라이선스의 LF 규칙과 바이너리의 Git LFS 제외 규칙을 유지합니다. 글꼴 교체 시 바이너리·출처·해시·CSS·라이선스를 함께 확인합니다.
+
+## 출시 확인 범위
+
+개발자·문의 담당 표시는 `danielhw99`, 이메일은 `moneysheet.site@gmail.com`입니다. 개발자명 선택만으로 개인정보 보호책임자의 법정 공개 요건이 충족되었다고 판단하지 않습니다.
+
+다음 사항이 남아 있어 `status: draft`를 유지하며 Play Store 출시 준비 완료로 표시하지 않습니다.
+
+- 개인정보 보호책임자 지정·공개와 운영 주체 표시 요건 확인.
+- Gmail SMTP·문의 메일의 계약, 수신자, 국가, 보관 기간, 위탁·국외 이전 근거와 필요한 고지·동의 확인. 일반 Gmail을 Google Workspace 계약으로 간주하지 않음.
+- 로그·문의·서버/PC/보호 백업의 최대 보관 기한과 실제 파기 적용, 탈퇴 정보 복원 방지. 문서 수정만으로 운영 설정이 바뀌지 않음.
+- 이메일 삭제 요청의 최소 본인 확인, 처리 결과 안내 및 실제 삭제 이행 절차 확립.
+- 목적별 처리 근거와 필수/선택 고지, 변경 공지·최종 동의 버전 적용 및 Play Console 데이터 보안 답변 대조.
+
+현재 가입 계약 버전은 2026-12-01로 유지합니다. 이번 정정으로 과거 동의를 새 동의로 만들지 않습니다. 출시용 최종 개정은 실제 공지·시행일을 확정하고 BE 검증 설정과 FE 버전을 함께 적용해야 합니다.
+
+관련 검증: 문서·가입 동의·공개 경로·글꼴 20개 테스트, 타입 검사, 배포 빌드, 모바일 Chromium 2개 시나리오 통과. 실기기 Safari·운영 URL·실제 요청 처리와 법률 적합성에 대한 최종 검토를 대신하지 않습니다.
+
+공식 확인 자료:
+- [개인정보 보호법 제30조](https://www.law.go.kr/lsLinkCommonInfo.do?lsJoLnkSeq=1006185717)
+- [개인정보 처리방침 작성지침 게시 목록](https://www.privacy.go.kr/front/bbs/bbsList.do?bbsNo=BBSMSTR_000000000049)
+- [Google Play 사용자 데이터 정책](https://support.google.com/googleplay/android-developer/answer/10144311?hl=ko)
+- [Google Play 계정 삭제 요구사항](https://support.google.com/googleplay/android-developer/answer/13327111?hl=ko)
