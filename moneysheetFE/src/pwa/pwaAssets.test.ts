@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
+import { runInNewContext } from 'node:vm'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
 
@@ -52,4 +53,19 @@ it('requests a fixed mobile viewport without changing the safe area contract', (
  expect(viewport).toContain('maximum-scale=1.0')
  expect(viewport).toContain('user-scalable=no')
  expect(viewport).toContain('viewport-fit=cover')
+})
+
+it('captures a browser install event before the application bundle and clears installed events',()=>{
+ const html=readFileSync(`${root}/index.html`,'utf8')
+ const bootstrap=html.indexOf('src="/install-init.js"'),bundle=html.indexOf('src="/src/main.tsx"')
+ expect(bootstrap).toBeGreaterThanOrEqual(0);expect(bundle).toBeGreaterThan(bootstrap)
+ const listeners=new Map<string,(event:unknown)=>void>()
+ const target={addEventListener:(name:string,handler:(event:unknown)=>void)=>listeners.set(name,handler),__moneysheetInstall:undefined as {event:unknown}|undefined}
+ runInNewContext(readFileSync(`${root}/public/install-init.js`,'utf8'),{window:target})
+ const event={prompt:vi.fn(),preventDefault:vi.fn()}
+ listeners.get('beforeinstallprompt')!(event)
+ expect(event.preventDefault).toHaveBeenCalledOnce();expect(event.prompt).not.toHaveBeenCalled()
+ expect(target.__moneysheetInstall?.event).toBe(event)
+ listeners.get('appinstalled')!({})
+ expect(target.__moneysheetInstall?.event).toBeNull()
 })

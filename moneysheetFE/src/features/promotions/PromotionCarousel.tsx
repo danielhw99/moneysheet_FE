@@ -1,7 +1,7 @@
 import FeedbackDialog from '../../components/FeedbackDialog'
 import { usePromotionVisibility } from './PromotionVisibility'
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type TouchEvent, type RefObject } from 'react'
-import { useInstallAction } from '../../pwa/AutoInstallPrompt'
+import { INSTALL_WAITING_LABEL, useInstallAction } from '../../pwa/AutoInstallPrompt'
 import './promotions.css'
 
 type Promotion = { id: string; title: string; description: string; image: string; tone: 'retro' | 'install' } & (
@@ -16,6 +16,7 @@ export default function PromotionCarousel({onOpenRelease,onOpenSettings,fallback
  onOpenRelease:(version:string)=>void; onOpenSettings?:()=>void; fallbackFocusRef?:RefObject<HTMLElement|null>; placement?:'home'|'daily'; disabled?:boolean; items?:readonly Promotion[]
 }) {
  const install=useInstallAction()
+ const waitingForInstall=install.supported&&!install.event
  const [hidden,dismiss]=usePromotionVisibility(placement)
  const [closeOpen,setCloseOpen]=useState(false)
  const [hovered,setHovered]=useState(false)
@@ -100,10 +101,10 @@ export default function PromotionCarousel({onOpenRelease,onOpenSettings,fallback
   <div className="promo-window"><div className="promo-track" onTransitionEnd={event=>{if(event.target===event.currentTarget&&event.propertyName==='transform')finish()}} style={{transform:`translateX(calc(-${(loop?cursor:0)*100}% + ${dragX}px))`,transition:dragX!==0||!moving?'none':undefined}}>
    {slides.map((item,position)=>{
     const clone=loop&&(position===0||position===count+1),selected=!clone&&(loop?position-1:position)===active
-    const content=<><div className="promo-text">{item.kind==='install'?<><strong className="promo-install-title"><span>Moneysheet</span>{' '}<span className="promo-download-line"><span>Download</span>{' '}<img className="promo-install-badge" src={import.meta.env.BASE_URL+'promotions/install-button-v2.webp'} alt="설치" width={76} height={25} draggable={false}/></span></strong></>:<><small>{item.kind==='advertisement'?'광고':'새 기능'}</small><strong>{item.title}</strong><p>{item.description}</p><span>{item.kind==='settings'?'화면 설정 열기':item.kind==='release'?'패치노트 보기':'자세히 보기'} ↗</span></>}</div><img className="promo-artwork" src={import.meta.env.BASE_URL+item.image} alt="" width={1254} height={1254} loading={selected?'eager':'lazy'} draggable={false} decoding="async"/></>
+    const content=<><div className="promo-text">{item.kind==='install'?<><strong className="promo-install-title"><span>Moneysheet</span>{' '}<span className="promo-download-line"><span>{waitingForInstall?'설치 준비 중':'Download'}</span>{' '}<img className="promo-install-badge" src={import.meta.env.BASE_URL+'promotions/install-button-v2.webp'} alt="설치" width={76} height={25} draggable={false}/></span></strong></>:<><small>{item.kind==='advertisement'?'광고':'새 기능'}</small><strong>{item.title}</strong><p>{item.description}</p><span>{item.kind==='settings'?'화면 설정 열기':item.kind==='release'?'패치노트 보기':'자세히 보기'} ↗</span></>}</div><img className="promo-artwork" src={import.meta.env.BASE_URL+item.image} alt="" width={1254} height={1254} loading={selected?'eager':'lazy'} draggable={false} decoding="async"/></>
     return <div key={`${item.id}:${position}`} className="promo-slide" data-tone={item.tone} aria-hidden={!selected} inert={!selected}>
      {clone?<div className="promo-creative">{content}</div>:item.kind==='advertisement'?<a className="promo-creative" href={blocked?undefined:item.href} target="_blank" rel="noopener noreferrer sponsored" aria-disabled={blocked} tabIndex={blocked?-1:0}>{content}</a>
-      :<button type="button" className="promo-creative" disabled={blocked} onClick={()=>void activate(item)}>{content}</button>}
+      :<button type="button" className="promo-creative" aria-label={item.kind==='install'&&waitingForInstall?INSTALL_WAITING_LABEL:undefined} title={item.kind==='install'&&waitingForInstall?'설치 준비 중':undefined} disabled={blocked||(item.kind==='install'&&waitingForInstall)} onClick={()=>void activate(item)}>{content}</button>}
     </div>
    })}
   </div></div>

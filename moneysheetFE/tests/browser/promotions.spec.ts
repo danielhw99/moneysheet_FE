@@ -23,9 +23,22 @@ test('banner swipe stays inside home, opens installation help and hides after in
  expect(await page.locator('.home-month-picker').innerText()).toBe(heading)
  // Wait out compatibility-click suppression before an intentional second tap.
  await page.waitForTimeout(460)
- const alertPromise=page.waitForEvent('dialog')
- const click=region.getByRole('button',{name:/Moneysheet Download/}).tap()
- const alert=await alertPromise;expect(alert.type()).toBe('alert');expect(alert.message()).toBe('Android Chrome: 주소창 오른쪽 ⋮ → 앱 설치 또는 홈 화면에 추가\nSafari: 공유 → 홈 화면에 추가');await alert.accept();await click
+ const supported=await page.evaluate(()=> 'BeforeInstallPromptEvent' in window || 'onbeforeinstallprompt' in window)
+ if(supported){
+  await expect(region.getByRole('button',{name:'Moneysheet 다운로드 (설치 준비 중)'})).toBeDisabled()
+  await page.evaluate(()=>{
+   (window as unknown as {installCalls:number}).installCalls=0
+   const event=new Event('beforeinstallprompt',{cancelable:true})
+   Object.assign(event,{prompt:()=>{(window as unknown as {installCalls:number}).installCalls++;return Promise.resolve({outcome:'dismissed'})}})
+   window.dispatchEvent(event)
+  })
+  await region.getByRole('button',{name:/Moneysheet Download/}).tap()
+  await expect.poll(()=>page.evaluate(()=>(window as unknown as {installCalls:number}).installCalls)).toBe(1)
+ }else{
+  const alertPromise=page.waitForEvent('dialog')
+  const click=region.getByRole('button',{name:/Moneysheet Download/}).tap()
+  const alert=await alertPromise;expect(alert.type()).toBe('alert');expect(alert.message()).toBe('Android Chrome: 주소창 오른쪽 ⋮ → 앱 설치 또는 홈 화면에 추가\nSafari: 공유 → 홈 화면에 추가');await alert.accept();await click
+ }
  await expect(page.getByRole('alertdialog')).toHaveCount(0)
  await page.evaluate(()=>window.dispatchEvent(new Event('appinstalled')))
  await expect(region.getByRole('img',{name:'1번째 배너'}).and(region.locator('[aria-current="true"]'))).toBeVisible()
@@ -165,4 +178,25 @@ test('download banners keep two title lines and an install image inside compact 
   }
   await region.screenshot({path:test.info().outputPath(placement+'-download.png')})
  }
+})
+
+test('an install event arriving before React mounts is preserved for the download action',async({page})=>{
+ let release!:()=>void
+ const ready=new Promise<void>(resolve=>{release=resolve})
+ await page.route('**/src/main.tsx',async route=>{await ready;await route.continue()})
+ try {
+  await page.reload({waitUntil:'commit'})
+  await page.waitForFunction(()=>!!window.__moneysheetInstall)
+  await page.evaluate(()=>{
+   (window as unknown as {installCalls:number}).installCalls=0
+   const event=new Event('beforeinstallprompt',{cancelable:true})
+   Object.assign(event,{prompt:()=>{(window as unknown as {installCalls:number}).installCalls++;return Promise.resolve({outcome:'dismissed'})}})
+   window.dispatchEvent(event)
+  })
+ }finally{release()}
+ const dialogs:string[]=[];page.on('dialog',async dialog=>{dialogs.push(dialog.message());await dialog.dismiss()})
+ await page.getByRole('button',{name:'앱 설정',exact:true}).tap()
+ await page.getByRole('button',{name:'Moneysheet 다운로드 (설치)',exact:true}).tap()
+ await expect.poll(()=>page.evaluate(()=>(window as unknown as {installCalls:number}).installCalls)).toBe(1)
+ expect(dialogs).toEqual([])
 })

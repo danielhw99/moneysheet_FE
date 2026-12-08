@@ -5,7 +5,7 @@ import AppSettings from '../components/AppSettings'
 import { InstallPromptProvider } from './AutoInstallPrompt'
 
 const label='Moneysheet 다운로드 (설치)'
-afterEach(()=>{vi.restoreAllMocks();localStorage.clear()})
+afterEach(()=>{vi.unstubAllGlobals();vi.restoreAllMocks();localStorage.clear()})
 it('opens a short browser alert without a custom dialog when installation is unsupported',async()=>{
  const alert=vi.spyOn(window,'alert').mockImplementation(()=>{})
  render(<InstallPromptProvider><AppSettings openGuide={()=>{}}/></InstallPromptProvider>)
@@ -45,4 +45,16 @@ it('recognizes iOS standalone mode and hides the installation action',async()=>{
   if(previous)Object.defineProperty(navigator,'standalone',previous)
   else delete (navigator as Navigator & {standalone?:boolean}).standalone
  }
+})
+
+it('waits for the Chrome installation event instead of showing manual instructions',async()=>{
+ vi.stubGlobal('BeforeInstallPromptEvent',class extends Event {})
+ const alert=vi.spyOn(window,'alert').mockImplementation(()=>{}),prompt=vi.fn().mockResolvedValue({outcome:'dismissed'})
+ render(<InstallPromptProvider><AppSettings openGuide={()=>{}}/></InstallPromptProvider>)
+ await userEvent.click(screen.getByRole('button',{name:'앱 설정'}))
+ const waiting=screen.getByRole('button',{name:'Moneysheet 다운로드 (설치 준비 중)'})
+ expect(waiting).toBeDisabled();fireEvent.click(waiting);expect(alert).not.toHaveBeenCalled()
+ const event=new Event('beforeinstallprompt',{cancelable:true});Object.assign(event,{prompt});act(()=>window.dispatchEvent(event))
+ const ready=screen.getByRole('button',{name:label});expect(ready).toBeEnabled()
+ await userEvent.click(ready);expect(prompt).toHaveBeenCalledOnce();expect(alert).not.toHaveBeenCalled()
 })
