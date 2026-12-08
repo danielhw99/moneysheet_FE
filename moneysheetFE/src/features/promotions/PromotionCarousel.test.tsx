@@ -1,11 +1,12 @@
 import { useRef } from 'react'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { mockDialog } from '../../test/mockDialog'
 import { InstallPromptProvider } from '../../pwa/AutoInstallPrompt'
 import PromotionCarousel from './PromotionCarousel'
 import { PromotionVisibilityProvider } from './PromotionVisibility'
 mockDialog()
+beforeEach(()=>vi.spyOn(window,'alert').mockImplementation(()=>{}))
 function swipe(dx:number) {
  const region=screen.getByRole('region',{name:'머니시트 소식'})
  fireEvent.touchStart(region,{touches:[{identifier:1,clientX:200,clientY:100}]})
@@ -14,7 +15,7 @@ function swipe(dx:number) {
  fireEvent(region.querySelector('.promo-track')!,event)
 }
 
-afterEach(()=>{vi.unstubAllGlobals();localStorage.clear()})
+afterEach(()=>{vi.unstubAllGlobals();vi.restoreAllMocks();localStorage.clear()})
 
 it('opens display settings for retro and shows installation instructions on the second slide',async()=>{
  const open=vi.fn(),settings=vi.fn();render(<InstallPromptProvider><PromotionCarousel onOpenRelease={open} onOpenSettings={settings}/></InstallPromptProvider>)
@@ -24,14 +25,15 @@ it('opens display settings for retro and shows installation instructions on the 
  expect(screen.getByRole('button',{name:/레트로 모드 출시/})).toHaveTextContent('화면 설정 열기')
  swipe(-100)
  expect(screen.getByText('2 / 2')).toBeInTheDocument()
- fireEvent.click(screen.getByRole('button',{name:/앱으로 더 편하게/}))
- expect(await screen.findByRole('alertdialog',{name:'홈 화면에 MoneySheet 추가'})).toBeInTheDocument()
+ fireEvent.click(screen.getByRole('button',{name:/Moneysheet 다운로드/}))
+ expect(window.alert).toHaveBeenCalledExactlyOnceWith('공유 → 홈 화면에 추가')
+ expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
 })
 
 it('hides the installation promotion after installation',()=>{
  render(<InstallPromptProvider><PromotionCarousel onOpenRelease={vi.fn()}/></InstallPromptProvider>)
  act(()=>window.dispatchEvent(new Event('appinstalled')))
- expect(screen.queryByText('앱으로 더 편하게')).not.toBeInTheDocument()
+ expect(screen.queryByText('Moneysheet 다운로드')).not.toBeInTheDocument()
  expect(screen.getByText('1 / 1')).toBeInTheDocument()
  expect(screen.queryByRole('button',{name:'다음 소식'})).not.toBeInTheDocument()
 })
@@ -42,7 +44,7 @@ it('swipes inside the banner without activating a release or installation',()=>{
  fireEvent.touchStart(region,{touches:[{identifier:1,clientX:200,clientY:100}]})
  fireEvent.touchEnd(region,{touches:[],changedTouches:[{identifier:1,clientX:100,clientY:100}]})
  expect(screen.getByText('2 / 2')).toBeInTheDocument()
- fireEvent.click(screen.getByRole('button',{name:/앱으로 더 편하게/}),{detail:1})
+ fireEvent.click(screen.getByRole('button',{name:/Moneysheet 다운로드/}),{detail:1})
  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();expect(open).not.toHaveBeenCalled()
 })
 
@@ -93,15 +95,15 @@ it('keeps hiding across screen remounts, independently by placement, until the p
  expect(screen.getByRole('region')).toBeInTheDocument()
 })
 
-it.each(['accepted','dismissed','pending'])('opens installation guidance immediately without awaiting native %s',async outcome=>{
- const prompt=vi.fn(()=>outcome==='pending'?new Promise(()=>{}):Promise.resolve({outcome}))
+it.each(['accepted','dismissed'])('opens the native installer without a custom dialog: %s',async outcome=>{
+ const prompt=vi.fn().mockResolvedValue({outcome})
  render(<InstallPromptProvider><PromotionCarousel onOpenRelease={vi.fn()}/></InstallPromptProvider>)
- const event=new Event('beforeinstallprompt');Object.defineProperty(event,'prompt',{value:prompt})
+ const event=new Event('beforeinstallprompt',{cancelable:true});Object.assign(event,{prompt})
  act(()=>window.dispatchEvent(event));swipe(-100)
- fireEvent.click(screen.getByRole('button',{name:/앱으로 더 편하게/}))
- expect(screen.getByRole('alertdialog',{name:'홈 화면에 MoneySheet 추가'})).toBeInTheDocument()
- expect(prompt).not.toHaveBeenCalled()
- expect(screen.getByRole('button',{name:/앱으로 더 편하게/})).not.toBeDisabled()
+ await act(async()=>fireEvent.click(screen.getByRole('button',{name:/Moneysheet 다운로드/})))
+ expect(prompt).toHaveBeenCalledOnce();expect(window.alert).not.toHaveBeenCalled()
+ expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+ expect(screen.getByRole('button',{name:/Moneysheet 다운로드/})).not.toBeDisabled()
 })
 
 it('retains keyboard focus on the carousel when changing slides',()=>{

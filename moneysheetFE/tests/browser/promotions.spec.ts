@@ -23,12 +23,13 @@ test('banner swipe stays inside home, opens installation help and hides after in
  expect(await page.locator('.home-month-picker').innerText()).toBe(heading)
  // Wait out compatibility-click suppression before an intentional second tap.
  await page.waitForTimeout(460)
- await region.getByRole('button',{name:/앱으로 더 편하게/}).tap()
- await expect(page.getByRole('alertdialog',{name:'홈 화면에 MoneySheet 추가'})).toBeVisible()
- await page.getByRole('button',{name:'확인',exact:true}).tap()
+ const alertPromise=page.waitForEvent('dialog')
+ const click=region.getByRole('button',{name:/Moneysheet 다운로드/}).tap()
+ const alert=await alertPromise;expect(alert.type()).toBe('alert');expect(alert.message()).toBe('공유 → 홈 화면에 추가');await alert.accept();await click
+ await expect(page.getByRole('alertdialog')).toHaveCount(0)
  await page.evaluate(()=>window.dispatchEvent(new Event('appinstalled')))
  await expect(region.getByText('1 / 1')).toBeVisible()
- await expect(region.getByText('앱으로 더 편하게')).toHaveCount(0)
+ await expect(region.getByText('Moneysheet 다운로드 (설치)',{exact:true})).toHaveCount(0)
 })
 
 test('retro banners in home and Daily open display settings',async({page})=>{
@@ -97,4 +98,18 @@ test('keyboard navigation and closing keep focus on mounted elements',async({pag
  await page.getByRole('button',{name:'취소',exact:true}).click();await expect(close).toBeFocused()
  await page.keyboard.press('Enter');await page.getByRole('button',{name:'배너 숨기기',exact:true}).click()
  await expect(region).toHaveCount(0);await expect(page.locator('main.app-shell')).toBeFocused()
+})
+
+test('prepared install event uses the native path without an explanatory popup',async({page})=>{
+ await page.evaluate(()=>{
+  (window as unknown as {installCalls:number}).installCalls=0
+  const event=new Event('beforeinstallprompt',{cancelable:true})
+  Object.assign(event,{prompt:()=>{(window as unknown as {installCalls:number}).installCalls++;return Promise.resolve({outcome:'dismissed'})}})
+  window.dispatchEvent(event)
+ })
+ const dialogs:string[]=[];page.on('dialog',async dialog=>{dialogs.push(dialog.message());await dialog.dismiss()})
+ await page.getByRole('button',{name:'앱 설정',exact:true}).tap()
+ await page.getByRole('button',{name:'Moneysheet 다운로드 (설치)',exact:true}).tap()
+ await expect.poll(()=>page.evaluate(()=>(window as unknown as {installCalls:number}).installCalls)).toBe(1)
+ expect(dialogs).toEqual([]);await expect(page.getByRole('alertdialog')).toHaveCount(0)
 })

@@ -4,7 +4,7 @@ import { AppVersionProvider } from './version/AppVersionProvider'
 import AppUpdateNotice from './version/AppUpdateNotice'
 import MonthlyAnalysisScreen from './features/analysis/MonthlyAnalysisScreen'
 import { BackNavigation } from './navigation/BackNavigation'
-import { InstallPromptProvider, AutoInstallPrompt } from './pwa/AutoInstallPrompt'
+import { InstallPromptProvider } from './pwa/AutoInstallPrompt'
 import { OnboardingProvider, useOnboarding } from './features/onboarding/OnboardingProvider'
 import GuideDialog from './features/onboarding/GuideDialog'
 import { useState } from 'react'
@@ -106,7 +106,6 @@ function Screens() {
     <div className={`workspace-content ${ownNavigation ? '' : 'with-workspace-nav'}`}>{view}<BottomNav screen={navScreen} go={go} /></div>
     <AppUpdateNotice busy={pending || auth.busy} allowed={!guide?.guideOpen} />
     <GuideDialog onFinish={() => go('home')} />
-    <AutoInstallPrompt allowed={screen === 'home' && !!readiness.data && !readiness.loading && !readiness.error && !pending && !auth.busy && !guide?.guideOpen} />
   </div></div></BackNavigation>
 }
 
