@@ -34,3 +34,15 @@ it('uses a fresh event after cancellation or failure without reusing the old one
   expect(prompt).toHaveBeenCalledTimes(1);expect(screen.getByText('browser')).toBeInTheDocument()
  }
 })
+
+it('consumes an installation event captured before the provider mounted',async()=>{
+ const prompt=vi.fn().mockResolvedValue({outcome:'dismissed'})
+ const event=new Event('beforeinstallprompt',{cancelable:true});Object.assign(event,{prompt})
+ Object.assign(window,{__moneysheetInstall:{event}})
+ try {
+  render(<InstallPromptProvider><Probe/></InstallPromptProvider>)
+  await act(async()=>fireEvent.click(screen.getByText('install')))
+  expect(prompt).toHaveBeenCalledOnce();expect(window.alert).not.toHaveBeenCalled()
+  expect((window as Window & {__moneysheetInstall:{event:Event|null}}).__moneysheetInstall.event).toBeNull()
+ }finally{Reflect.deleteProperty(window,'__moneysheetInstall')}
+})

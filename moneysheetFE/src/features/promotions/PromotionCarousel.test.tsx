@@ -105,7 +105,7 @@ it.each(['accepted','dismissed'])('opens the native installer without a custom d
  await act(async()=>fireEvent.click(screen.getByRole('button',{name:/Moneysheet Download/})))
  expect(prompt).toHaveBeenCalledOnce();expect(window.alert).not.toHaveBeenCalled()
  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
- expect(screen.getByRole('button',{name:/Moneysheet Download/})).not.toBeDisabled()
+ expect(screen.getByRole('button',{name:'Moneysheet 다운로드 (설치 준비 중)'})).toBeDisabled()
 })
 
 it('retains keyboard focus on the carousel when changing slides',()=>{
