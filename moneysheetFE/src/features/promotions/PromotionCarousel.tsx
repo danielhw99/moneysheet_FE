@@ -16,7 +16,7 @@ export default function PromotionCarousel({onOpenRelease,onOpenSettings,fallback
  onOpenRelease:(version:string)=>void; onOpenSettings?:()=>void; fallbackFocusRef?:RefObject<HTMLElement|null>; placement?:'home'|'daily'; disabled?:boolean; items?:readonly Promotion[]
 }) {
  const install=useInstallAction()
- const waitingForInstall=install.supported&&!install.event
+ const waitingForInstall=install.supported&&!install.event&&!install.manualRequired
  const [hidden,dismiss]=usePromotionVisibility(placement)
  const [closeOpen,setCloseOpen]=useState(false)
  const [hovered,setHovered]=useState(false)

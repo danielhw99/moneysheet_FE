@@ -7,7 +7,7 @@ export default function AppSettings({ openGuide, openCategories, openPaymentMeth
  const confirmNavigation = useConfirmNavigation()
  const [open, setOpen] = useState(false)
  const installation=useInstallAction()
- const waiting=installation.supported&&!installation.event
+ const waiting=installation.supported&&!installation.event&&!installation.manualRequired
  const container = useRef<HTMLDivElement>(null)
  const trigger = useRef<HTMLButtonElement>(null)
  useEffect(() => {

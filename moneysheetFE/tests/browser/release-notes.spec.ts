@@ -14,7 +14,7 @@ test('release notes open through app information, switch versions and return wit
  await page.getByRole('button',{name:'설정',exact:true}).tap()
  await page.getByRole('button',{name:'앱 정보',exact:true}).tap()
  await page.getByRole('button',{name:'패치노트',exact:true}).tap()
- await expect(page.getByRole('article',{name:'1.8.0 변경사항'})).toBeVisible()
+ await expect(page.getByRole('article',{name:'1.8.1 변경사항'})).toContainText('시스템 설치창')
  await page.getByRole('button',{name:'1.7.0',exact:true}).tap()
  await expect(page.getByRole('article',{name:'1.7.0 변경사항'})).toContainText('홍보 배너')
  await page.getByRole('button',{name:'1.5.0',exact:true}).tap()
