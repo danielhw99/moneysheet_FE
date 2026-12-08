@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import Icon from './Icon'
 import { useConfirmNavigation } from '../navigation/BackNavigation'
-import InstallAppGuide from '../pwa/InstallAppGuide'
+import { INSTALL_LABEL, useInstallAction } from '../pwa/AutoInstallPrompt'
 
 export default function AppSettings({ openGuide, openCategories, openPaymentMethods, openFood, openFixed, disabled = false }: { openGuide: () => void; openCategories?: () => void; openPaymentMethods?: () => void; openFood?: () => void; openFixed?: () => void; disabled?: boolean }) {
  const confirmNavigation = useConfirmNavigation()
  const [open, setOpen] = useState(false)
- const [installOpen, setInstallOpen] = useState(false)
+ const installation=useInstallAction()
  const container = useRef<HTMLDivElement>(null)
  const trigger = useRef<HTMLButtonElement>(null)
  useEffect(() => {
@@ -31,8 +31,7 @@ export default function AppSettings({ openGuide, openCategories, openPaymentMeth
    {openFixed && <button type="button" disabled={disabled} onClick={()=>{if(disabled)return;setOpen(false);trigger.current?.focus();openFixed()}}>고정비 설정</button>}
    {openFood && <button type="button" disabled={disabled} onClick={()=>{if(disabled)return;setOpen(false);trigger.current?.focus();openFood()}}>식비 설정</button>}
    <button type="button" disabled={disabled} onClick={() => { if (disabled) return; setOpen(false); trigger.current?.focus(); openGuide() }}>사용 가이드</button>
-   <button type="button" disabled={disabled} onClick={() => { if (disabled) return; setOpen(false); trigger.current?.focus(); setInstallOpen(true) }}>앱 설치 안내</button>
+   <button type="button" hidden={installation.installed} disabled={disabled||installation.installing} onClick={() => { if (disabled||installation.installing) return; setOpen(false); trigger.current?.focus(); void installation.install() }}>{INSTALL_LABEL}</button>
   </nav>}
-  <InstallAppGuide open={installOpen} onClose={() => setInstallOpen(false)} triggerRef={trigger} />
  </div>
 }

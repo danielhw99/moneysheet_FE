@@ -1,8 +1,7 @@
 import FeedbackDialog from '../../components/FeedbackDialog'
 import { usePromotionVisibility } from './PromotionVisibility'
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type TouchEvent, type RefObject } from 'react'
-import { useInstallPrompt } from '../../pwa/AutoInstallPrompt'
-import InstallAppGuide from '../../pwa/InstallAppGuide'
+import { useInstallAction } from '../../pwa/AutoInstallPrompt'
 import './promotions.css'
 
 type Promotion = { id: string; title: string; description: string; image: string; tone: 'retro' | 'install' } & (
@@ -10,33 +9,52 @@ type Promotion = { id: string; title: string; description: string; image: string
 )
 export const promotions: readonly Promotion[] = [
  {id:'retro',kind:'settings',title:'레트로 모드 출시',description:'익숙한 머니시트에 레트로 감성을 더해보세요.',image:'promotions/retro-v1.webp',tone:'retro'},
- {id:'install',kind:'install',title:'앱으로 더 편하게',description:'홈 화면에 추가하고 머니시트를 바로 열어보세요.',image:'promotions/install-v1.webp',tone:'install'},
+ {id:'install',kind:'install',title:'Moneysheet Download',description:'',image:'promotions/install-v1.webp',tone:'install'},
 ]
 
 export default function PromotionCarousel({onOpenRelease,onOpenSettings,fallbackFocusRef,placement='home',disabled=false,items=promotions}:{
  onOpenRelease:(version:string)=>void; onOpenSettings?:()=>void; fallbackFocusRef?:RefObject<HTMLElement|null>; placement?:'home'|'daily'; disabled?:boolean; items?:readonly Promotion[]
 }) {
- const install=useInstallPrompt()
+ const install=useInstallAction()
  const [hidden,dismiss]=usePromotionVisibility(placement)
  const [closeOpen,setCloseOpen]=useState(false)
+ const [hovered,setHovered]=useState(false)
  const carousel=useRef<HTMLElement>(null)
  const visible=items.filter(item=>!(item.kind==='install' && install?.installed) && (item.kind!=='advertisement'||/^https:\/\//i.test(item.href)))
- const [cursor,setCursor]=useState(1),[moving,setMoving]=useState(false),[dragX,setDragX]=useState(0),[guideOpen,setGuideOpen]=useState(false),[installing,setInstalling]=useState(false)
- const trigger=useRef<HTMLButtonElement>(null)
+ const [cursor,setCursor]=useState(1),[moving,setMoving]=useState(false),[dragX,setDragX]=useState(0)
  const gesture=useRef<{id:number;x:number;y:number}|null>(null),suppressUntil=useRef(0)
  const count=visible.length,loop=count>1
- const active=count?((cursor-1)%count+count)%count:0,blocked=disabled||installing
+ const active=count?((cursor-1)%count+count)%count:0,blocked=disabled||install.installing
  const finish=useCallback(()=>{setCursor(value=>value<=0?count:value>count?1:value);setMoving(false)},[count])
  useEffect(()=>{if(!moving)return;const timer=window.setTimeout(finish,260);return()=>window.clearTimeout(timer)},[moving,finish])
+ useEffect(()=>{
+  const clearMouseGesture=(event:PointerEvent)=>{
+   if(event.pointerType!=='mouse'||gesture.current?.id!==event.pointerId)return
+   gesture.current=null;setDragX(0)
+  }
+  // Element handlers finish normal swipes before these bubbling listeners run.
+  window.addEventListener('pointerup',clearMouseGesture)
+  window.addEventListener('pointercancel',clearMouseGesture)
+  return()=>{window.removeEventListener('pointerup',clearMouseGesture);window.removeEventListener('pointercancel',clearMouseGesture)}
+ },[])
+ // Reset the five-second period after a manual move. Never move a focused link
+ // into an inert slide or interfere with a gesture, dialog or background tab.
+ useEffect(()=>{
+  if(!loop||blocked||hidden||hovered||closeOpen)return
+  const timer=window.setInterval(()=>{
+   const focused=document.activeElement
+   if(document.hidden||gesture.current||document.querySelector('dialog[open], nav.app-settings-dropdown'))return
+   if(carousel.current?.contains(focused))return
+   setMoving(true);setCursor(value=>value+1)
+  },5000)
+  return()=>window.clearInterval(timer)
+ },[loop,blocked,hidden,hovered,closeOpen,cursor,count])
  const next=(offset:number)=>{if(!blocked&&!moving&&loop){setMoving(true);setCursor(value=>value+offset)}}
  const activate=async(item:Promotion)=>{
   if(blocked||moving)return
   if(item.kind==='settings'){onOpenSettings?.();return}
   if(item.kind==='release'){onOpenRelease(item.version);return}
-  if(item.kind==='install'){
-   setInstalling(true)
-   try {setGuideOpen(true)} finally {setInstalling(false)}
-  }
+  if(item.kind==='install')await install.install()
  }
  const begin=(id:number,x:number,y:number,target:EventTarget|null)=>{
   gesture.current=null
@@ -71,7 +89,7 @@ export default function PromotionCarousel({onOpenRelease,onOpenSettings,fallback
  const slides=loop?[visible[count-1],...visible,visible[0]]:visible
  if(!visible.length||hidden)return null
  return <section ref={carousel} tabIndex={0} className={`promo-carousel promo-${placement}`} data-tone={visible[active].tone} data-no-swipe
-  aria-label="머니시트 소식" aria-roledescription="캐러셀" onTouchStart={start} onTouchMove={event=>{if(event.touches.length!==1){gesture.current=null;setDragX(0);return}const touch=event.touches[0];move(touch.identifier,touch.clientX,touch.clientY)}} onTouchEnd={end} onTouchCancel={()=>{gesture.current=null;setDragX(0)}}
+  aria-label="머니시트 소식" aria-roledescription="캐러셀" onMouseEnter={()=>setHovered(true)} onMouseLeave={()=>setHovered(false)} onTouchStart={start} onTouchMove={event=>{if(event.touches.length!==1){gesture.current=null;setDragX(0);return}const touch=event.touches[0];move(touch.identifier,touch.clientX,touch.clientY)}} onTouchEnd={end} onTouchCancel={()=>{gesture.current=null;setDragX(0)}}
   onPointerDown={event=>{if(event.pointerType==='mouse'&&event.button===0)begin(event.pointerId,event.clientX,event.clientY,event.target)}}
   onPointerMove={event=>{if(event.pointerType==='mouse'&&move(event.pointerId,event.clientX,event.clientY))event.currentTarget.setPointerCapture(event.pointerId)}}
   onPointerUp={event=>{if(event.pointerType==='mouse'&&endPoint(event.pointerId,event.clientX,event.clientY))event.preventDefault()}}
@@ -82,15 +100,14 @@ export default function PromotionCarousel({onOpenRelease,onOpenSettings,fallback
   <div className="promo-window"><div className="promo-track" onTransitionEnd={event=>{if(event.target===event.currentTarget&&event.propertyName==='transform')finish()}} style={{transform:`translateX(calc(-${(loop?cursor:0)*100}% + ${dragX}px))`,transition:dragX!==0||!moving?'none':undefined}}>
    {slides.map((item,position)=>{
     const clone=loop&&(position===0||position===count+1),selected=!clone&&(loop?position-1:position)===active
-    const content=<><div className="promo-text"><small>{item.kind==='advertisement'?'광고':item.kind==='install'?'앱 설치':'새 기능'}</small><strong>{item.title}</strong><p>{item.description}</p><span>{item.kind==='settings'?'화면 설정 열기':item.kind==='release'?'패치노트 보기':item.kind==='install'?'설치 방법 보기':'자세히 보기'} ↗</span></div><img src={import.meta.env.BASE_URL+item.image} alt="" width={1254} height={1254} loading={selected?'eager':'lazy'} draggable={false} decoding="async"/></>
+    const content=<><div className="promo-text">{item.kind==='install'?<><strong className="promo-install-title"><span>Moneysheet</span>{' '}<span className="promo-download-line"><span>Download</span>{' '}<img className="promo-install-badge" src={import.meta.env.BASE_URL+'promotions/install-button-v2.webp'} alt="설치" width={76} height={25} draggable={false}/></span></strong></>:<><small>{item.kind==='advertisement'?'광고':'새 기능'}</small><strong>{item.title}</strong><p>{item.description}</p><span>{item.kind==='settings'?'화면 설정 열기':item.kind==='release'?'패치노트 보기':'자세히 보기'} ↗</span></>}</div><img className="promo-artwork" src={import.meta.env.BASE_URL+item.image} alt="" width={1254} height={1254} loading={selected?'eager':'lazy'} draggable={false} decoding="async"/></>
     return <div key={`${item.id}:${position}`} className="promo-slide" data-tone={item.tone} aria-hidden={!selected} inert={!selected}>
      {clone?<div className="promo-creative">{content}</div>:item.kind==='advertisement'?<a className="promo-creative" href={blocked?undefined:item.href} target="_blank" rel="noopener noreferrer sponsored" aria-disabled={blocked} tabIndex={blocked?-1:0}>{content}</a>
-      :<button type="button" className="promo-creative" ref={item.kind==='install'?trigger:undefined} disabled={blocked} onClick={()=>void activate(item)}>{content}</button>}
+      :<button type="button" className="promo-creative" disabled={blocked} onClick={()=>void activate(item)}>{content}</button>}
     </div>
    })}
   </div></div>
-  <div className="promo-controls"><span aria-live="polite">{active+1} / {count}</span></div>
+  <div className="promo-controls" role="group" aria-label="배너 페이지">{visible.map((item,index)=><span key={item.id} className="promo-page" role="img" aria-label={`${index+1}번째 배너`} aria-current={index===active?'true':undefined}/>)}</div>
   <FeedbackDialog fallbackFocusRef={fallbackFocusRef} focusAfterConfirm="fallback" open={closeOpen} mode="confirm" title="일시적으로 배너를 제거합니다" description="이 화면의 배너를 숨길까요? 새로고침하면 다시 표시됩니다." cancelLabel="취소" confirmLabel="배너 숨기기" confirmDisabled={blocked} onClose={()=>setCloseOpen(false)} onConfirm={dismiss}/>
-  <InstallAppGuide open={guideOpen&&!install?.installed} onClose={()=>setGuideOpen(false)} triggerRef={trigger}/>
  </section>
 }

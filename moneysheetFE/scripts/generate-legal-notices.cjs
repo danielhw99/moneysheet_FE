@@ -31,6 +31,14 @@ while (queue.length) {
 const runtime = Object.keys(JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8')).dependencies || {});
 if (runtime.some(name => !['react','react-dom'].includes(name))) throw new Error('Review new production dependencies before generating notices');
 rows.push({name:'Galmuri11',version:'source 71e1cacf1437a11220307120e63e30bc275312d4',license:'OFL-1.1',text:fs.readFileSync(path.join(root,'public/fonts/galmuri/OFL.txt'),'utf8')});
+const fontRoot=path.join(root,'public/fonts/google');
+const fontSources=JSON.parse(fs.readFileSync(path.join(fontRoot,'sources.json'),'utf8'));
+for(const font of fontSources.licenses){
+ const text=fs.readFileSync(path.join(fontRoot,font.file),'utf8');
+ const digest=require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(fontRoot,font.file))).digest('hex');
+ if(digest!==font.sha256 || !text.includes('SIL OPEN FONT LICENSE'))throw new Error('Font license mismatch: '+font.family);
+ rows.push({name:font.family,version:'CSS sha256:'+fontSources.cssSha256,license:'OFL-1.1',text});
+}
 rows.sort((a,b)=>a.name.localeCompare(b.name,'en'));
 const output = path.join(root,'src/features/legal/opensource.generated.json');
 const content = JSON.stringify(rows,null,2) + '\n';

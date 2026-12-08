@@ -1,6 +1,7 @@
 import { defineConfig, type HtmlTagDescriptor, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { versionMetadata } from './scripts/versionMetadata'
+import { publicLegalPages } from './scripts/publicLegalPages'
 import tailwindcss from '@tailwindcss/vite'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -21,6 +22,7 @@ export default defineConfig(({ mode }) => {
     },
     plugins: [
       versionMetadata(),
+      publicLegalPages(),
 react(),
       tailwindcss(),
       figmaSiteConfiguration(siteConfiguration),

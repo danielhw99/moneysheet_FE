@@ -154,3 +154,8 @@ public/guides/app-settings.png -filter -diff -merge -text
 
 # Runtime promotional artwork must be present in checkout/build contexts.
 public/promotions/*.webp -filter -diff -merge -text
+
+# Self-hosted WOFF2 files must be available directly in build checkouts.
+public/fonts/google/*.woff2 -filter -diff -merge -text
+public/fonts/google/*-OFL.txt text eol=lf whitespace=-blank-at-eol
+src/fonts/self-hosted.css text eol=lf
