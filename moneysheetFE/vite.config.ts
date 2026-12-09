@@ -11,17 +11,23 @@ import siteConfiguration from './.figma/make/site.json'
 
 // Vite config — https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
+  const admin = mode === 'admin'
+  const bannerSource = process.env.VITE_BANNER_SOURCE || 'static'
+  if (!['static','api'].includes(bannerSource)) throw new Error('VITE_BANNER_SOURCE must be static or api')
   // .figma/make/deploy-preview passes `--mode development` for cached-preview builds.
   const emitSourcemaps = mode === 'development'
 
   return {
+    define: { 'import.meta.env.VITE_BANNER_SOURCE': JSON.stringify(bannerSource) },
     base: process.env.FIGMA_PUBLIC_URL ? `${process.env.FIGMA_PUBLIC_URL}/` : '/',
     build: {
+      outDir: admin ? 'dist-admin' : 'dist',
+      rollupOptions: { input: path.resolve(__dirname, admin ? 'admin.html' : 'index.html') },
       sourcemap: emitSourcemaps ? 'inline' : false,
       minify: !emitSourcemaps,
     },
-    plugins: [
-      versionMetadata(),
+    plugins: admin ? [versionMetadata('admin'),react(),tailwindcss()] : [
+      versionMetadata(bannerSource === 'api' ? 'banners-api' : undefined),
       publicLegalPages(),
 react(),
       tailwindcss(),
@@ -38,7 +44,7 @@ react(),
     },
     server: {
       fs: { allow: [__dirname, path.resolve(__dirname, '../CHANGELOG.md'), path.resolve(__dirname, '../CHANGELOG.md') + '?raw'] },
-      proxy: { '/api': { target: process.env.MONEYSHEET_API_TARGET || 'http://127.0.0.1:8080', changeOrigin: true } },
+      proxy: { '/api': { target: process.env.MONEYSHEET_API_TARGET || (admin ? 'http://127.0.0.1:18081' : 'http://127.0.0.1:8080'), changeOrigin: true } },
       host: process.env.FIGMA_DEV_SERVER_HOST || '0.0.0.0',
       port: parseInt(process.env.PORT || '8443'),
       strictPort: true,

@@ -19,14 +19,15 @@ export function sourceBuildId(root = fileURLToPath(new URL('../', import.meta.ur
   }
  }
  for(const dir of ['src','public','scripts'])visit(dir)
- for(const file of ['package.json','pnpm-lock.yaml','vite.config.ts','index.html','../CHANGELOG.md']){
+ for(const file of ['package.json','pnpm-lock.yaml','vite.config.ts','index.html','admin.html','../CHANGELOG.md']){
   if(existsSync(root+'/'+file)){hash.update(file+'\0');hash.update(readFileSync(root+'/'+file));hash.update('\0')}
  }
  return hash.digest('hex')
 }
 
-export function versionMetadata(): Plugin {
- const buildId=sourceBuildId()
+export function versionMetadata(flavor?:string): Plugin {
+ const sourceId=sourceBuildId()
+ const buildId=flavor?createHash('sha256').update(sourceId+'\0'+flavor).digest('hex'):sourceId
  const source=JSON.stringify({version,buildId})+'\n'
  return {
   name:'moneysheet-version-metadata',

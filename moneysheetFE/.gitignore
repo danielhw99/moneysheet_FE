@@ -22,3 +22,6 @@ logs/
 
 /playwright-report/
 /test-results/
+
+# Separate internal administrator build
+dist-admin/
