@@ -39,6 +39,10 @@ jobs:
         run: pnpm typecheck
       - name: Production build
         run: pnpm build
+      - name: Internal administrator build
+        run: pnpm build:admin
+      - name: Verify build separation
+        run: pnpm check:admin-build
 
   mobile-browser:
     name: Mobile WebKit and Chromium

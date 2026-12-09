@@ -1,0 +1,71 @@
+import { expect, test, type Page } from '@playwright/test'
+const identity={userId:'1',nickname:'관리자',permissions:['banners:read','banners:write'],imageFormats:['image/jpeg','image/png'],maxUploadBytes:5242880,maxImageDimension:8192,maxImagePixels:24000000,normalizedMaxDimension:2048,maxNormalizedBytes:2097152,allowedExternalHosts:['example.com']}
+const image=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aFZsAAAAASUVORK5CYII=','base64')
+const hash='a'.repeat(64)
+const draft={id:'1',version:1,title:'시험 배너',description:'소개',imageAlt:'시험 이미지',kind:'announcement',placements:['home','daily'],displayOrder:0,startsAt:null,endsAt:null,target:{type:'install'},enabled:false,status:'draft',image:{id:'1',url:'/api/v1/admin/banners/1/image',mime:'image/png',byteLength:68,width:1,height:1,checksum:hash},createdAt:'2026-12-09T00:00:00Z',updatedAt:'2026-12-09T00:00:00Z'}
+async function routes(page:Page,{uncertain=false,denied=false}={}) {
+ let saved=false,row={...draft,image:uncertain?null:draft.image},creates=0;const keys:string[]=[],paths:string[]=[]
+ await page.route('**/api/v1/**',async route=>{
+  const request=route.request(),url=new URL(request.url()),path=url.pathname;paths.push(path)
+  const send=(value:unknown,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(value)})
+  if(path==='/api/v1/admin/me')return denied?send({code:'FORBIDDEN',message:'권한 없음'},403):send(identity)
+  if(path==='/api/v1/auth/csrf')return send({token:'browser-test',headerName:'X-CSRF-TOKEN'})
+  if(path.endsWith('/image'))return route.fulfill({status:200,contentType:'image/png',body:image})
+  if(path==='/api/v1/admin/banners'&&request.method()==='GET')return send({items:saved?[row]:[],nextCursor:null})
+  if(path==='/api/v1/admin/banners'&&request.method()==='POST'){
+   expect(request.headers()['x-csrf-token']).toBe('browser-test');keys.push(request.headers()['idempotency-key'])
+   expect(request.postData()).toContain('application/json');saved=true;creates++
+   if(uncertain&&creates===1)return route.abort('connectionfailed')
+   return send(row,201)
+  }
+  if(path.endsWith('/visibility')){const body=request.postDataJSON();expect(body.version).toBe(row.version);row={...row,enabled:body.enabled,version:row.version+1,status:body.enabled?'live':'disabled'};return send(row)}
+  if(path.endsWith('/changes'))return send({items:[{id:'1',action:'disabled',version:row.version,snapshot:JSON.stringify(row),createdAt:row.updatedAt}],nextCursor:null})
+  if(path==='/api/v1/admin/banners/1'&&request.method()==='DELETE'){expect(url.searchParams.get('version')).toBe(String(row.version));saved=false;return route.fulfill({status:204})}
+  if(path==='/api/v1/admin/banners/1')return send(row)
+  return send({code:'NOT_FOUND',message:'없음'},404)
+ })
+ return {keys,paths}
+}
+test('administrator drafts, previews, publishes, stops, inspects history and deletes on mobile',async({page})=>{
+ const state=await routes(page);await page.goto('/admin.html')
+ await page.getByRole('button',{name:'배너 등록',exact:true}).tap()
+ await page.getByLabel('제목',{exact:true}).fill('시험 배너');await page.getByLabel('이미지 설명',{exact:true}).fill('시험 이미지')
+ await page.getByLabel('이미지 선택',{exact:true}).setInputFiles({name:'banner.png',mimeType:'image/png',buffer:image})
+ await expect(page.getByRole('region',{name:'홈 미리보기'})).toBeVisible()
+ await expect(page.getByRole('region',{name:'Daily 미리보기'})).toBeVisible()
+ for(const theme of ['light','dark','retro']){
+  await page.evaluate(value=>{document.documentElement.dataset.theme=value;document.documentElement.style.setProperty('--font-size-adjustment','3px')},theme)
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true)
+ }
+ await page.getByRole('button',{name:'게시하기',exact:true}).tap()
+ await page.getByRole('dialog').getByRole('button',{name:'게시하기',exact:true}).tap()
+ await expect(page.getByText('노출 중',{exact:true})).toBeVisible()
+ await page.getByRole('button',{name:'중단',exact:true}).tap();await page.getByRole('dialog').getByRole('button',{name:'중단',exact:true}).tap()
+ await expect(page.getByText('비활성',{exact:true})).toBeVisible()
+ await page.getByRole('button',{name:'변경 이력',exact:true}).tap();await expect(page.getByRole('heading',{name:'시험 배너 · 변경 이력'})).toBeVisible()
+ await page.getByRole('button',{name:'뒤로가기'}).tap();await page.getByRole('button',{name:'삭제',exact:true}).tap();await page.getByRole('dialog').getByRole('button',{name:'삭제',exact:true}).tap()
+ await expect(page.getByText('등록된 배너가 없어요.')).toBeVisible()
+ expect(state.paths).not.toContain('/api/v1/auth/session');expect(state.paths.some(path=>path.includes('/months/'))).toBe(false)
+})
+test('uncertain creation retries the same UUID and preserves the form',async({page})=>{
+ const state=await routes(page,{uncertain:true});await page.goto('/admin.html');await page.getByRole('button',{name:'배너 등록',exact:true}).tap()
+ await page.getByLabel('제목',{exact:true}).fill('시험 배너');await page.getByLabel('이미지 설명',{exact:true}).fill('소개')
+ await page.getByRole('button',{name:'초안 저장',exact:true}).tap();await expect(page.getByRole('button',{name:'저장 결과 확인'})).toBeVisible()
+ await expect(page.getByLabel('제목',{exact:true})).toHaveValue('시험 배너');await expect(page.getByLabel('제목',{exact:true})).toBeDisabled()
+ await page.getByRole('button',{name:'저장 결과 확인'}).tap();await expect(page.getByText('초안을 저장했어요.')).toBeVisible()
+ expect(state.keys).toHaveLength(2);expect(state.keys[0]).toBe(state.keys[1])
+})
+test('denied users cannot see administrator actions',async({page})=>{
+ await routes(page,{denied:true});await page.goto('/admin.html')
+ await expect(page.getByText(/관리자 권한을 확인할 수 없어요/)).toBeVisible();await expect(page.getByRole('button',{name:'배너 등록',exact:true})).toHaveCount(0)
+})
+test('public API banners navigate safely and failure hides only the banner without static fallback',async({page})=>{
+ let available=true
+ await page.route('**/api/v1/banners?*',route=>route.fulfill({status:available?200:503,contentType:'application/json',body:JSON.stringify(available?{items:[{id:'1',title:'서버 소식',description:'소개',imageAlt:'서버 이미지',kind:'announcement',imageUrl:'/api/v1/banners/1/image',imageVersion:hash,target:{type:'screen',screen:'displaySettings'}}],nextChangeAt:null}:{code:'INTERNAL_ERROR',message:'실패'})}))
+ await page.route('**/api/v1/banners/1/image?*',route=>route.fulfill({status:200,contentType:'image/png',body:image}))
+ await page.goto('/tests/browser/banner-public.html');await expect(page.getByRole('button',{name:'서버 소식',exact:true})).toBeVisible()
+ await page.getByRole('button',{name:'서버 소식',exact:true}).tap();await expect(page.getByRole('heading',{name:'화면 설정'})).toBeVisible()
+ available=false;await page.evaluate(()=>window.dispatchEvent(new Event('focus')))
+ await expect(page.getByRole('region',{name:'머니시트 소식'})).toHaveCount(0);await expect(page.getByRole('heading',{name:'화면 설정'})).toBeVisible()
+ await expect(page.getByText('레트로 모드 출시')).toHaveCount(0)
+})
