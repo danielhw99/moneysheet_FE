@@ -27,10 +27,10 @@ it.each(['/','/preview/'])('serves public documents over HTTP below base %s',asy
  const server=await createServer({configFile:false,base,plugins:[publicLegalPages()],server:{host:'127.0.0.1',port:0,hmr:false,watch:null}})
  try {
   await server.listen();const port=(server.httpServer!.address() as AddressInfo).port
-  for(const page of ['privacy','terms','account-deletion']){
-   const response=await fetch(`http://127.0.0.1:${port}${base}${page}/?source=store`)
+  for(const page of ['privacy','terms','account-deletion'])for(const suffix of ['','/','/index.html']){
+   const response=await fetch(`http://127.0.0.1:${port}${base}${page}${suffix}?source=store`)
    expect(response.status).toBe(200);expect(response.headers.get('content-type')).toContain('text/html')
-   expect(response.headers.get('cache-control')).toBe('no-cache');expect(await response.text()).toContain('MoneySheet')
+   expect(response.headers.get('cache-control')).toBe('no-cache');expect(response.headers.get('x-content-type-options')).toBe('nosniff');const html=await response.text();expect(html).toContain('<h1>');expect(html).not.toContain('<script');expect(html).toContain(page==='privacy'?'개인정보처리방침':page==='terms'?'이용약관':'계정 및 데이터 삭제 요청')
   }
  }finally{await server.close()}
 })
@@ -43,7 +43,7 @@ it.each([['/','/'],['/preview/','/preview/'],['./','/mounted/'],['','/mounted/']
   const links=[...html.matchAll(/href="([^"]+)"/g)].map(match=>match[1]).filter(href=>!href.startsWith('mailto:'))
   expect(links.length).toBeGreaterThanOrEqual(3)
   expect(links.map(href=>new URL(href,location).pathname)).toEqual([
-   prefix+'privacy/',prefix+'terms/',prefix+'account-deletion/',...(name==='account-deletion'?[prefix+'privacy/']:[])
+   prefix,prefix+'privacy/',prefix+'terms/',prefix+'account-deletion/',...(name==='account-deletion'?[prefix+'privacy/']:[])
   ])
  }
 })
