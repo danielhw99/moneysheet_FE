@@ -1,0 +1,46 @@
+import {fireEvent,render,screen,waitFor} from '@testing-library/react'
+import {expect,it,vi,beforeEach} from 'vitest'
+import GoogleAuthEntry from './GoogleAuthEntry'
+import GoogleAccountPanel from '../account/GoogleAccountPanel'
+import type {GoogleApi,GoogleStatus} from './googleApi'
+const auth=vi.hoisted(()=>({busy:false,retry:vi.fn(),logout:vi.fn().mockResolvedValue(undefined),profile:{id:'7'},requestEmailVerification:vi.fn(),confirmEmailVerification:vi.fn()}))
+vi.mock('./AuthProvider',()=>({useAuth:()=>auth,authErrorMessage:()=> '처리하지 못했어요. 다시 시도해 주세요.'}))
+vi.mock('../legal/LegalNoticeDialog',()=>({default:({kind,onAgree,onClose}:{kind:string|null;onAgree:()=>void;onClose:()=>void})=>kind?<button type="button" onClick={()=>{onAgree();onClose()}}>문서 확인 완료</button>:null}))
+beforeEach(()=>vi.clearAllMocks())
+function api(status:GoogleStatus={enabled:true,status:'idle',email:null,emailVerificationRequired:false}):GoogleApi{return {status:vi.fn().mockResolvedValue(status),start:vi.fn().mockResolvedValue('/api/v1/auth/google/authorization/google'),signup:vi.fn().mockResolvedValue(undefined),cancel:vi.fn().mockResolvedValue(undefined),methods:vi.fn().mockResolvedValue({passwordEnabled:true,googleLinked:false,googleEmail:null}),unlink:vi.fn().mockResolvedValue(undefined),deleteAccount:vi.fn().mockResolvedValue(undefined)}}
+it('starts Google only on explicit click with the remember choice',async()=>{
+ const a=api(),navigate=vi.fn();render(<GoogleAuthEntry rememberMe onSignupModeChange={vi.fn()} api={a} navigate={navigate}/>)
+ expect(a.start).not.toHaveBeenCalled();fireEvent.click(await screen.findByRole('button',{name:'Google 계정으로 계속하기'}))
+ await waitFor(()=>expect(navigate).toHaveBeenCalledOnce());expect(a.start).toHaveBeenCalledWith({purpose:'login',rememberMe:true})
+})
+it('hides the feature when the server has not enabled Google login',async()=>{const a=api({enabled:false,status:'idle',email:null,emailVerificationRequired:false});render(<GoogleAuthEntry rememberMe={false} onSignupModeChange={vi.fn()} api={a}/>);await waitFor(()=>expect(a.status).toHaveBeenCalled());expect(screen.queryByRole('button')).not.toBeInTheDocument()})
+it('keeps same-email conflicts out of automatic signup/link',async()=>{
+ const a=api({enabled:true,status:'link_required',email:'person@gmail.com',emailVerificationRequired:false});render(<GoogleAuthEntry rememberMe={false} onSignupModeChange={vi.fn()} api={a}/>);
+ expect(await screen.findByRole('status')).toHaveTextContent('기존 비밀번호');expect(a.signup).not.toHaveBeenCalled();expect(a.start).not.toHaveBeenCalled()
+})
+it('requires nickname, both read consents and age before Google signup',async()=>{
+ const a=api({enabled:true,status:'signup_required',email:'person@gmail.com',emailVerificationRequired:false});render(<GoogleAuthEntry rememberMe={false} onSignupModeChange={vi.fn()} api={a}/>);
+ const submit=await screen.findByRole('button',{name:'가입 완료'});expect(submit).toBeDisabled();fireEvent.change(screen.getByRole('textbox',{name:'닉네임'}),{target:{value:'New Name'}})
+ for(const title of ['이용약관 보기','개인정보처리방침 보기']){fireEvent.click(screen.getByRole('button',{name:title}));fireEvent.click(screen.getByRole('button',{name:'문서 확인 완료'}))}
+ expect(submit).toBeDisabled();fireEvent.click(screen.getByRole('checkbox',{name:'만 14세 이상입니다. (필수)'}));fireEvent.click(submit)
+ await waitFor(()=>expect(a.signup).toHaveBeenCalledWith(expect.objectContaining({nickname:'New Name',termsAgreed:true,privacyAgreed:true,ageConfirmed:true})));expect(auth.retry).toHaveBeenCalled()
+})
+it('preserves signup input after failure and permits retry',async()=>{
+ const a=api({enabled:true,status:'signup_required',email:'person@gmail.com',emailVerificationRequired:false});vi.mocked(a.signup).mockRejectedValueOnce(new Error('failure'))
+ render(<GoogleAuthEntry rememberMe={false} onSignupModeChange={vi.fn()} api={a}/>);const submit=await screen.findByRole('button',{name:'가입 완료'});fireEvent.change(screen.getByRole('textbox',{name:'닉네임'}),{target:{value:'Name'}})
+ for(const title of ['이용약관 보기','개인정보처리방침 보기']){fireEvent.click(screen.getByRole('button',{name:title}));fireEvent.click(screen.getByRole('button',{name:'문서 확인 완료'}))}
+ fireEvent.click(screen.getByRole('checkbox',{name:'만 14세 이상입니다. (필수)'}));fireEvent.click(submit);await screen.findByRole('alert');expect(screen.getByRole('textbox',{name:'닉네임'})).toHaveValue('Name');fireEvent.click(submit);await waitFor(()=>expect(a.signup).toHaveBeenCalledTimes(2))
+})
+it('requires current password and explicit action before linking',async()=>{
+ const a=api(),navigate=vi.fn();render(<GoogleAccountPanel onPasswordEnabled={vi.fn()} api={a} navigate={navigate}/>);fireEvent.click(await screen.findByRole('button',{name:'Google 계정 연결'}));expect(screen.getByRole('button',{name:'확인 후 Google로 이동'})).toBeDisabled();fireEvent.change(screen.getByLabelText('연결 확인 비밀번호'),{target:{value:'my password'}});fireEvent.click(screen.getByRole('button',{name:'확인 후 Google로 이동'}));await waitFor(()=>expect(a.start).toHaveBeenCalledWith({purpose:'link',currentPassword:'my password'}))
+})
+it('does not unlink the last method or delete immediately after Google reauthentication',async()=>{
+ const a=api({enabled:true,status:'reauthenticated',email:'person@gmail.com',emailVerificationRequired:false});vi.mocked(a.methods).mockResolvedValue({passwordEnabled:false,googleLinked:true,googleEmail:'person@gmail.com'});const changed=vi.fn();render(<GoogleAccountPanel onPasswordEnabled={changed} api={a}/>);
+ const button=await screen.findByRole('button',{name:'Google 계정 회원 탈퇴'});expect(changed).toHaveBeenCalledWith(false);expect(button).toBeDisabled();expect(screen.queryByRole('button',{name:'Google 연결 해제'})).not.toBeInTheDocument();expect(a.deleteAccount).not.toHaveBeenCalled();fireEvent.click(screen.getByRole('checkbox'));fireEvent.click(button);await waitFor(()=>expect(a.deleteAccount).toHaveBeenCalledOnce())
+})
+
+it('offers Google reauthentication again after a deletion proof expires',async()=>{
+ const a=api({enabled:true,status:'reauthenticated',email:'person@gmail.com',emailVerificationRequired:false});vi.mocked(a.methods).mockResolvedValue({passwordEnabled:false,googleLinked:true,googleEmail:'person@gmail.com'});vi.mocked(a.deleteAccount).mockRejectedValue(new (await import('../../api/httpClient')).ApiError(401,'UNAUTHENTICATED','expired'));
+ render(<GoogleAccountPanel onPasswordEnabled={vi.fn()} api={a}/>);await screen.findByRole('button',{name:'Google 계정 회원 탈퇴'});fireEvent.click(screen.getByRole('checkbox'));fireEvent.click(screen.getByRole('button',{name:'Google 계정 회원 탈퇴'}));
+ expect(await screen.findByRole('button',{name:'회원 탈퇴를 위한 Google 확인'})).toBeInTheDocument();expect(auth.logout).not.toHaveBeenCalled()
+})

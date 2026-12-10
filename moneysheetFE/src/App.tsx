@@ -34,7 +34,7 @@ import { useBudgetQuery, useDataQuery } from './data/useDataQuery'
 import { currentMonth } from './utils/date'
 
 function Screens() {
-  const [screen, setScreen] = useState<Screen>('home')
+  const [screen, setScreen] = useState<Screen>(()=>new URLSearchParams(window.location.search).get('google')==='account'?'account':'home')
   const [patchVersion,setPatchVersion]=useState<string|undefined>()
   const [patchOrigin,setPatchOrigin]=useState<Screen>('app-version')
   const [recordEntry, setRecordEntry] = useState<RecordEntry | undefined>()

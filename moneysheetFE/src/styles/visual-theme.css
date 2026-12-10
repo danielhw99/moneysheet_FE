@@ -418,3 +418,10 @@ html { touch-action: pan-x pan-y; }
 .prototype .workspace-content:has(> .bottom-nav[hidden]) { --nav-clearance: 0px; }
 
 .prototype .phone-frame:has(.bottom-nav[hidden]) { --frame-height: var(--keyboard-visible-height, 100dvh); }
+
+/* Google branding stays recognizable in all MoneySheet themes. */
+.prototype .google-signin { display:flex;align-items:center;justify-content:center;gap:12px;min-height:44px;width:100%;padding:10px 16px;border:1px solid #747775;border-radius:6px;background:#fff;color:#1f1f1f;font-family:Arial,sans-serif;font-size:calc(14px + var(--font-size-adjustment,0px));font-weight:500;cursor:pointer; }
+.prototype .google-signin:disabled { opacity:.5;cursor:default; }
+.prototype .google-signin svg { flex-shrink:0; }
+.google-auth { margin-block:16px; }
+.google-account { margin-block:20px; }
