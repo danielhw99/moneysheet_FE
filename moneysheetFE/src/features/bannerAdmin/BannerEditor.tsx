@@ -92,6 +92,7 @@ export default function BannerEditor({id,identity,api,onClose,onSaved,onDenied,o
     <fieldset disabled={busy||!!uncertain}>
      <label>종류<AppSelect aria-label="종류" value={form.kind} onValueChange={value=>{change('kind',value==='advertisement'?'advertisement':'announcement');change('action',value==='advertisement'?'external':'install')}}><option value="announcement">앱 소식</option><option value="advertisement">외부 광고</option></AppSelect></label>
      <label>제목<input aria-label="제목" maxLength={80} required value={form.title} onChange={e=>change('title',e.target.value)}/></label>
+     <p className="admin-help">제목은 30자 이내를 권장해요. 좁은 배치에서는 긴 문구의 일부가 생략될 수 있으니 미리보기로 확인해 주세요.</p>
      <label>설명<textarea maxLength={300} value={form.description} onChange={e=>change('description',e.target.value)}/></label>
      <label>이미지 선택<input ref={imageInput} type="file" accept={identity.imageFormats.join(',')} onChange={e=>{
       const selected=e.target.files?.[0];setError('')
@@ -101,6 +102,7 @@ export default function BannerEditor({id,identity,api,onClose,onSaved,onDenied,o
      }}/></label>
      <p className="admin-help">JPEG/PNG · 최대 {Math.floor(identity.maxUploadBytes/1024/1024)}MiB. 파일 선택만으로 반영되지 않아요.</p>
      {file&&<button type="button" onClick={()=>{setFile(null);if(imageInput.current)imageInput.current.value='';key.current=null}}>선택 파일 취소</button>}
+     <p className="admin-help">그림만 올리고 제목·설명은 아래에서 입력해 주세요. 글씨·로고·버튼을 이미지에 넣지 않는 것을 권장해요. 정사각형(1:1)을 권장하며 가로형(1.91:1)도 비율을 유지해 표시해요.</p>
      <label>이미지 설명<input aria-label="이미지 설명" maxLength={200} required value={form.imageAlt} onChange={e=>change('imageAlt',e.target.value)}/></label>
      {form.kind==='announcement'?<>
       <label>클릭 동작<AppSelect aria-label="클릭 동작" value={form.action} onValueChange={value=>change('action',value as BannerForm['action'])}><option value="screen">화면 설정</option><option value="releaseNotes">패치노트</option><option value="install">앱 설치</option></AppSelect></label>

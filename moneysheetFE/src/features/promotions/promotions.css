@@ -61,10 +61,19 @@
 .promo-daily .promo-install-title > .promo-download-line { flex-wrap: wrap; gap: 3px; font-size: 1em; }
 .promo-home .promo-slide[data-tone="install"] .promo-artwork { flex-basis: 60px; width: 60px; height: 60px; }
 
-/* Server images are shared unchanged across themes and never cropped. */
-.promo-carousel[data-tone="remote"],.promo-slide[data-tone="remote"],.remote-banner-preview { background: #f4f1e9; }
+/* Artwork and copy are separate responsive assets; fixed creative colors across themes. */
+.promo-carousel[data-tone="remote"],.promo-slide[data-tone="remote"],.remote-banner-preview { background: #fff4df; }
 .promo-home .promo-creative.promo-remote,.promo-daily .promo-creative.promo-remote { display: block; padding: 0; }
-.remote-banner-creative { position: relative; display: block; width: 100%; height: 100%; min-height: 0; }
-.remote-banner-creative > img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.remote-banner-creative { position: relative; display: grid; grid-template-columns: minmax(0,1fr) 56px; align-items: center; gap: 8px; width: 100%; height: 100%; min-width: 0; min-height: 0; padding: 6px 34px 12px 10px; box-sizing: border-box; color: #183721; font-family: 'Noto Sans KR',sans-serif; }
+.remote-banner-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; min-height: 0; text-align: left; }
+.remote-banner-copy strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-size: calc(13px + var(--font-size-adjustment,0px)); font-weight: 800; line-height: 1.2; }
+.remote-banner-copy > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; overflow-wrap: anywhere; color: #465d4c; font-size: calc(11px + var(--font-size-adjustment,0px)); line-height: 1.2; }
+.remote-banner-media { display: grid; place-items: center; width: 56px; aspect-ratio: 1; min-width: 0; min-height: 0; }
+.remote-banner-media > img { display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; }
+.remote-banner-media .admin-preview-empty { display: block; min-height: 0; margin: 0; font-size: 10px; line-height: 1.3; text-align: center; color: #465d4c; }
+.promo-daily .remote-banner-creative { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px; padding: 30px 6px 8px; }
+.promo-daily .remote-banner-media { order: -1; flex: 0 0 60px; width: min(60px,100%); height: 60px; }
+.promo-daily .remote-banner-copy { align-self: stretch; }
+.promo-daily .remote-banner-copy strong { -webkit-line-clamp: 4; font-size: calc(11px + var(--font-size-adjustment,0px)); }
+.promo-daily .remote-banner-copy > span { -webkit-line-clamp: 2; font-size: calc(9px + var(--font-size-adjustment,0px)); }
 .remote-banner-ad { position: absolute; left: 4px; top: 4px; color: #222; background: #fff; border: 1px solid #ccc; border-radius: 3px; font: 10px/1.4 sans-serif; padding: 1px 4px; }
-.remote-banner-caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
