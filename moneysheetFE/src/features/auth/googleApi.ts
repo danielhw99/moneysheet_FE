@@ -1,0 +1,28 @@
+import { ApiError, httpClient, type HttpClient } from '../../api/httpClient'
+export type GoogleStatus = {enabled:boolean;status:'idle'|'signup_required'|'link_required'|'reauthenticated'|'error';email:string|null;emailVerificationRequired:boolean}
+export type AuthenticationMethods = {passwordEnabled:boolean;googleLinked:boolean;googleEmail:string|null}
+export type GoogleSignup = {nickname:string;termsAgreed:boolean;termsVersion:string;privacyAgreed:boolean;privacyPolicyVersion:string;ageConfirmed:boolean;verificationToken?:string}
+export const GOOGLE_AUTHORIZATION_URL='/api/v1/auth/google/authorization/google'
+const invalid=()=>new ApiError(0,'PROTOCOL','Google 로그인 응답을 확인하지 못했어요.')
+export function createGoogleApi(client:HttpClient=httpClient){
+ return {
+  async status():Promise<GoogleStatus>{
+   const value=await client.get<GoogleStatus>('/auth/google/status',{notifyUnauthorized:false})
+   if(!value||typeof value.enabled!=='boolean'||!['idle','signup_required','link_required','reauthenticated','error'].includes(value.status)||!(value.email===null||typeof value.email==='string')||typeof value.emailVerificationRequired!=='boolean')throw invalid()
+   if(value.status==='signup_required'&&!value.email)throw invalid()
+   return value
+  },
+  async start(input:{purpose:'login'|'link'|'reauth';rememberMe?:boolean;currentPassword?:string}){
+   const value=await client.post<{authorizationUrl:string}>('/auth/google/start',input)
+   if(value?.authorizationUrl!==GOOGLE_AUTHORIZATION_URL)throw invalid()
+   return value.authorizationUrl
+  },
+  async signup(input:GoogleSignup){await client.post('/auth/google/signup',input);client.invalidateCsrf()},
+  async cancel(){await client.post('/auth/google/cancel');client.invalidateCsrf()},
+  async methods():Promise<AuthenticationMethods>{const value=await client.get<AuthenticationMethods>('/me/authentication-methods');if(!value||typeof value.passwordEnabled!=='boolean'||typeof value.googleLinked!=='boolean'||!(value.googleEmail===null||typeof value.googleEmail==='string'))throw invalid();return value},
+  async unlink(currentPassword:string){await client.post('/me/google-account/unlink',{currentPassword});client.invalidateCsrf()},
+  async deleteAccount(){await client.post('/me/google-deletion',undefined,{notifyUnauthorized:false});client.invalidateCsrf()},
+ }
+}
+export type GoogleApi=ReturnType<typeof createGoogleApi>
+export const googleApi=createGoogleApi()
