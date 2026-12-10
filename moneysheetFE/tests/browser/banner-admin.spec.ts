@@ -33,6 +33,7 @@ test('administrator drafts, previews, publishes, stops, inspects history and del
  await page.getByLabel('이미지 선택',{exact:true}).setInputFiles({name:'banner.png',mimeType:'image/png',buffer:image})
  await expect(page.getByRole('region',{name:'홈 미리보기'})).toBeVisible()
  await expect(page.getByRole('region',{name:'Daily 미리보기'})).toBeVisible()
+ for(const label of ['홈 미리보기','Daily 미리보기'])await expect(page.getByRole('region',{name:label}).locator('.remote-banner-copy strong')).toHaveText('시험 배너')
  for(const theme of ['light','dark','retro']){
   await page.evaluate(value=>{document.documentElement.dataset.theme=value;document.documentElement.style.setProperty('--font-size-adjustment','3px')},theme)
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true)

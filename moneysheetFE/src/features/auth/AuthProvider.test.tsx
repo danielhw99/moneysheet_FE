@@ -32,7 +32,7 @@ it('uses the mascot logo in login and signup with a readable dark-mode variant',
  const logo=await screen.findByRole('img',{name:'머니시트 Moneysheet'})
  expect(logo).toHaveAttribute('src',expect.stringContaining('brand/moneysheet-logo.svg'))
  act(()=>setTheme('dark'))
- expect(logo).toHaveAttribute('src',expect.stringContaining('brand/moneysheet-logo-dark.svg'))
+ await waitFor(()=>expect(screen.getByRole('img',{name:'머니시트 Moneysheet'})).toHaveAttribute('src',expect.stringContaining('brand/moneysheet-logo-dark.svg')))
  view.rerender(<AuthProvider api={a}><Probe signup/></AuthProvider>)
  expect(screen.getByRole('img',{name:'머니시트 Moneysheet'})).toBeInTheDocument()
  act(()=>setTheme('light'))
