@@ -35,12 +35,14 @@ it.each([false,true])('hides during keyboard shrink and restores the same naviga
  fireEvent.click(screen.getByRole('button',{name:'MY'}))
  expect(go).toHaveBeenCalledWith('my',true)
 })
-it('keeps navigation hidden after blur until the keyboard finishes closing',()=>{
+it.each([false,true])('keeps navigation hidden through partial keyboard closing (layout=%s)',layout=>{
  const {nav,input}=setup()
- act(()=>input.focus());resize(480)
+ act(()=>input.focus());resize(480,layout)
  act(()=>input.blur())
  expect(nav).not.toBeVisible()
- resize(800)
+ resize(660,layout)
+ expect(nav).not.toBeVisible()
+ resize(800,layout)
  expect(nav).toBeVisible()
 })
 it('ignores address bar resizing, hardware keyboard focus, and non-editable controls',()=>{

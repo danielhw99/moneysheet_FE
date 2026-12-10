@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 
 const MIN_KEYBOARD_HEIGHT = 150
 const MIN_KEYBOARD_RATIO = 0.2
+// Allow small browser-chrome differences, but not a partly closed keyboard.
+const MAX_RECOVERY_GAP = 48
 const textInputTypes = new Set(['text', 'search', 'email', 'url', 'tel', 'password', 'number'])
 
 function acceptsKeyboard(element: Element | null): boolean {
@@ -18,6 +20,14 @@ export default function useSoftwareKeyboard() {
  const [open, setOpen] = useState(false)
  useEffect(() => {
   const viewport = window.visualViewport
+  const style = document.documentElement.style
+  const heightProperty = '--keyboard-visible-height'
+  const previousHeight = style.getPropertyValue(heightProperty)
+  const previousPriority = style.getPropertyPriority(heightProperty)
+  const restoreHeight = () => {
+   if (previousHeight) style.setProperty(heightProperty, previousHeight, previousPriority)
+   else style.removeProperty(heightProperty)
+  }
   const height = () => Math.min(window.innerHeight, viewport?.height ?? window.innerHeight)
   let baseline = height()
   let width = window.innerWidth
@@ -34,7 +44,14 @@ export default function useSoftwareKeyboard() {
    const editing = acceptsKeyboard(document.activeElement)
    if (!editing && !keyboard) baseline = current
    baseline = Math.max(baseline, current)
-   keyboard = (editing || keyboard) && baseline - current >= Math.max(MIN_KEYBOARD_HEIGHT, baseline * MIN_KEYBOARD_RATIO)
+   const lostHeight = baseline - current
+   keyboard = keyboard
+    ? lostHeight > MAX_RECOVERY_GAP
+    : editing && lostHeight >= Math.max(MIN_KEYBOARD_HEIGHT, baseline * MIN_KEYBOARD_RATIO)
+   // In visual-only resize environments, dvh still has the unobscured layout
+   // height. Constrain the app frame so its scrollable form ends above the keyboard.
+   if (keyboard) style.setProperty(heightProperty, `${current}px`)
+   else restoreHeight()
    setOpen(keyboard)
   }
   window.addEventListener('resize', update)
@@ -46,6 +63,7 @@ export default function useSoftwareKeyboard() {
    viewport?.removeEventListener('resize', update)
    document.removeEventListener('focusin', update)
    document.removeEventListener('focusout', update)
+   restoreHeight()
   }
  }, [])
  return open

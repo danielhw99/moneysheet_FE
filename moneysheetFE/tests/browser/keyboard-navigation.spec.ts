@@ -27,8 +27,20 @@ for (const layout of [false,true]) {
     await expect(nav).toBeHidden()
     await page.getByLabel(field,{exact:true}).fill(field==='금액'?'12345':'키보드 입력')
     await page.getByRole('form',{name:'테스트 입력'}).evaluate(element=>element.scrollTop=element.scrollHeight)
-    await expect(page.getByRole('button',{name:'저장',exact:true})).toBeInViewport()
+    const save=page.getByRole('button',{name:'저장',exact:true})
+    if(layout) await expect(save).toBeInViewport()
+    else {
+     const bounds=await save.evaluate(element=>{
+      const rect=element.getBoundingClientRect()
+      return {top:rect.top,bottom:rect.bottom}
+     })
+     expect(bounds.top).toBeGreaterThanOrEqual(0)
+     expect(bounds.bottom).toBeLessThanOrEqual(484)
+    }
     await page.getByLabel(field,{exact:true}).evaluate(element=>(element as HTMLElement).blur())
+    await expect(nav).toBeHidden()
+    if(layout) await page.setViewportSize({width:390,height:704})
+    else await page.evaluate(()=>{Object.assign(window.visualViewport!,{height:704});window.visualViewport!.dispatchEvent(new Event('resize'))})
     await expect(nav).toBeHidden()
     if(layout) await page.setViewportSize({width:390,height:844})
     else await page.evaluate(()=>{Object.assign(window.visualViewport!,{height:844});window.visualViewport!.dispatchEvent(new Event('resize'))})
