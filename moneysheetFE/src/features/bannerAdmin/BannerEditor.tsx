@@ -3,6 +3,7 @@ import { ApiError } from '../../api/httpClient'
 import type { BannerAdminApi } from '../../data/bannerAdminApi'
 import type { AdminIdentity, BannerDetail, BannerInput } from '../banners/model'
 import { bannerStatusLabel } from '../banners/model'
+import { bannerColors } from '../banners/appearance'
 import { BannerPreview } from '../banners/BannerCreative'
 import { useUnsavedChanges } from '../../navigation/BackNavigation'
 import FeedbackDialog from '../../components/FeedbackDialog'
@@ -94,6 +95,11 @@ export default function BannerEditor({id,identity,api,onClose,onSaved,onDenied,o
      <label>제목<input aria-label="제목" maxLength={80} required value={form.title} onChange={e=>change('title',e.target.value)}/></label>
      <p className="admin-help">제목은 30자 이내를 권장해요. 좁은 배치에서는 긴 문구의 일부가 생략될 수 있으니 미리보기로 확인해 주세요.</p>
      <label>설명<textarea maxLength={300} value={form.description} onChange={e=>change('description',e.target.value)}/></label>
+     <fieldset className="admin-color-palette"><legend>배경색</legend>
+      <div className="admin-color-options">{bannerColors.map(color=><label key={color.value} title={color.name} style={{background:color.value}}><input type="radio" name="banner-background" aria-label={`${color.name} 배경`} checked={form.backgroundColor===color.value} onChange={()=>change('backgroundColor',color.value)}/><span aria-hidden="true">{form.backgroundColor===color.value?'✓':''}</span></label>)}</div>
+      <label className="admin-custom-color">직접 선택<input type="color" aria-label="직접 배경색 선택" value={form.backgroundColor} onChange={e=>change('backgroundColor',e.target.value)}/><output>{form.backgroundColor}</output></label>
+      <p className="admin-help">글자색은 배경에 맞춰 자동 조정해요. 이미지 자체의 배경은 유지되므로 투명 PNG를 권장해요.</p>
+     </fieldset>
      <label>이미지 선택<input ref={imageInput} type="file" accept={identity.imageFormats.join(',')} onChange={e=>{
       const selected=e.target.files?.[0];setError('')
       if(!selected)return
@@ -105,9 +111,10 @@ export default function BannerEditor({id,identity,api,onClose,onSaved,onDenied,o
      <p className="admin-help">그림만 올리고 제목·설명은 아래에서 입력해 주세요. 글씨·로고·버튼을 이미지에 넣지 않는 것을 권장해요. 정사각형(1:1)을 권장하며 가로형(1.91:1)도 비율을 유지해 표시해요.</p>
      <label>이미지 설명<input aria-label="이미지 설명" maxLength={200} required value={form.imageAlt} onChange={e=>change('imageAlt',e.target.value)}/></label>
      {form.kind==='announcement'?<>
-      <label>클릭 동작<AppSelect aria-label="클릭 동작" value={form.action} onValueChange={value=>change('action',value as BannerForm['action'])}><option value="screen">화면 설정</option><option value="releaseNotes">패치노트</option><option value="install">앱 설치</option></AppSelect></label>
+      <label>클릭 동작<AppSelect aria-label="클릭 동작" value={form.action} onValueChange={value=>change('action',value as BannerForm['action'])}><option value="screen">화면 설정</option><option value="releaseNotes">패치노트</option><option value="install">앱 설치</option><option value="external">링크 열기</option></AppSelect></label>
       {form.action==='releaseNotes'&&<label>패치노트 버전<AppSelect aria-label="패치노트 버전" value={form.release} onValueChange={value=>change('release',value)}><option value="">버전 선택</option>{form.release&&!releaseNotes.some(r=>r.version===form.release)&&<option value={form.release}>{form.release}</option>}{releaseNotes.map(r=><option key={r.version} value={r.version}>{r.version}</option>)}</AppSelect></label>}
-     </>:<><label>광고 링크<input type="url" value={form.url} onChange={e=>change('url',e.target.value)} placeholder="https://"/></label><p className="admin-help">허용 호스트: {identity.allowedExternalHosts.join(', ')||'등록된 호스트 없음'}</p></>}
+     </>:null}
+     {(form.kind==='advertisement'||form.action==='external')&&<><label>{form.kind==='advertisement'?'광고 링크':'이동 링크'}<input type="url" value={form.url} onChange={e=>change('url',e.target.value)} placeholder="https://"/></label><p className="admin-help">허용 호스트: {identity.allowedExternalHosts.join(', ')||'등록된 호스트 없음'}</p></>}
      <fieldset className="admin-placements"><legend>노출 위치</legend>{(['home','daily'] as const).map(p=><label key={p}><input type="checkbox" checked={form.placements.includes(p)} onChange={e=>change('placements',(['home','daily'] as const).filter(v=>v===p?e.target.checked:form.placements.includes(v)))}/>{p==='home'?'홈':'Daily'}</label>)}</fieldset>
      <label>노출 순서<input type="number" min={0} max={999} value={form.order} onChange={e=>change('order',e.target.value)}/></label>
      <label>시작 일시 · 한국시간<input type="datetime-local" step="1" value={form.start} onChange={e=>change('start',e.target.value)}/></label>
@@ -120,7 +127,7 @@ export default function BannerEditor({id,identity,api,onClose,onSaved,onDenied,o
     </div>
     {busy&&<p role="status">저장 중…</p>}
    </form>
-   <aside className="admin-previews"><h2>실제 배치 미리보기</h2>{form.placements.map(placement=><BannerPreview key={placement} {...{placement,image}} title={form.title} description={form.description} imageAlt={form.imageAlt} advertisement={form.kind==='advertisement'}/>)}<p className="admin-help">클릭 동작: {form.kind==='advertisement'?form.url:form.action==='screen'?'화면 설정':form.action==='install'?'앱 설치':`패치노트 ${form.release}`}</p></aside>
+   <aside className="admin-previews"><h2>실제 배치 미리보기</h2>{form.placements.map(placement=><BannerPreview key={placement} {...{placement,image}} title={form.title} description={form.description} imageAlt={form.imageAlt} advertisement={form.kind==='advertisement'} backgroundColor={form.backgroundColor}/>)}<p className="admin-help">클릭 동작: {form.kind==='advertisement'||form.action==='external'?form.url:form.action==='screen'?'화면 설정':form.action==='install'?'앱 설치':`패치노트 ${form.release}`}</p></aside>
   </div>
   <FeedbackDialog open={!!confirm} mode="confirm" title={confirm?.startsAt&&Date.parse(confirm.startsAt)>Date.now()?'배너를 예약 게시할까요?':'배너를 반영할까요?'} description={confirm?`${confirm.title} · ${confirm.placements.map(p=>p==='home'?'홈':'Daily').join('·')} · ${confirm.startsAt??'시작 제한 없음'} ~ ${confirm.endsAt??'종료 제한 없음'}`:''} confirmLabel="게시하기" confirmDisabled={busy} onClose={()=>setConfirm(null)} onConfirm={()=>confirm?commit(confirm,true):undefined}/>
   <FeedbackDialog open={reloadOpen} mode="confirm" title="최신 내용으로 불러올까요?" description="저장하지 않은 입력과 선택 파일은 사라집니다." confirmLabel="불러오기" onClose={()=>setReloadOpen(false)} onConfirm={()=>{if(latest)adopt(latest)}}/>

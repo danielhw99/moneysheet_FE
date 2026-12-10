@@ -1,10 +1,11 @@
+import { defaultBannerColor } from '../banners/appearance'
 import { ApiError } from '../../api/httpClient'
 import { safeExternalUrl, type AdminIdentity, type BannerDetail, type BannerInput, type BannerKind, type BannerTarget, type Placement } from '../banners/model'
-export type BannerForm={title:string;description:string;imageAlt:string;kind:BannerKind;placements:Placement[];order:string;start:string;end:string;action:BannerTarget['type'];url:string;release:string}
+export type BannerForm={title:string;description:string;imageAlt:string;kind:BannerKind;placements:Placement[];order:string;start:string;end:string;action:BannerTarget['type'];url:string;release:string;backgroundColor:string}
 export const kst=(value:string|null)=>value?new Date(Date.parse(value)+9*3600000).toISOString().slice(0,19):''
 export function initialForm(row:BannerDetail|null):BannerForm {
- return row?{title:row.title,description:row.description,imageAlt:row.imageAlt,kind:row.kind,placements:(['home','daily'] as const).filter(p=>row.placements.includes(p)),order:String(row.displayOrder),start:kst(row.startsAt),end:kst(row.endsAt),action:row.target.type,url:row.target.type==='external'?row.target.url:'',release:row.target.type==='releaseNotes'?row.target.version:''}
- :{title:'',description:'',imageAlt:'',kind:'announcement',placements:['home','daily'],order:'0',start:'',end:'',action:'install',url:'',release:''}
+ return row?{backgroundColor:row.backgroundColor??defaultBannerColor,title:row.title,description:row.description,imageAlt:row.imageAlt,kind:row.kind,placements:(['home','daily'] as const).filter(p=>row.placements.includes(p)),order:String(row.displayOrder),start:kst(row.startsAt),end:kst(row.endsAt),action:row.target.type,url:row.target.type==='external'?row.target.url:'',release:row.target.type==='releaseNotes'?row.target.version:''}
+ :{backgroundColor:defaultBannerColor,title:'',description:'',imageAlt:'',kind:'announcement',placements:['home','daily'],order:'0',start:'',end:'',action:'install',url:'',release:''}
 }
 const invalid=(field:string,message:string):never=>{throw new ApiError(400,'VALIDATION',message,[{field,message}])}
 function time(value:string,original:string|null) {
@@ -25,7 +26,7 @@ export function formInput(form:BannerForm,identity:AdminIdentity,base:BannerDeta
  const startsAt=time(form.start,base?.startsAt??null),endsAt=time(form.end,base?.endsAt??null)
  if(startsAt&&endsAt&&Date.parse(startsAt)>=Date.parse(endsAt))invalid('기간','종료는 시작보다 뒤여야 해요.')
  let target:BannerTarget
- if(form.kind==='advertisement') {
+ if(form.kind==='advertisement'||form.action==='external') {
   if(!safeExternalUrl(form.url,identity.allowedExternalHosts))invalid('링크','허용된 호스트의 HTTPS 주소를 입력해 주세요.')
   target={type:'external',url:form.url}
  }else if(form.action==='releaseNotes') {
@@ -33,7 +34,8 @@ export function formInput(form:BannerForm,identity:AdminIdentity,base:BannerDeta
   target={type:'releaseNotes',version:form.release}
  }else if(form.action==='screen')target={type:'screen',screen:'displaySettings'}
  else target={type:'install'}
- return {title,description,imageAlt,kind:form.kind,placements:form.placements,displayOrder:Number(form.order),startsAt,endsAt,target}
+ if(!/^#[0-9a-fA-F]{6}$/.test(form.backgroundColor))invalid('배경색','배경색을 다시 선택해 주세요.')
+ return {backgroundColor:form.backgroundColor.toLowerCase(),title,description,imageAlt,kind:form.kind,placements:form.placements,displayOrder:Number(form.order),startsAt,endsAt,target}
 }
 export function adminError(error:unknown):string {
  if(error instanceof ApiError){

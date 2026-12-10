@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { ApiError } from '../../api/httpClient'
 import { mockDialog } from '../../test/mockDialog'
@@ -69,4 +69,20 @@ it('preserves conflicting edits while showing the latest server detail separatel
  fireEvent.click(screen.getByRole('button',{name:'최신 상세 확인'}))
  expect(await screen.findByText(/서버 버전 2/)).toBeInTheDocument();expect(title).toHaveValue('미저장 수정')
  expect(screen.getByRole('button',{name:'초안 저장'})).toBeDisabled()
+})
+
+it('previews preset and custom colors and saves an approved announcement link',async()=>{
+ const backend=api();backend.me.mockResolvedValue({...identity,allowedExternalHosts:['moneysheet.site']});backend.create.mockResolvedValue(row)
+ render(<BannerAdminApp api={backend}/>);fireEvent.click(await screen.findByRole('button',{name:'배너 등록'}))
+ fireEvent.change(await screen.findByLabelText('제목'),{target:{value:'새 배너'}})
+ fireEvent.change(screen.getByLabelText('이미지 설명'),{target:{value:'소개'}})
+ fireEvent.click(screen.getByRole('radio',{name:'차콜 배경'}))
+ const preview=screen.getByRole('region',{name:'홈 미리보기'}).querySelector('.remote-banner-creative')!
+ expect(preview).toHaveStyle({'--banner-background':'#252525','--banner-foreground':'#ffffff'})
+ fireEvent.change(screen.getByLabelText('직접 배경색 선택'),{target:{value:'#123456'}})
+ expect(preview).toHaveStyle({'--banner-background':'#123456'})
+ fireEvent.click(screen.getByRole('combobox',{name:'클릭 동작'}));fireEvent.click(within(screen.getByRole('listbox')).getByRole('option',{name:'링크 열기'}))
+ fireEvent.change(screen.getByLabelText('이동 링크'),{target:{value:'https://moneysheet.site/privacy/'}})
+ fireEvent.click(screen.getByRole('button',{name:'초안 저장'}))
+ await waitFor(()=>expect(backend.create).toHaveBeenCalledWith(expect.objectContaining({backgroundColor:'#123456',kind:'announcement',target:{type:'external',url:'https://moneysheet.site/privacy/'}}),null,expect.any(String)))
 })

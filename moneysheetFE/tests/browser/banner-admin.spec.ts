@@ -14,7 +14,7 @@ async function routes(page:Page,{uncertain=false,denied=false}={}) {
   if(path==='/api/v1/admin/banners'&&request.method()==='GET')return send({items:saved?[row]:[],nextCursor:null})
   if(path==='/api/v1/admin/banners'&&request.method()==='POST'){
    expect(request.headers()['x-csrf-token']).toBe('browser-test');keys.push(request.headers()['idempotency-key'])
-   expect(request.postData()).toContain('application/json');saved=true;creates++
+   expect(request.postData()).toContain('application/json');if(request.postData()?.includes('https://example.com/new'))expect(request.postData()).toContain('#123456');saved=true;creates++
    if(uncertain&&creates===1)return route.abort('connectionfailed')
    return send(row,201)
   }
@@ -34,6 +34,13 @@ test('administrator drafts, previews, publishes, stops, inspects history and del
  await expect(page.getByRole('region',{name:'홈 미리보기'})).toBeVisible()
  await expect(page.getByRole('region',{name:'Daily 미리보기'})).toBeVisible()
  for(const label of ['홈 미리보기','Daily 미리보기'])await expect(page.getByRole('region',{name:label}).locator('.remote-banner-copy strong')).toHaveText('시험 배너')
+ await page.getByRole('radio',{name:'차콜 배경'}).check()
+ await expect(page.getByRole('region',{name:'홈 미리보기'}).locator('.remote-banner-creative')).toHaveCSS('background-color','rgb(37, 37, 37)')
+ await page.getByLabel('직접 배경색 선택').fill('#123456')
+ await expect(page.getByRole('region',{name:'홈 미리보기'}).locator('.remote-banner-copy strong')).toHaveCSS('color','rgb(255, 255, 255)')
+ await page.getByRole('combobox',{name:'클릭 동작',exact:true}).tap()
+ await page.getByRole('option',{name:'링크 열기',exact:true}).tap()
+ await page.getByLabel('이동 링크').fill('https://example.com/new')
  for(const theme of ['light','dark','retro']){
   await page.evaluate(value=>{document.documentElement.dataset.theme=value;document.documentElement.style.setProperty('--font-size-adjustment','3px')},theme)
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBe(true)
