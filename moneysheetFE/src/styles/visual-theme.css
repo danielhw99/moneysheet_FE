@@ -412,3 +412,7 @@ html { touch-action: pan-x pan-y; }
 .record-selection-row > .category-picker > :is(.category-add, .category-picker-status) { grid-column: 1 / -1; }
 /* The second selector's creation heading stays directly below that selector. */
 .record-selection-row > .category-picker:nth-child(2) > .category-add > legend { margin-inline-start: calc(50% + 6px); }
+
+/* Keep the mounted menu out of the resized keyboard area and give forms its space. */
+.prototype .bottom-nav[hidden] { display: none; }
+.prototype .workspace-content:has(> .bottom-nav[hidden]) { --nav-clearance: 0px; }
