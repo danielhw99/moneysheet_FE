@@ -1,3 +1,4 @@
+import { publicLegalPath } from '../legal/publicLegalLinks'
 import LegalNoticeDialog from '../legal/LegalNoticeDialog'
 import { SIGNUP_PRIVACY_VERSION, SIGNUP_TERMS_VERSION, type LegalDocumentKind } from '../legal/legalDocuments'
 import { useRef, useState } from 'react'
@@ -94,7 +95,7 @@ export default function AuthScreen({ go, signup = false }: { go: (s: Screen) => 
                 if(event.target.checked)setLegal(item.kind)
                 else item.setChecked(false)
               }}/>
-              <span><a href={`#legal-${item.kind}`} onClick={event=>{event.preventDefault();if(!auth.busy)setLegal(item.kind)}} aria-disabled={auth.busy}>{item.title}</a> 동의 (필수)</span>
+              <span><a href={publicLegalPath(item.kind,import.meta.env.BASE_URL)} onClick={event=>{event.preventDefault();if(!auth.busy)setLegal(item.kind)}} aria-disabled={auth.busy}>{item.title}</a> 동의 (필수)</span>
             </label>
             {error && <small className="field-error" id={`auth-${item.kind}-error`}>{error}</small>}
           </div>
@@ -111,6 +112,12 @@ export default function AuthScreen({ go, signup = false }: { go: (s: Screen) => 
       <p className="form-help">{signup ? '이메일 인증을 완료한 뒤 가입해 주세요. 비밀번호 찾기는 아직 지원하지 않아요.' : '이메일과 비밀번호로 로그인해 주세요.'}</p>
     </form>
     <button className="text-button" type="button" disabled={auth.busy} onClick={() => go(signup ? 'login' : 'signup')}>{signup ? '이미 계정이 있어요 · 로그인' : '처음이신가요? 회원가입'}</button>
+    <p className="form-help auth-service-description">월 예산과 식비, 내역을 기록하고 돈의 흐름을 확인하는 가계부입니다.</p>
+    <nav className="auth-legal-links" aria-label="공개 서비스 안내">
+      <a href={publicLegalPath('terms',import.meta.env.BASE_URL)} target="_blank" rel="noopener noreferrer">공개 이용약관</a>
+      <a href={publicLegalPath('privacy',import.meta.env.BASE_URL)} target="_blank" rel="noopener noreferrer">공개 개인정보처리방침</a>
+      <a href={publicLegalPath('account-deletion',import.meta.env.BASE_URL)} target="_blank" rel="noopener noreferrer">계정 삭제 안내</a>
+    </nav>
     <LegalNoticeDialog kind={legal} disabled={auth.busy} onClose={()=>setLegal(null)} onAgree={()=>{
       if(legal==='terms'){setTermsAgreed(true);touch('termsAgreed');edit('termsAgreed');edit('termsVersion')}
       if(legal==='privacy'){setAgreed(true);touch('privacyAgreed');edit('privacyAgreed');edit('privacyPolicyVersion')}
