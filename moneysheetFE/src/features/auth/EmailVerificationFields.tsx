@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ApiError } from '../../api/httpClient'
 import type { VerificationSent, VerificationConfirmed, VerificationConfirmation } from './authApi'
 
@@ -6,9 +6,11 @@ type Props = {
   email: string; emailValid: boolean; disabled: boolean;
   request: (email: string) => Promise<VerificationSent>;
   confirm: (input: VerificationConfirmation) => Promise<VerificationConfirmed>;
-  onVerified: (token: string) => void;
+  onVerified: (token: string, expiresAt?:string) => void;
+  renderEmail?: (action:ReactNode)=>ReactNode;
+  onPendingChange?: (pending:boolean)=>void;
 }
-export default function EmailVerificationFields({ email, emailValid, disabled, request, confirm, onVerified }: Props) {
+export default function EmailVerificationFields({ email, emailValid, disabled, request, confirm, onVerified, renderEmail, onPendingChange }: Props) {
   const normalized = email.trim().toLowerCase()
   const [sent, setSent] = useState<VerificationSent | null>(null)
   const [code, setCode] = useState('')
@@ -38,6 +40,7 @@ export default function EmailVerificationFields({ email, emailValid, disabled, r
       setProof(null); onVerified(''); setFailure('인증이 만료됐어요. 새 번호를 요청해 주세요.')
     }
   }, [now, proof, onVerified])
+  useEffect(()=>{onPendingChange?.(pending)},[pending,onPendingChange])
   const blocked = disabled || pending
   const remaining = Math.max(0, Math.ceil((resendAt - now) / 1000))
   const perform = async (confirmation: boolean) => {
@@ -48,7 +51,7 @@ export default function EmailVerificationFields({ email, emailValid, disabled, r
     try {
       if (confirmation) {
         const value = await confirm({ email: address, challengeId: sent!.challengeId, code })
-        if (current()) { setProof(value); onVerified(value.verificationToken); setNow(Date.now()) }
+        if (current()) { setProof(value); onVerified(value.verificationToken,value.expiresAt); setNow(Date.now()) }
       } else {
         const value = await request(address)
         if (current()) {
@@ -66,11 +69,13 @@ export default function EmailVerificationFields({ email, emailValid, disabled, r
       }
     } finally { if (current()) { working.current = false; setPending(false) } }
   }
-  return <div className="email-verification" aria-busy={pending}>
-    {proof ? <p className="form-help" role="status">이메일 인증이 완료됐어요.</p> : <>
-      <button className="secondary-button" type="button" disabled={blocked || !emailValid || remaining > 0} onClick={() => { void perform(false) }}>
+  const requestButton=<button className="secondary-button" type="button" disabled={blocked || !emailValid || remaining > 0} onClick={() => { void perform(false) }}>
         {remaining > 0 ? `${remaining}초 후 재발송` : sent ? '인증번호 다시 받기' : '인증번호 받기'}
       </button>
+  return <div className="email-verification" aria-busy={pending}>
+    {renderEmail?.(requestButton)}
+    {proof ? <p className="form-help" role="status">이메일 인증이 완료됐어요.</p> : <>
+      {!renderEmail&&requestButton}
       {sent && <>
         <p className="form-help">메일로 보낸 6자리 번호를 10분 안에 입력해 주세요. 메일이 없으면 스팸함도 확인해 주세요.</p>
         <label className="field"><span id="verification-code-label">인증번호</span>

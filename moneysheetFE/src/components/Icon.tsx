@@ -13,9 +13,13 @@ export type IconName =
   | 'edit'
   | 'settings'
   | 'logout'
+  | 'eye'
+  | 'eye-off'
 
 export default function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   const paths: Record<IconName, React.ReactNode> = {
+    eye: <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></>,
+    'eye-off': <><path d="m3 3 18 18M10.6 5.1 12 5c6.5 0 10 7 10 7a21 21 0 0 1-3.3 4.2M6.3 6.3A22 22 0 0 0 2 12s3.5 7 10 7c1.9 0 3.6-.6 5.1-1.4M10 10a3 3 0 0 0 4 4"/></>,
     back: <path d="m15 18-6-6 6-6" />,
     chevron: <path d="m9 18 6-6-6-6" />,
     calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18" /></>,

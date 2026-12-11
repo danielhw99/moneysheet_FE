@@ -4,6 +4,7 @@ import AuthFlow from './AuthFlow'
 import {setTheme} from '../../theme/theme'
 const auth=vi.hoisted(()=>({busy:false,notice:''}))
 vi.mock('./AuthProvider',()=>({useAuth:()=>auth}))
+vi.mock('./EmailSignupScreen',()=>({emptyEmailSignupDraft:{email:'',password:'',confirmation:'',verificationToken:'',verificationExpiresAt:''},default:()=> <section aria-label="signup form"/>}))
 vi.mock('./AuthScreen',()=>({default:({signup,go}:{signup:boolean;go:(screen:'login'|'signup')=>void})=><section aria-label={signup?'signup form':'login form'}><button onClick={()=>go(signup?'login':'signup')}>switch form</button></section>}))
 vi.mock('./SignupConsentDialog',()=>({default:({onClose,onContinue}:{onClose:()=>void;onContinue:(value:unknown)=>void})=><section aria-label="signup consent"><button onClick={onClose}>cancel consent</button><button onClick={()=>onContinue({termsAgreed:true,privacyAgreed:true,ageConfirmed:true})}>accept consent</button></section>}))
 beforeEach(()=>{auth.busy=false;auth.notice='';window.history.replaceState(null,'','/');setTheme('light')})

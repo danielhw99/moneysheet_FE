@@ -1,3 +1,4 @@
+import type {EmailSignupDraft} from './EmailSignupScreen'
 import type {SignupConsent} from './SignupConsentDialog'
 import GoogleAuthEntry from './GoogleAuthEntry'
 import { publicLegalPath } from '../legal/publicLegalLinks'
@@ -10,19 +11,20 @@ import { ApiError } from '../../api/httpClient'
 import { authErrorMessage, useAuth } from './AuthProvider'
 import EmailVerificationFields from './EmailVerificationFields'
 
-export default function AuthScreen({ go, signup = false, initialConsent }: { go: (s: Screen) => void; signup?: boolean; initialConsent?:SignupConsent }) {
+export default function AuthScreen({ go, signup = false, initialConsent, signupDetails }: { go: (s: Screen) => void; signup?: boolean; initialConsent?:SignupConsent; signupDetails?:EmailSignupDraft }) {
   const auth = useAuth(), theme = useTheme()
   const [googleSignup,setGoogleSignup]=useState(false)
   const [legal,setLegal] = useState<LegalDocumentKind|null>(null)
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(signupDetails?.email??'')
   const [nickname, setNickname] = useState('')
-  const [password, setPassword] = useState('')
-  const [confirmation, setConfirmation] = useState('')
+  const [password, setPassword] = useState(signupDetails?.password??'')
+  const [confirmation, setConfirmation] = useState(signupDetails?.confirmation??'')
   const [rememberMe, setRememberMe] = useState(false)
   const [agreed, setAgreed] = useState(initialConsent?.privacyAgreed??false)
   const [termsAgreed, setTermsAgreed] = useState(initialConsent?.termsAgreed??false)
   const [ageConfirmed, setAgeConfirmed] = useState(initialConsent?.ageConfirmed??false)
-  const [verificationToken, setVerificationToken] = useState('')
+  const [storedVerificationToken, setVerificationToken] = useState('')
+  const verificationToken=signupDetails?(Date.parse(signupDetails.verificationExpiresAt)>Date.now()?signupDetails.verificationToken:''):storedVerificationToken
   const [verificationRevision, setVerificationRevision] = useState(0)
   const [touched, setTouched] = useState({ email: false, nickname: false, password: false, confirmation: false, termsAgreed: false, privacyAgreed: false, ageConfirmed: false })
   const [serverErrors, setServerErrors] = useState<Record<string, string>>({})
@@ -56,19 +58,19 @@ export default function AuthScreen({ go, signup = false, initialConsent }: { go:
       setFailure(authErrorMessage(error))
       if (error instanceof ApiError) setServerErrors(Object.fromEntries(error.fieldErrors.map(item => [item.field, item.message])))
       if (error instanceof ApiError && error.fieldErrors.some(item => item.field === 'verificationToken')) {
-        setVerificationToken(''); setVerificationRevision(previous => previous + 1)
+        setVerificationToken(''); setVerificationRevision(previous => previous + 1); if(signupDetails)go('signup')
         setFailure('이메일 인증이 만료되었거나 사용됐어요. 인증을 다시 진행해 주세요.')
       }
     } finally { submitting.current = false }
   }
   const fieldError = (field: keyof typeof errors) => serverErrors[field] || (touched[field] ? errors[field] : '')
   return <main className="auth-screen">
-    <h1 className="auth-brand"><img src={import.meta.env.BASE_URL+`brand/moneysheet-logo${theme==='dark'?'-dark':''}.svg`} alt="머니시트 Moneysheet" width="1200" height="360" /></h1>
+    {signupDetails?<h1>프로필 편집</h1>:<h1 className="auth-brand"><img src={import.meta.env.BASE_URL+`brand/moneysheet-logo${theme==='dark'?'-dark':''}.svg`} alt="머니시트 Moneysheet" width="1200" height="360" /></h1>}
     <p className="auth-copy">{signup ? '나만의 월간 생활비 관리를 시작하세요.' : '오늘의 여유를 한눈에 확인하세요.'}</p>
     {auth.notice && <p role="status" className="form-help">{auth.notice}</p>}
-    <GoogleAuthEntry rememberMe={rememberMe} onSignupModeChange={setGoogleSignup}/>
+    {!signupDetails&&<GoogleAuthEntry rememberMe={rememberMe} onSignupModeChange={setGoogleSignup}/>}
     {!googleSignup&&<><form className="form-stack" onSubmit={submit} noValidate aria-busy={auth.busy}>
-      <label className="field"><span id="auth-email-label">이메일</span>
+      {!signupDetails&&<><label className="field"><span id="auth-email-label">이메일</span>
         <input aria-labelledby="auth-email-label" type="email" name="email" autoComplete="email" placeholder="name@example.com" maxLength={254} required disabled={auth.busy} value={email} onChange={event => {
           if (event.target.value.trim().toLowerCase() !== email.trim().toLowerCase()) setVerificationToken('')
           setEmail(event.target.value); edit('email')
@@ -76,12 +78,12 @@ export default function AuthScreen({ go, signup = false, initialConsent }: { go:
         {fieldError('email') && <small className="field-error" id="auth-email-error">{fieldError('email')}</small>}
       </label>
       {signup && <EmailVerificationFields key={verificationRevision} email={email} emailValid={!errors.email} disabled={auth.busy}
-        request={auth.requestEmailVerification} confirm={auth.confirmEmailVerification} onVerified={setVerificationToken} />}
+        request={auth.requestEmailVerification} confirm={auth.confirmEmailVerification} onVerified={setVerificationToken} />}</>}
       {signup && <label className="field"><span id="auth-nickname-label">닉네임</span>
         <input aria-labelledby="auth-nickname-label" name="nickname" autoComplete="nickname" placeholder="닉네임 입력" maxLength={50} required disabled={auth.busy} value={nickname} onChange={event => { setNickname(event.target.value); edit('nickname') }} onBlur={() => touch('nickname')} aria-invalid={!!fieldError('nickname')} aria-describedby={fieldError('nickname') ? 'auth-nickname-error' : undefined} />
         {fieldError('nickname') && <small className="field-error" id="auth-nickname-error">{fieldError('nickname')}</small>}
       </label>}
-      <label className="field"><span id="auth-password-label">비밀번호</span>
+      {!signupDetails&&<><label className="field"><span id="auth-password-label">비밀번호</span>
         <input aria-labelledby="auth-password-label" type="password" name="password" autoComplete={signup ? 'new-password' : 'current-password'} placeholder={signup ? '10~20자, 공백·한글 사용 가능' : '비밀번호 입력'} required disabled={auth.busy} value={password} onChange={event => { setPassword(event.target.value); edit('password') }} onBlur={() => touch('password')} aria-invalid={!!fieldError('password')} aria-describedby={fieldError('password') ? 'auth-password-error' : undefined} />
         {fieldError('password') && <small className="field-error" id="auth-password-error">{fieldError('password')}</small>}
       </label>
@@ -89,6 +91,7 @@ export default function AuthScreen({ go, signup = false, initialConsent }: { go:
         <input aria-labelledby="auth-confirmation-label" type="password" name="passwordConfirmation" autoComplete="new-password" placeholder="비밀번호를 다시 입력해 주세요" required disabled={auth.busy} value={confirmation} onChange={event => { setConfirmation(event.target.value); touch('confirmation') }} onBlur={() => touch('confirmation')} aria-invalid={!!fieldError('confirmation')} aria-describedby={fieldError('confirmation') ? 'auth-confirmation-error' : undefined} />
         {fieldError('confirmation') && <small className="field-error" id="auth-confirmation-error">{fieldError('confirmation')}</small>}
       </label>}
+      </>}
       {signup && !initialConsent && <div className="signup-legal-consents">
         {([{kind:'terms',title:'이용약관',field:'termsAgreed',version:'termsVersion',checked:termsAgreed,setChecked:setTermsAgreed},{kind:'privacy',title:'개인정보처리방침',field:'privacyAgreed',version:'privacyPolicyVersion',checked:agreed,setChecked:setAgreed}] as const).map(item=>{
           const error=[fieldError(item.field),serverErrors[item.version]].filter(Boolean).join(' ')
@@ -111,6 +114,7 @@ export default function AuthScreen({ go, signup = false, initialConsent }: { go:
       </div>}
       {!signup && <div><label className="policy"><input type="checkbox" checked={rememberMe} disabled={auth.busy} onChange={event => setRememberMe(event.target.checked)} /> <span>로그인 유지</span></label>
         <p className="form-help">이 브라우저에서 최대 30일간 유지돼요. 공용 기기에서는 선택하지 마세요.</p></div>}
+      {signupDetails&&!verificationToken&&<p className="field-error" role="status">이메일 인증이 만료됐어요. 뒤로 돌아가 인증을 다시 진행해 주세요.</p>}
       {failure && <p className="field-error" role="alert">{failure}</p>}
       <button className="primary-button" type="submit" disabled={!canSubmit}>{auth.busy ? '처리 중…' : signup ? '가입하기' : '로그인'}</button>
       <p className="form-help">{signup ? '이메일 인증을 완료한 뒤 가입해 주세요. 비밀번호 찾기는 아직 지원하지 않아요.' : '이메일과 비밀번호로 로그인해 주세요.'}</p>
