@@ -477,3 +477,14 @@ html { touch-action: pan-x pan-y; }
 
 .prototype .signup-password-toggle,.prototype .signup-login-link .text-button { background:transparent;border:0;box-shadow:none; }
 .prototype .signup-password-toggle { display:grid;place-items:center;min-width:40px; }
+
+.signup-profile-screen>h1 { margin:0 0 40px;text-align:center;font-size:calc(26px + var(--font-size-adjustment,0px)); }
+.signup-profile-screen .form-stack { min-height:calc(100% - 80px); }
+.signup-profile-photo { display:flex;flex-direction:column;align-items:center;text-align:center;margin:8px 0 24px; }
+.signup-avatar-edit { position:relative; }
+.signup-avatar-edit .avatar { width:120px;height:120px;margin:0;font-size:48px; }
+.prototype .signup-avatar-edit>.secondary-button { position:absolute;bottom:0;right:-8px;display:grid;place-items:center;width:40px;min-height:40px;padding:8px;margin:0; }
+.signup-profile-photo .form-help { margin:16px 0 0; }
+.prototype .signup-profile-photo>.text-button { width:auto;margin:8px 0 0;padding:8px 12px; }
+.signup-profile-screen .field input { width:100%;min-width:0; }
+.signup-profile-screen .form-stack>.primary-button { margin-top:auto;flex-shrink:0; }

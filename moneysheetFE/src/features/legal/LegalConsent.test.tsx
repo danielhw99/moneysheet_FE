@@ -59,7 +59,7 @@ it('preserves input and only enables signup after both documents are explicitly 
  fireEvent.click(terms);reachEnd(screen.getByRole('dialog'));fireEvent.click(screen.getByRole('button',{name:'확인하고 동의'}))
  fireEvent.click(submit)
  await waitFor(()=>expect(auth.signup).toHaveBeenCalledWith(expect.objectContaining({privacyPolicyVersion:'2026-12-01',privacyAgreed:true,termsAgreed:true,termsVersion:'2026-12-01',ageConfirmed:true})))
- expect(go).toHaveBeenCalledWith('login')
+ expect(go).not.toHaveBeenCalled()
 })
 
 it('allows a short document without scrolling and resets completion for a different document',()=>{

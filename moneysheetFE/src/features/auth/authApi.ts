@@ -49,7 +49,15 @@ export function createAuthApi(client: HttpClient = httpClient) {
     restoreSession,
     // AuthProvider owns /me failures so only the latest check can end a session.
     async me() { return profile(await client.get('/me', { notifyUnauthorized: false })) },
-    async signup(input: SignupInput) { return profile(await client.post('/auth/signup', input)) },
+    async signup(input: SignupInput) {
+      await settleRestore()
+      const value=profile(await client.post('/auth/signup',input,{notifyUnauthorized:false}))
+      resetCsrf()
+      await client.csrf()
+      const session=profile(await client.get('/me',{notifyUnauthorized:false}))
+      if(session.id!==value.id)throw new ApiError(0,'PROTOCOL','가입한 계정의 세션을 확인하지 못했어요.')
+      return session
+    },
     async requestEmailVerification(email: string): Promise<VerificationSent> {
       const data = await client.post<Partial<VerificationSent>>('/auth/email-verifications', { email })
       if (!data || typeof data.challengeId !== 'string' || !/^[0-9a-f-]{36}$/.test(data.challengeId)

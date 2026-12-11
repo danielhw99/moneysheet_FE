@@ -50,7 +50,7 @@ describe('real authentication UI', () => {
     expect(api.login).toHaveBeenCalledWith({ email: profile.email, password: ' wrong password ', rememberMe: false })
     expect(screen.queryByText(profile.email)).not.toBeInTheDocument()
   })
-  it('requires signup policy and Unicode length, then does not automatically log in', async () => {
+  it('requires signup policy and Unicode length, then accepts the signup session without a second login', async () => {
     const api = fakeApi(); start(api, true); const user = userEvent.setup()
     await user.type(await screen.findByLabelText('이메일'), profile.email)
     await user.type(screen.getByLabelText('닉네임'), ' Nick ')
@@ -67,7 +67,7 @@ describe('real authentication UI', () => {
     await user.click(screen.getByRole('button', { name: '가입하기' }))
     await waitFor(() => expect(api.signup).toHaveBeenCalledWith({ email: profile.email, nickname: 'Nick', password: '😀'.repeat(15), privacyPolicyVersion: '2026-12-01', privacyAgreed: true, termsVersion: '2026-12-01', termsAgreed: true, ageConfirmed: true, verificationToken: 'A'.repeat(43) }))
     expect(api.login).not.toHaveBeenCalled()
-    expect(screen.queryByText(profile.email)).not.toBeInTheDocument()
+    expect(await screen.findByText(profile.email)).toBeInTheDocument()
   })
   it('blocks duplicate submits while login is pending', async () => {
     const api = fakeApi(); let done!: (value: typeof profile) => void
