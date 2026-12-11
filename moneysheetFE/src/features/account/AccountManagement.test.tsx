@@ -14,3 +14,7 @@ it('waits for methods, closes stale password dialogs and restores email menus ex
  act(()=>state.notify?.(false));expect(screen.queryByRole('button',{name:'비밀번호 변경'})).not.toBeInTheDocument();
  act(()=>state.notify?.(true));await waitFor(()=>expect(screen.getByRole('button',{name:'회원 탈퇴'})).toBeEnabled());expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
+
+it('opens only a preparation notice for email changes',async()=>{
+ render(<AccountManagement/>);fireEvent.click(screen.getByRole('button',{name:/이메일 주소 변경/}));expect(screen.getByRole('alertdialog',{name:'이메일 주소 변경'})).toHaveTextContent('기능 준비 중입니다.');fireEvent.click(screen.getByRole('button',{name:'확인'}));await waitFor(()=>expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+})

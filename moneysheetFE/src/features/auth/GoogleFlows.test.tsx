@@ -4,7 +4,7 @@ import {expect,it,vi,beforeEach} from 'vitest'
 import GoogleAuthEntry from './GoogleAuthEntry'
 import GoogleAccountPanel from '../account/GoogleAccountPanel'
 import type {GoogleApi,GoogleStatus} from './googleApi'
-const auth=vi.hoisted(()=>({busy:false,retry:vi.fn(),logout:vi.fn().mockResolvedValue(undefined),completeAccountDeletion:vi.fn(),profile:{id:'7'},requestEmailVerification:vi.fn(),confirmEmailVerification:vi.fn()}))
+const auth=vi.hoisted(()=>({busy:false,retry:vi.fn(),logout:vi.fn().mockResolvedValue(undefined),completeAccountDeletion:vi.fn(),profile:{id:'7',nickname:'머니시트별명'},requestEmailVerification:vi.fn(),confirmEmailVerification:vi.fn()}))
 vi.mock('./AuthProvider',()=>({useAuth:()=>auth,authErrorMessage:()=> '처리하지 못했어요. 다시 시도해 주세요.'}))
 vi.mock('../legal/LegalNoticeDialog',()=>({default:({kind,onAgree,onClose}:{kind:string|null;onAgree:()=>void;onClose:()=>void})=>kind?<button type="button" onClick={()=>{onAgree();onClose()}}>문서 확인 완료</button>:null}))
 mockDialog()
@@ -100,4 +100,8 @@ it('checks a password before unlinking the connected Google account',async()=>{
 })
 it('requires Google reauthentication before a Google-only deletion',async()=>{
  const a=api(),navigate=vi.fn();vi.mocked(a.methods).mockResolvedValue({passwordEnabled:false,googleLinked:true,googleEmail:'person@gmail.com'});render(<GoogleAccountPanel onPasswordEnabled={vi.fn()} api={a} navigate={navigate}/>);fireEvent.click(await screen.findByRole('button',{name:'회원 탈퇴'}));expect(a.deleteAccount).not.toHaveBeenCalled();fireEvent.click(screen.getByRole('button',{name:'회원 탈퇴를 위한 Google 확인'}));await waitFor(()=>expect(a.start).toHaveBeenCalledWith({purpose:'reauth'}));expect(a.unlink).not.toHaveBeenCalled()
+})
+
+it('shows the MoneySheet nickname in the linked Google row',async()=>{
+ const a=api();vi.mocked(a.methods).mockResolvedValue({passwordEnabled:true,googleLinked:true,googleEmail:'person@gmail.com'});render(<GoogleAccountPanel onPasswordEnabled={vi.fn()} api={a}/>);const row=await screen.findByRole('button',{name:'Google 연결 정보'});expect(row).toHaveTextContent('머니시트별명');expect(row).not.toHaveTextContent('person@gmail.com')
 })

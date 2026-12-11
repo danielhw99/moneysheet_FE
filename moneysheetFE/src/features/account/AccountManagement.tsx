@@ -1,3 +1,4 @@
+import FeedbackDialog from '../../components/FeedbackDialog'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Icon from '../../components/Icon'
 import GoogleAccountPanel from './GoogleAccountPanel'
@@ -11,14 +12,16 @@ const accountError = (error: unknown) => error instanceof ApiError && error.code
 export default function AccountManagement() {
   const auth = useAuth()
   const [passwordEnabled,setPasswordEnabled]=useState<boolean|null>(null)
-  const [dialog, setDialog] = useState<'password' | 'deletion' | null>(null)
-  const receivePasswordEnabled=useCallback((value:boolean|null)=>{setPasswordEnabled(value);if(value!==true)setDialog(null)},[])
+  const [dialog, setDialog] = useState<'email' | 'password' | 'deletion' | null>(null)
+  const emailTrigger=useRef<HTMLButtonElement>(null)
+  const receivePasswordEnabled=useCallback((value:boolean|null)=>{setPasswordEnabled(value);if(value!==true)setDialog(previous=>previous==='email'?previous:null)},[])
   return <div className="settings-form account-settings-list">
-    <div className="account-method-row account-email-summary"><span>이메일 주소</span><span className="account-method-value">{auth.profile?.email ?? ''}</span></div>
+    <button ref={emailTrigger} type="button" className="account-method-row account-email-summary" disabled={auth.busy} onClick={()=>setDialog('email')}><span>이메일 주소 변경</span><span className="account-method-value">{auth.profile?.email ?? ''}</span><Icon name="chevron"/></button>
     {passwordEnabled&&<button type="button" className="account-method-row" disabled={auth.busy} onClick={()=>setDialog('password')}><span>비밀번호 변경</span><Icon name="chevron"/></button>}
     <GoogleAccountPanel onPasswordEnabled={receivePasswordEnabled}/>
     {passwordEnabled&&<button type="button" className="account-method-row account-delete" disabled={auth.busy} onClick={()=>setDialog('deletion')}><span>회원 탈퇴</span><Icon name="chevron"/></button>}
-    {passwordEnabled&&dialog && <AccountDialog mode={dialog} close={() => setDialog(null)} />}
+    {passwordEnabled&&(dialog==='password'||dialog==='deletion') && <AccountDialog mode={dialog} close={() => setDialog(null)} />}
+    <FeedbackDialog open={dialog==='email'} mode="alert" title="이메일 주소 변경" description="기능 준비 중입니다." fallbackFocusRef={emailTrigger} onClose={()=>setDialog(null)}/>
   </div>
 }
 

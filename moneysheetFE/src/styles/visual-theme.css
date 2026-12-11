@@ -511,7 +511,7 @@ button.account-method-row { cursor:pointer; }
 .account-method-row>svg:last-child { margin-left:auto;color:var(--muted); }
 .account-method-value { margin-left:auto;min-width:0;overflow-wrap:anywhere;color:var(--muted);font-size:calc(12px + var(--font-size-adjustment,0px));text-align:right; }
 .account-google-row { margin:0;padding:0; }
-.account-method-row.account-delete { color:var(--danger);margin-top:16px; }
+.account-method-row.account-delete { color:var(--danger);margin-top:0; }
 .account-method-status { padding:20px 4px;color:var(--muted); }
 .google-account-dialog .form-stack { margin-top:16px; }
 .google-account-dialog input:not([type="checkbox"]) { width:100%;min-width:0; }
