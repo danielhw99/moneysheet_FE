@@ -1,5 +1,9 @@
 import { ApiError, httpClient, type HttpClient } from '../../api/httpClient'
 import type { UserProfile } from '../../data/models'
+// A failed preflight cannot have created an account; callers may retry safely.
+export class SignupNotSentError extends Error {
+  constructor(public readonly originalError:unknown){super('Signup request was not sent');this.name='SignupNotSentError'}
+}
 export type LoginInput = { email: string; password: string; rememberMe?: boolean }
 export type SignupInput = Omit<LoginInput, 'rememberMe'> & { nickname: string; privacyPolicyVersion: string; privacyAgreed: boolean; termsAgreed: boolean; termsVersion: string; ageConfirmed: boolean; verificationToken: string }
 export type VerificationSent = { challengeId: string; expiresAt: string; resendAfterSeconds: number }
@@ -49,7 +53,16 @@ export function createAuthApi(client: HttpClient = httpClient) {
     restoreSession,
     // AuthProvider owns /me failures so only the latest check can end a session.
     async me() { return profile(await client.get('/me', { notifyUnauthorized: false })) },
-    async signup(input: SignupInput) { return profile(await client.post('/auth/signup', input)) },
+    async signup(input: SignupInput) {
+      try {await settleRestore();await client.csrf()}
+      catch(error){throw new SignupNotSentError(error)}
+      const value=profile(await client.post('/auth/signup',input,{notifyUnauthorized:false}))
+      resetCsrf()
+      await client.csrf()
+      const session=profile(await client.get('/me',{notifyUnauthorized:false}))
+      if(session.id!==value.id)throw new ApiError(0,'PROTOCOL','가입한 계정의 세션을 확인하지 못했어요.')
+      return session
+    },
     async requestEmailVerification(email: string): Promise<VerificationSent> {
       const data = await client.post<Partial<VerificationSent>>('/auth/email-verifications', { email })
       if (!data || typeof data.challengeId !== 'string' || !/^[0-9a-f-]{36}$/.test(data.challengeId)

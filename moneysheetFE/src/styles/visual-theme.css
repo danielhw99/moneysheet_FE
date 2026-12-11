@@ -431,3 +431,114 @@ html { touch-action: pan-x pan-y; }
 .auth-legal-links { display:flex;flex-wrap:wrap;justify-content:center;gap:8px 16px;margin-block:16px; }
 .auth-legal-links a { color:var(--muted);text-underline-offset:3px;font-size:calc(12px + var(--font-size-adjustment,0px)); }
 .auth-service-description { text-align:center; }
+
+
+/* Public entry: use the existing MoneySheet logo and shared theme/button tokens. */
+.auth-screen.auth-start { display:grid;grid-template-rows:minmax(160px,3fr) auto minmax(48px,1fr);gap:24px;padding:max(24px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom)); }
+.auth-start::after { content:""; }
+.auth-start-brand { min-height:160px;display:grid;place-items:center; }
+.auth-start .auth-brand { width:100%;max-width:320px;margin:0; }
+.auth-start-actions { display:flex;flex-direction:column;gap:12px;width:85%;justify-self:center; }
+.prototype .auth-start-actions button { width:100%;min-height:52px; }
+.prototype .auth-start-actions .secondary-button { border-color:var(--primary);color:var(--primary-dark);background:var(--background); }
+.auth-entry { height:100%;position:relative; }
+.auth-entry-back { position:absolute;z-index:1;top:max(12px,env(safe-area-inset-top));left:16px;color:var(--text); }
+
+/* Signup consent stays centered; long copy scrolls within the modal. */
+.signup-consent-dialog { box-sizing:border-box;width:min(440px,calc(100% - 32px));max-height:calc(100dvh - 32px);margin:auto;padding:24px;border:1px solid var(--divider);border-radius:24px;background:var(--background);color:var(--text);overflow-y:auto;box-shadow:0 16px 48px var(--elevation-shadow,rgb(20 38 28 / 16%)); }
+.signup-consent-dialog::backdrop { background:rgb(20 32 26 / 34%); }
+.signup-consent-header { display:flex;align-items:flex-start;gap:12px; }
+.signup-consent-header h2 { flex:1;margin:0;font-size:calc(19px + var(--font-size-adjustment,0px));line-height:1.5; }
+.signup-consent-dialog>p { color:var(--muted);line-height:1.7;margin:12px 0 20px; }
+.signup-consent-options { display:flex;flex-direction:column;gap:18px;margin-bottom:24px; }
+.signup-consent-options .policy { margin:0;align-items:flex-start;line-height:1.6;min-width:0; }
+.signup-consent-options input { flex:none;margin-top:4px; }
+.signup-consent-all { padding-bottom:16px;border-bottom:1px solid var(--divider);font-weight:700; }
+.signup-consent-document { display:flex;align-items:center;gap:8px; }
+.signup-consent-document .policy { flex:1; }
+.signup-consent-document a { color:var(--primary-dark);text-underline-offset:3px;flex:none;padding:10px 0; }
+.signup-consent-options strong { color:var(--primary-dark);font-weight:600; }
+.prototype .signup-consent-dialog>.primary-button { width:100%;margin:0; }
+
+.email-signup-screen>h1 { margin:0 0 32px;text-align:center;font-size:calc(26px + var(--font-size-adjustment,0px)); }
+.signup-email-row { display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end; }
+.signup-email-row .field { min-width:0; }
+.prototype .signup-email-row>.secondary-button { width:auto;margin:0;padding:10px 12px;min-height:44px;font-size:calc(12px + var(--font-size-adjustment,0px)); }
+.signup-email-row>.field-error { grid-column:1/-1; }
+.signup-password-field { position:relative; }
+.signup-password-input input { width:100%;min-width:0;padding-right:56px; }
+.prototype .signup-password-toggle { position:absolute;right:8px;top:30px;width:auto;min-height:40px;margin:0;padding:6px 8px;font-size:calc(12px + var(--font-size-adjustment,0px)); }
+.auth-method-divider { display:flex;align-items:center;gap:16px;color:var(--muted);margin:28px 0; }
+.auth-method-divider::before,.auth-method-divider::after { content:"";flex:1;border-top:1px solid var(--divider); }
+.signup-login-link { display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin:24px 0 0;color:var(--muted); }
+.prototype .signup-login-link .text-button { width:auto;margin:0;padding:8px 4px; }
+
+.auth-signup-step { height:100%; }
+
+.prototype .signup-password-toggle,.prototype .signup-login-link .text-button { background:transparent;border:0;box-shadow:none; }
+.prototype .signup-password-toggle { display:grid;place-items:center;min-width:40px; }
+
+.signup-profile-screen>h1 { margin:0 0 40px;text-align:center;font-size:calc(26px + var(--font-size-adjustment,0px)); }
+.signup-profile-screen .form-stack { min-height:calc(100% - 80px); }
+.signup-profile-photo { display:flex;flex-direction:column;align-items:center;text-align:center;margin:8px 0 24px; }
+.signup-avatar-edit { position:relative; }
+.signup-avatar-edit .avatar { width:120px;height:120px;margin:0;font-size:48px; }
+.prototype .signup-avatar-edit>.secondary-button { position:absolute;bottom:0;right:-8px;display:grid;place-items:center;width:40px;min-height:40px;padding:8px;margin:0; }
+.signup-profile-photo .form-help { margin:16px 0 0; }
+.prototype .signup-profile-photo>.text-button { width:auto;margin:8px 0 0;padding:8px 12px; }
+.signup-profile-screen .field input { width:100%;min-width:0; }
+.signup-profile-screen .form-stack>.primary-button { margin-top:auto;flex-shrink:0; }
+
+.login-choice-screen { display:flex;flex-direction:column;justify-content:center;gap:16px; }
+.login-choice-screen>h1 { text-align:center;margin:0 0 32px;font-size:calc(26px + var(--font-size-adjustment,0px)); }
+.prototype .login-choice-screen>.login-email-choice { width:100%;min-height:52px;margin:0; }
+.login-choice-screen .signup-login-link { margin-top:32px; }
+
+.email-login-screen>h1 { margin:0 0 40px;text-align:center;font-size:calc(26px + var(--font-size-adjustment,0px)); }
+.email-login-card { border:1px solid var(--divider);border-radius:20px;padding:16px;background:var(--background); }
+.email-login-card>.field { padding-bottom:16px;border-bottom:1px solid var(--divider); }
+.email-login-card .field input { width:100%;min-width:0; }
+.email-login-password { position:relative;padding-top:16px; }
+.email-login-password input { padding-right:52px; }
+.prototype .email-login-password>.text-button { position:absolute;right:8px;bottom:2px;display:grid;place-items:center;width:40px;min-height:44px;margin:0;padding:8px;background:transparent;border:0;box-shadow:none; }
+.prototype .login-forgot-link { width:auto;align-self:center;margin:0;padding:8px 12px;background:transparent;border:0;box-shadow:none; }
+.email-login-screen .form-stack>.primary-button { width:100%;margin-top:12px; }
+
+.account-settings-list { gap:0; }
+.account-method-row { display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:18px 4px;border:0;border-bottom:1px solid var(--divider);background:transparent;color:var(--text);font:inherit;text-align:left; }
+button.account-method-row { cursor:pointer; }
+.account-method-row>svg { flex-shrink:0; }
+.account-method-row>svg:last-child { margin-left:auto;color:var(--muted); }
+.account-method-value { margin-left:auto;min-width:0;overflow-wrap:anywhere;color:var(--muted);font-size:calc(12px + var(--font-size-adjustment,0px));text-align:right; }
+.account-google-row { margin:0;padding:0; }
+.account-method-row.account-delete { color:var(--danger);margin-top:0; }
+.account-method-status { padding:20px 4px;color:var(--muted); }
+.google-account-dialog .form-stack { margin-top:16px; }
+.google-account-dialog input:not([type="checkbox"]) { width:100%;min-width:0; }
+.google-account-dialog>button:last-child { margin-top:16px; }
+
+.login-choice-screen:has(.google-signup-profile) { justify-content:flex-start; }
+.google-signup-profile>h1 { text-align:center;margin:0 0 8px;font-size:calc(26px + var(--font-size-adjustment,0px)); }
+.google-signup-email { text-align:center;margin:0; }
+.google-signup-profile .google-profile-preview { display:flex;flex-direction:column;align-items:center;gap:16px;margin:16px 0; }
+.google-signup-profile .google-profile-preview>.avatar,.google-signup-profile .google-profile-preview>img { width:120px;height:120px;object-fit:cover;border-radius:50%;margin:0; }
+.google-signup-profile .field input { width:100%;min-width:0; }
+
+/* The email login entry uses MoneySheet's solid brand green in every theme. */
+.prototype .login-choice-screen>.login-email-choice { background:#20774f;border-color:#20774f;color:#fff; }
+.prototype .login-choice-screen>.login-email-choice:is(:hover,:active) { background:#1b6845;border-color:#1b6845;color:#fff; }
+
+/* Reference login: one filled input card, a divider, and legal links at the foot. */
+.auth-screen.email-login-screen { display:flex;flex-direction:column;background:var(--surface);padding-bottom:max(20px,env(safe-area-inset-bottom)); }
+.email-login-screen>:is(h1,form,p,nav) { flex-shrink:0; }
+.email-login-card { border:0;padding:4px 22px;border-radius:20px;background:var(--background); }
+.email-login-card .field { gap:0; }
+.email-login-card .field>span { position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0; }
+.email-login-card>.field { padding:0;border-bottom:1px solid var(--divider); }
+.email-login-password { padding-top:0; }
+:root .prototype .email-login-card .field>input { display:block;width:100%;min-height:64px;border:0;border-radius:0;background:transparent;box-shadow:none;padding:18px 0;font-size:calc(16px + var(--font-size-adjustment,0px)); }
+:root .prototype .email-login-card .email-login-password input { padding-right:48px; }
+:root .prototype .email-login-card .field>input:focus { outline:none;box-shadow:none; }
+.email-login-card:focus-within { outline:2px solid var(--primary);outline-offset:2px; }
+.prototype .email-login-password>.text-button { bottom:10px;right:0; }
+.email-login-screen>.auth-legal-links { margin: auto 0 0;padding-top:24px;gap:12px 24px; }

@@ -1,0 +1,41 @@
+import {useCallback,useRef,useState} from 'react'
+import Icon from '../../components/Icon'
+import {useTheme} from '../../theme/theme'
+import {useAuth} from './AuthProvider'
+import EmailLoginScreen from './EmailLoginScreen'
+import LoginChoiceScreen from './LoginChoiceScreen'
+import EmailSignupScreen,{emptyEmailSignupDraft} from './EmailSignupScreen'
+import SignupProfileScreen from './SignupProfileScreen'
+import SignupConsentDialog,{type SignupConsent} from './SignupConsentDialog'
+
+type EntryScreen='start'|'login'|'email-login'|'signup'|'profile'
+export default function AuthFlow(){
+ const auth=useAuth(),theme=useTheme()
+ const [screen,setScreen]=useState<EntryScreen>(()=>{
+  const callback=new URLSearchParams(window.location.search).get('google')
+  return callback==='login'||callback==='account'?'login':auth.notice?'email-login':'start'
+ })
+ const [nickname,setNickname]=useState(''),[file,setFile]=useState<File|null>(null)
+ const [draft,setDraft]=useState(emptyEmailSignupDraft),[verificationRevision,setVerificationRevision]=useState(0)
+ const googleCancel=useRef<(()=>Promise<boolean>)|null>(null)
+ const registerGoogleCancel=useCallback((action:(()=>Promise<boolean>)|null)=>{googleCancel.current=action},[])
+ const consentOpener=useRef<HTMLElement|null>(null),back=useRef<HTMLButtonElement>(null)
+ const [consentOpen,setConsentOpen]=useState(false),[consent,setConsent]=useState<SignupConsent>()
+ const go=(next:EntryScreen,opener?:HTMLElement)=>{if(auth.busy)return;if(next==='signup'&&screen==='profile'){setDraft(previous=>({...previous,verificationToken:'',verificationExpiresAt:''}));setVerificationRevision(value=>value+1);setScreen('signup');return}if(next==='signup'){consentOpener.current=opener??(document.activeElement instanceof HTMLButtonElement?document.activeElement:back.current);setConsentOpen(true);return}setScreen(next)}
+ const consentDialog=consentOpen?<SignupConsentDialog returnFocusRef={consentOpener} disabled={auth.busy} onClose={()=>setConsentOpen(false)} onContinue={value=>{if(auth.busy)return;setConsent(value);setConsentOpen(false);setScreen('signup')}}/>:null
+ if(screen==='start')return <><main className="auth-screen auth-start" aria-label="머니시트 시작">
+  <div className="auth-start-brand"><h1 className="auth-brand"><img src={import.meta.env.BASE_URL+`brand/moneysheet-logo${theme==='dark'?'-dark':''}.svg`} alt="머니시트 Moneysheet" width="1200" height="360"/></h1></div>
+  <div className="auth-start-actions">
+   <button type="button" className="secondary-button" disabled={auth.busy} onClick={event=>go('signup',event.currentTarget)}>회원가입</button>
+   <button type="button" className="primary-button" disabled={auth.busy} onClick={()=>go('login')}>로그인</button>
+  </div>
+ </main>{consentDialog}</>
+ return <div className="auth-entry" data-auth-view={screen}>
+  <button ref={back} type="button" className="icon-button auth-entry-back" aria-label="뒤로가기" disabled={auth.busy} onClick={async()=>{if(auth.busy)return;if(googleCancel.current&&!await googleCancel.current())return;if(screen==='profile')setScreen('signup');else if(screen==='email-login')go('login');else go('start')}}><Icon name="back"/></button>
+  {(screen==='signup'||screen==='profile')&&<div className="auth-signup-step" hidden={screen!=='signup'}><EmailSignupScreen onCancelSignupReady={registerGoogleCancel} draft={draft} onChange={setDraft} verificationRevision={verificationRevision} onNext={()=>setScreen('profile')} onLogin={()=>go('login')}/></div>}
+  {screen==='profile'&&<SignupProfileScreen draft={draft} consent={consent} nickname={nickname} setNickname={setNickname} file={file} setFile={setFile} onReverify={()=>go('signup')} onLogin={()=>{setDraft(emptyEmailSignupDraft);setFile(null);setScreen('email-login')}}/>}
+  {screen==='login'&&<LoginChoiceScreen onCancelSignupReady={registerGoogleCancel} onEmail={()=>go('email-login')} onSignup={()=>go('signup')}/>}
+  {screen==='email-login'&&<EmailLoginScreen onSignup={()=>go('signup')}/>}
+  {consentDialog}
+ </div>
+}

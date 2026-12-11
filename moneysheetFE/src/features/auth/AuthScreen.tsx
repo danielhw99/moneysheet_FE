@@ -1,3 +1,4 @@
+import type {SignupConsent} from './SignupConsentDialog'
 import GoogleAuthEntry from './GoogleAuthEntry'
 import { publicLegalPath } from '../legal/publicLegalLinks'
 import LegalNoticeDialog from '../legal/LegalNoticeDialog'
@@ -9,7 +10,7 @@ import { ApiError } from '../../api/httpClient'
 import { authErrorMessage, useAuth } from './AuthProvider'
 import EmailVerificationFields from './EmailVerificationFields'
 
-export default function AuthScreen({ go, signup = false }: { go: (s: Screen) => void; signup?: boolean }) {
+export default function AuthScreen({ go, signup = false, initialConsent }: { go: (s: Screen) => void; signup?: boolean; initialConsent?:SignupConsent }) {
   const auth = useAuth(), theme = useTheme()
   const [googleSignup,setGoogleSignup]=useState(false)
   const [legal,setLegal] = useState<LegalDocumentKind|null>(null)
@@ -18,9 +19,9 @@ export default function AuthScreen({ go, signup = false }: { go: (s: Screen) => 
   const [password, setPassword] = useState('')
   const [confirmation, setConfirmation] = useState('')
   const [rememberMe, setRememberMe] = useState(false)
-  const [agreed, setAgreed] = useState(false)
-  const [termsAgreed, setTermsAgreed] = useState(false)
-  const [ageConfirmed, setAgeConfirmed] = useState(false)
+  const [agreed, setAgreed] = useState(initialConsent?.privacyAgreed??false)
+  const [termsAgreed, setTermsAgreed] = useState(initialConsent?.termsAgreed??false)
+  const [ageConfirmed, setAgeConfirmed] = useState(initialConsent?.ageConfirmed??false)
   const [verificationToken, setVerificationToken] = useState('')
   const [verificationRevision, setVerificationRevision] = useState(0)
   const [touched, setTouched] = useState({ email: false, nickname: false, password: false, confirmation: false, termsAgreed: false, privacyAgreed: false, ageConfirmed: false })
@@ -49,7 +50,6 @@ export default function AuthScreen({ go, signup = false }: { go: (s: Screen) => 
       const input = { email: email.trim().toLowerCase(), password }
       if (signup) {
         await auth.signup({ ...input, nickname: nickname.trim(), privacyPolicyVersion: SIGNUP_PRIVACY_VERSION, privacyAgreed: agreed, termsAgreed, termsVersion: SIGNUP_TERMS_VERSION, ageConfirmed, verificationToken })
-        go('login')
       } else await auth.login({ ...input, rememberMe })
     } catch (error) {
       setFailure(authErrorMessage(error))
@@ -88,7 +88,7 @@ export default function AuthScreen({ go, signup = false }: { go: (s: Screen) => 
         <input aria-labelledby="auth-confirmation-label" type="password" name="passwordConfirmation" autoComplete="new-password" placeholder="비밀번호를 다시 입력해 주세요" required disabled={auth.busy} value={confirmation} onChange={event => { setConfirmation(event.target.value); touch('confirmation') }} onBlur={() => touch('confirmation')} aria-invalid={!!fieldError('confirmation')} aria-describedby={fieldError('confirmation') ? 'auth-confirmation-error' : undefined} />
         {fieldError('confirmation') && <small className="field-error" id="auth-confirmation-error">{fieldError('confirmation')}</small>}
       </label>}
-      {signup && <div className="signup-legal-consents">
+      {signup && !initialConsent && <div className="signup-legal-consents">
         {([{kind:'terms',title:'이용약관',field:'termsAgreed',version:'termsVersion',checked:termsAgreed,setChecked:setTermsAgreed},{kind:'privacy',title:'개인정보처리방침',field:'privacyAgreed',version:'privacyPolicyVersion',checked:agreed,setChecked:setAgreed}] as const).map(item=>{
           const error=[fieldError(item.field),serverErrors[item.version]].filter(Boolean).join(' ')
           return <div key={item.kind}>

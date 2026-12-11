@@ -1,10 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ApiError } from '../../api/httpClient'
 import type { UserProfile } from '../../data/models'
-import { createAuthApi, type AuthApi, type LoginInput, type SignupInput, type VerificationSent, type VerificationConfirmed, type VerificationConfirmation } from './authApi'
+import { SignupNotSentError, createAuthApi, type AuthApi, type LoginInput, type SignupInput, type VerificationSent, type VerificationConfirmed, type VerificationConfirmation } from './authApi'
 
 export function authErrorMessage(error: unknown): string {
   if (!(error instanceof ApiError)) return '처리하지 못했어요. 잠시 후 다시 시도해 주세요.'
+  if (error.code === 'SIGNUP_LOGIN_REQUIRED') return '가입 결과를 확인하지 못했어요. 재가입하지 말고 이메일로 로그인해 주세요.'
   if (error.code === 'INVALID_CREDENTIALS') return '이메일 또는 비밀번호를 확인해 주세요.'
   if (error.code === 'EMAIL_ALREADY_EXISTS') return '이미 가입한 이메일이에요. 로그인해 주세요.'
   if (error.code === 'CSRF_INVALID') return '요청 인증 정보를 확인하지 못했어요. 입력 내용을 유지한 채 다시 눌러 주세요.'
@@ -23,7 +24,7 @@ type AuthState = {
   changePassword: (input: { currentPassword: string; newPassword: string }) => Promise<void>;
   deleteAccount: (input: { currentPassword: string }) => Promise<void>;
   completeAccountDeletion: () => void;
-  login: (input: LoginInput) => Promise<void>; signup: (input: SignupInput) => Promise<void>; logout: () => Promise<void>;
+  login: (input: LoginInput) => Promise<void>; signup: (input: SignupInput, avatar?:File) => Promise<void>; logout: () => Promise<void>;
   requestEmailVerification: (email: string) => Promise<VerificationSent>;
   confirmEmailVerification: (input: VerificationConfirmation) => Promise<VerificationConfirmed>;
 }
@@ -124,7 +125,30 @@ export function AuthProvider({ children, api: implementation }: { children: Reac
   return <Context.Provider value={{ profile, sessionKey: `${profile?.id ?? 'anonymous'}:${sessionNumber}`,
     validationRevision, initializing, bootstrapError, notice, busy, retry: () => { void check(true) },
     login: input => run(() => api.login(input), value => accept(value, true)),
-    signup: input => run(() => api.signup(input), () => setNotice('회원가입이 완료됐어요. 로그인해 주세요.')),
+    signup: (input,avatar) => {
+      let photoNotice=''
+      return run(async()=>{
+        let created:UserProfile
+        try {created=await api.signup(input)}
+        catch(error){
+          if(error instanceof SignupNotSentError)throw error.originalError
+          if(error instanceof ApiError && [400,403,409,429].includes(error.status))throw error
+          // A signup commit may succeed even if session creation or its response fails.
+          // Never repeat a non-idempotent signup to recover an uncertain result.
+          api.resetCsrf()
+          try {
+            created=await api.me()
+            if(created.email.trim().toLowerCase()!==input.email.trim().toLowerCase())throw new Error('Session mismatch')
+          } catch {throw new ApiError(0,'SIGNUP_LOGIN_REQUIRED','Use email login to recover signup')}
+        }
+        if(avatar)try {created=await api.uploadAvatar(avatar)}
+        catch(error){
+          if(error instanceof ApiError && error.status===401)throw new ApiError(0,'SIGNUP_LOGIN_REQUIRED','Use email login to recover signup')
+          photoNotice='회원가입을 완료했어요. 사진은 저장하지 못했으니 MY → 프로필 설정에서 다시 선택해 주세요.'
+        }
+        return created
+      },value=>{accept(value,true);setNotice(photoNotice)})
+    },
     requestEmailVerification: async email => {
       let result!: VerificationSent
       await run(() => api.requestEmailVerification(email), value => { result = value })

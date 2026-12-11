@@ -118,3 +118,34 @@ it.each(['nickname','upload','delete'] as const)('waits for pending restoration 
  if(operation==='nickname')expect(JSON.parse(options.body)).toEqual({nickname:'Updated'});
  if(operation==='upload')expect((options.body as FormData).get('file')).toBe(file);
 });
+
+it('rotates and reacquires CSRF after signup before uploading a selected photo',async()=>{
+ const fetcher=vi.fn().mockResolvedValueOnce(json({token:'before',headerName:'X-CSRF-TOKEN'}))
+  .mockResolvedValueOnce(json(profile)).mockResolvedValueOnce(json({token:'after',headerName:'X-CSRF-TOKEN'})).mockResolvedValueOnce(json(profile)).mockResolvedValueOnce(json({token:'upload',headerName:'X-CSRF-TOKEN'})).mockResolvedValueOnce(json(profile))
+ const api=createAuthApi(createHttpClient({fetcher}))
+ await api.signup({email:profile.email,password:'password1234',nickname:'User',termsAgreed:true,termsVersion:'2026-12-01',privacyAgreed:true,privacyPolicyVersion:'2026-12-01',ageConfirmed:true,verificationToken:'A'.repeat(43)})
+ await api.uploadAvatar(new File(['image'],'photo.png',{type:'image/png'}))
+ expect(fetcher.mock.calls.map(([url])=>new URL(url,'http://localhost').pathname)).toEqual(['/api/v1/auth/csrf','/api/v1/auth/signup','/api/v1/auth/csrf','/api/v1/me','/api/v1/auth/csrf','/api/v1/me/avatar'])
+ expect(new Headers(fetcher.mock.calls[1][1].headers).get('X-CSRF-TOKEN')).toBe('before')
+ expect(new Headers(fetcher.mock.calls[5][1].headers).get('X-CSRF-TOKEN')).toBe('upload')
+})
+
+it('does not treat a 201 profile without an authenticated session as signed in',async()=>{
+ const fetcher=vi.fn().mockResolvedValueOnce(json({token:'before',headerName:'X-CSRF-TOKEN'})).mockResolvedValueOnce(json(profile)).mockResolvedValueOnce(json({token:'after',headerName:'X-CSRF-TOKEN'})).mockResolvedValueOnce(new Response(JSON.stringify({code:'UNAUTHENTICATED'}),{status:401}))
+ const api=createAuthApi(createHttpClient({fetcher}))
+ await expect(api.signup({email:profile.email,password:'password1234',nickname:'User',termsAgreed:true,termsVersion:'2026-12-01',privacyAgreed:true,privacyPolicyVersion:'2026-12-01',ageConfirmed:true,verificationToken:'A'.repeat(43)})).rejects.toMatchObject({status:401})
+ expect(fetcher.mock.calls.filter(([url])=>url.endsWith('/auth/signup'))).toHaveLength(1)
+})
+
+
+it('keeps signup preflight failure retryable without sending a signup POST',async()=>{
+ const fetcher=vi.fn().mockRejectedValueOnce(new Error('offline'))
+  .mockResolvedValueOnce(json({token:'before',headerName:'X-CSRF-TOKEN'})).mockResolvedValueOnce(json(profile))
+  .mockResolvedValueOnce(json({token:'after',headerName:'X-CSRF-TOKEN'})).mockResolvedValueOnce(json(profile))
+ const api=createAuthApi(createHttpClient({fetcher}))
+ const input={email:profile.email,password:'password1234',nickname:'User',termsAgreed:true,termsVersion:'2026-12-01',privacyAgreed:true,privacyPolicyVersion:'2026-12-01',ageConfirmed:true,verificationToken:'A'.repeat(43)}
+ await expect(api.signup(input)).rejects.toMatchObject({name:'SignupNotSentError',originalError:{code:'NETWORK'}})
+ expect(fetcher.mock.calls.filter(([url])=>url.endsWith('/auth/signup'))).toHaveLength(0)
+ await expect(api.signup(input)).resolves.toEqual(profile)
+ expect(fetcher.mock.calls.filter(([url])=>url.endsWith('/auth/signup'))).toHaveLength(1)
+})

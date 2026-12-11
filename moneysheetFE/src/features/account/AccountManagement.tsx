@@ -1,4 +1,6 @@
+import FeedbackDialog from '../../components/FeedbackDialog'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import Icon from '../../components/Icon'
 import GoogleAccountPanel from './GoogleAccountPanel'
 import { ApiError } from '../../api/httpClient'
 import { authErrorMessage, useAuth } from '../auth/AuthProvider'
@@ -10,17 +12,16 @@ const accountError = (error: unknown) => error instanceof ApiError && error.code
 export default function AccountManagement() {
   const auth = useAuth()
   const [passwordEnabled,setPasswordEnabled]=useState<boolean|null>(null)
-  const [dialog, setDialog] = useState<'password' | 'deletion' | null>(null)
-  const receivePasswordEnabled=useCallback((value:boolean|null)=>{setPasswordEnabled(value);if(value!==true)setDialog(null)},[])
-  return <div className="settings-form">
-    <label className="field"><span>이메일</span><input value={auth.profile?.email ?? ''} readOnly autoComplete="email" /></label>
+  const [dialog, setDialog] = useState<'email' | 'password' | 'deletion' | null>(null)
+  const emailTrigger=useRef<HTMLButtonElement>(null)
+  const receivePasswordEnabled=useCallback((value:boolean|null)=>{setPasswordEnabled(value);if(value!==true)setDialog(previous=>previous==='email'?previous:null)},[])
+  return <div className="settings-form account-settings-list">
+    <button ref={emailTrigger} type="button" className="account-method-row account-email-summary" disabled={auth.busy} onClick={()=>setDialog('email')}><span>이메일 주소 변경</span><span className="account-method-value">{auth.profile?.email ?? ''}</span><Icon name="chevron"/></button>
+    {passwordEnabled&&<button type="button" className="account-method-row" disabled={auth.busy} onClick={()=>setDialog('password')}><span>비밀번호 변경</span><Icon name="chevron"/></button>}
     <GoogleAccountPanel onPasswordEnabled={receivePasswordEnabled}/>
-    {passwordEnabled&&<div className="menu-list account-actions">
-    <button disabled={auth.busy} onClick={() => setDialog('password')}>비밀번호 변경</button>
-    <button className="account-delete" disabled={auth.busy} onClick={() => setDialog('deletion')}>회원 탈퇴</button>
-    </div>
-    }
-    {passwordEnabled&&dialog && <AccountDialog mode={dialog} close={() => setDialog(null)} />}
+    {passwordEnabled&&<button type="button" className="account-method-row account-delete" disabled={auth.busy} onClick={()=>setDialog('deletion')}><span>회원 탈퇴</span><Icon name="chevron"/></button>}
+    {passwordEnabled&&(dialog==='password'||dialog==='deletion') && <AccountDialog mode={dialog} close={() => setDialog(null)} />}
+    <FeedbackDialog open={dialog==='email'} mode="alert" title="이메일 주소 변경" description="기능 준비 중입니다." fallbackFocusRef={emailTrigger} onClose={()=>setDialog(null)}/>
   </div>
 }
 
@@ -35,8 +36,9 @@ function AccountDialog({ mode, close }: { mode: 'password' | 'deletion'; close: 
   const [failure, setFailure] = useState('')
   useEffect(() => {
     const dialog = element.current
+    const opener=document.activeElement instanceof HTMLElement?document.activeElement:null
     dialog?.showModal()
-    return () => { if (dialog?.open) dialog.close() }
+    return () => { if (dialog?.open) dialog.close();if(opener?.isConnected&&!opener.matches(':disabled'))opener.focus({preventScroll:true}) }
   }, [])
   const isPassword = mode === 'password'
   const valid = length(currentPassword) >= 1 && length(currentPassword) <= 128 && (isPassword
