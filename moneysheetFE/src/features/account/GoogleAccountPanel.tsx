@@ -1,41 +1,52 @@
 import {ApiError} from '../../api/httpClient'
-import {useEffect,useRef,useState} from 'react'
+import {useEffect,useRef,useState,type ReactNode,type RefObject} from 'react'
+import Icon from '../../components/Icon'
 import {googleApi,type GoogleApi,type AuthenticationMethods} from '../auth/googleApi'
 import GoogleButton from '../auth/GoogleButton'
+import GoogleMark from '../auth/GoogleMark'
 import {authErrorMessage,useAuth} from '../auth/AuthProvider'
+function GoogleDialog({title,blocked,close,trigger,children}:{title:string;blocked:boolean;close:()=>void;trigger:RefObject<HTMLElement|null>;children:ReactNode}){
+ const dialog=useRef<HTMLDialogElement>(null)
+ useEffect(()=>{const element=dialog.current;const opener=trigger.current;element?.showModal();return()=>{if(element?.open)element.close();if(opener?.isConnected&&!opener.matches(':disabled'))opener.focus({preventScroll:true})}},[trigger])
+ return <dialog ref={dialog} className="guide-dialog account-dialog google-account-dialog" aria-label={title} onCancel={event=>{event.preventDefault();if(!blocked)close()}}><h2>{title}</h2>{children}<button type="button" className="secondary-button" disabled={blocked} onClick={close}>닫기</button></dialog>
+}
 export default function GoogleAccountPanel({onPasswordEnabled,api=googleApi,navigate=(url:string)=>window.location.assign(url)}:{onPasswordEnabled:(value:boolean|null)=>void;api?:GoogleApi;navigate?:(url:string)=>void}){
- const auth=useAuth(),[methods,setMethods]=useState<AuthenticationMethods|null>(null),[ready,setReady]=useState(false),[mode,setMode]=useState<'link'|'unlink'|null>(null),[password,setPassword]=useState(''),[agreed,setAgreed]=useState(false),[busy,setBusy]=useState(false),[failure,setFailure]=useState(''),[attempt,setAttempt]=useState(0)
- const working=useRef(false),active=useRef(true)
+ const auth=useAuth(),[methods,setMethods]=useState<AuthenticationMethods|null>(null),[ready,setReady]=useState(false),[mode,setMode]=useState<'details'|'link'|'unlink'|'deletion'|null>(null),[password,setPassword]=useState(''),[agreed,setAgreed]=useState(false),[busy,setBusy]=useState(false),[failure,setFailure]=useState(''),[attempt,setAttempt]=useState(0),[enabled,setEnabled]=useState<boolean|null>(null)
+ const working=useRef(false),active=useRef(true),trigger=useRef<HTMLElement|null>(null)
  useEffect(()=>{
   active.current=true;let current=true
-  onPasswordEnabled(null);setMethods(null);setReady(false);setMode(null)
+  onPasswordEnabled(null);setMethods(null);setEnabled(null);setReady(false);setMode(null)
   void(async()=>{
    const status=await api.status();if(!current)return
+   setEnabled(status.enabled)
    if(!status.enabled){setFailure('');onPasswordEnabled(true);return}
-   const value=await api.methods();if(current){setMethods(value);onPasswordEnabled(value.passwordEnabled);setReady(status.status==='reauthenticated');setFailure('')}
+   const value=await api.methods();if(current){setMethods(value);onPasswordEnabled(value.passwordEnabled);setReady(status.status==='reauthenticated');if(status.status==='reauthenticated'&&!value.passwordEnabled)setMode('deletion');setFailure('')}
   })().catch(()=>{if(current)setFailure('Google 계정 상태를 확인하지 못했어요.')})
   return()=>{current=false;active.current=false}
  },[api,onPasswordEnabled,attempt])
  const run=async(operation:()=>Promise<void>)=>{if(working.current||auth.busy)return;working.current=true;setBusy(true);setFailure('');try{await operation()}catch(error){if(active.current){if(methods&&!methods.passwordEnabled&&error instanceof ApiError&&error.status===401){setReady(false);setAgreed(false);setFailure('Google 확인이 만료됐거나 계정을 확인하지 못했어요. 다시 확인해 주세요.')}else setFailure(authErrorMessage(error))}}finally{working.current=false;if(active.current)setBusy(false)}}
- if(!methods)return failure?<p role="status">{failure} <button type="button" onClick={()=>setAttempt(n=>n+1)}>Google 계정 다시 확인</button></p>:null
  const blocked=busy||auth.busy
- return <section className="google-account settings-section" aria-label="로그인 방법" aria-busy={busy}>
-  <h2>로그인 방법</h2><p className="form-help">{methods.googleLinked?`Google 연결됨 · ${methods.googleEmail}`:'이메일과 비밀번호로 로그인 중'}</p>
-  {methods.passwordEnabled?<>
-   <button className="secondary-button" type="button" disabled={blocked} onClick={()=>{setMode(methods.googleLinked?'unlink':'link');setFailure('');setPassword('')}}>{methods.googleLinked?'Google 연결 해제':'Google 계정 연결'}</button>
-   {mode&&<form className="form-stack" onSubmit={event=>{event.preventDefault();if(!password||blocked)return;void run(async()=>{if(mode==='link')navigate(await api.start({purpose:'link',currentPassword:password}));else{await api.unlink(password);void auth.logout().catch(()=>auth.retry())}})}}>
-    <label className="field"><span>연결 확인 비밀번호</span><input type="password" autoComplete="current-password" maxLength={128} disabled={blocked} value={password} onChange={event=>setPassword(event.target.value)}/></label>
+ const open=(next:NonNullable<typeof mode>,element:HTMLElement)=>{if(blocked)return;trigger.current=element;setMode(next);setFailure('');setPassword('');setAgreed(false)}
+ const close=()=>{if(!blocked){setMode(null);setPassword('');setAgreed(false)}}
+ if(enabled===false)return null
+ if(!methods)return <div className="account-method-status" role="status">{failure?<>{failure} <button type="button" disabled={blocked} onClick={()=>setAttempt(n=>n+1)}>Google 계정 다시 확인</button></>:'로그인 방법을 확인하고 있어요.'}</div>
+ const passwordValid=Array.from(password).length>=1&&Array.from(password).length<=128
+ return <section className="google-account account-google-row" aria-label="로그인 방법" aria-busy={busy}>
+  <button type="button" className="account-method-row" aria-label={methods.googleLinked?'Google 연결 정보':'Google 계정 연결'} disabled={blocked} onClick={event=>open(methods.googleLinked?'details':'link',event.currentTarget)}><GoogleMark/><span>Google</span><span className="account-method-value">{methods.googleLinked?methods.googleEmail:'연결하기'}</span><Icon name="chevron"/></button>
+  {!methods.passwordEnabled&&<button type="button" className="account-method-row account-delete" disabled={blocked} onClick={event=>open('deletion',event.currentTarget)}><span>회원 탈퇴</span><Icon name="chevron"/></button>}
+  {mode&&<GoogleDialog title={mode==='deletion'?'회원 탈퇴':mode==='link'?'Google 계정 연결':mode==='unlink'?'Google 연결 해제':'Google 연결 정보'} blocked={blocked} close={close} trigger={trigger}>
+   {mode==='details'&&<><p className="form-help">{methods.googleEmail}</p>{methods.passwordEnabled?<button type="button" className="secondary-button" disabled={blocked} onClick={()=>{setMode('unlink');setPassword('')}}>Google 연결 해제</button>:<p className="form-help">Google로 가입한 계정입니다. 별도 비밀번호가 없으며 마지막 로그인 방법은 해제할 수 없어요.</p>}</>}
+   {(mode==='link'||mode==='unlink')&&methods.passwordEnabled&&<form className="form-stack" onSubmit={event=>{event.preventDefault();if(!passwordValid||blocked)return;void run(async()=>{if(mode==='link')navigate(await api.start({purpose:'link',currentPassword:password}));else{await api.unlink(password);void auth.logout().catch(()=>auth.retry())}})}}>
+    <label className="field"><span>연결 확인 비밀번호</span><input type="password" autoComplete="current-password" maxLength={256} disabled={blocked} value={password} onChange={event=>setPassword(event.target.value)}/></label>
     <p className="form-help">{mode==='link'?'본인 확인 후 Google 계정을 선택해 주세요.':'연결을 해제하면 모든 기기에서 로그아웃됩니다.'}</p>
-    <button type="submit" className="primary-button" disabled={blocked||!password}>{mode==='link'?'확인 후 Google로 이동':'연결 해제 확인'}</button><button className="text-button" type="button" disabled={blocked} onClick={()=>{setMode(null);setPassword('')}}>취소</button>
+    <button type="submit" className="primary-button" disabled={blocked||!passwordValid}>{mode==='link'?'확인 후 Google로 이동':'연결 해제 확인'}</button>
    </form>}
-  </>:<>
-   <p className="form-help">Google로 가입한 계정입니다. 별도 비밀번호가 없으며 마지막 로그인 방법은 해제할 수 없어요.</p>
-   {!ready?<GoogleButton disabled={blocked} onClick={()=>void run(async()=>navigate(await api.start({purpose:'reauth'})))}>회원 탈퇴를 위한 Google 확인</GoogleButton>:<>
+   {mode==='deletion'&&!methods.passwordEnabled&&(!ready?<><p className="form-help">탈퇴하려면 연결된 Google 계정을 다시 확인해 주세요.</p><GoogleButton disabled={blocked} onClick={()=>void run(async()=>navigate(await api.start({purpose:'reauth'})))}>회원 탈퇴를 위한 Google 확인</GoogleButton></>:<>
     <p className="form-help">Google 확인이 완료됐어요. 탈퇴하면 계정과 예산·기록이 삭제되며 복구할 수 없습니다.</p>
     <label className="account-confirm"><input type="checkbox" checked={agreed} disabled={blocked} onChange={event=>setAgreed(event.target.checked)}/>모든 데이터 삭제에 동의합니다.</label>
     <button type="button" className="secondary-button account-delete" disabled={blocked||!agreed} onClick={()=>void run(async()=>{await api.deleteAccount();auth.completeAccountDeletion()})}>Google 계정 회원 탈퇴</button>
-   </>}
-  </>}
-  {failure&&<p className="field-error" role="alert">{failure}</p>}
+   </>)}
+   {failure&&<p className="field-error" role="alert">{failure}</p>}
+  </GoogleDialog>}
  </section>
 }

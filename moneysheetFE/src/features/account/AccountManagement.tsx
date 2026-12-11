@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import Icon from '../../components/Icon'
 import GoogleAccountPanel from './GoogleAccountPanel'
 import { ApiError } from '../../api/httpClient'
 import { authErrorMessage, useAuth } from '../auth/AuthProvider'
@@ -12,14 +13,11 @@ export default function AccountManagement() {
   const [passwordEnabled,setPasswordEnabled]=useState<boolean|null>(null)
   const [dialog, setDialog] = useState<'password' | 'deletion' | null>(null)
   const receivePasswordEnabled=useCallback((value:boolean|null)=>{setPasswordEnabled(value);if(value!==true)setDialog(null)},[])
-  return <div className="settings-form">
-    <label className="field"><span>이메일</span><input value={auth.profile?.email ?? ''} readOnly autoComplete="email" /></label>
+  return <div className="settings-form account-settings-list">
+    <div className="account-method-row account-email-summary"><span>이메일 주소</span><span className="account-method-value">{auth.profile?.email ?? ''}</span></div>
+    {passwordEnabled&&<button type="button" className="account-method-row" disabled={auth.busy} onClick={()=>setDialog('password')}><span>비밀번호 변경</span><Icon name="chevron"/></button>}
     <GoogleAccountPanel onPasswordEnabled={receivePasswordEnabled}/>
-    {passwordEnabled&&<div className="menu-list account-actions">
-    <button disabled={auth.busy} onClick={() => setDialog('password')}>비밀번호 변경</button>
-    <button className="account-delete" disabled={auth.busy} onClick={() => setDialog('deletion')}>회원 탈퇴</button>
-    </div>
-    }
+    {passwordEnabled&&<button type="button" className="account-method-row account-delete" disabled={auth.busy} onClick={()=>setDialog('deletion')}><span>회원 탈퇴</span><Icon name="chevron"/></button>}
     {passwordEnabled&&dialog && <AccountDialog mode={dialog} close={() => setDialog(null)} />}
   </div>
 }
@@ -35,8 +33,9 @@ function AccountDialog({ mode, close }: { mode: 'password' | 'deletion'; close: 
   const [failure, setFailure] = useState('')
   useEffect(() => {
     const dialog = element.current
+    const opener=document.activeElement instanceof HTMLElement?document.activeElement:null
     dialog?.showModal()
-    return () => { if (dialog?.open) dialog.close() }
+    return () => { if (dialog?.open) dialog.close();if(opener?.isConnected&&!opener.matches(':disabled'))opener.focus({preventScroll:true}) }
   }, [])
   const isPassword = mode === 'password'
   const valid = length(currentPassword) >= 1 && length(currentPassword) <= 128 && (isPassword

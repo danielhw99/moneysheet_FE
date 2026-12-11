@@ -1,3 +1,4 @@
+import {mockDialog} from '../../test/mockDialog'
 import {fireEvent,render,screen,waitFor} from '@testing-library/react'
 import {expect,it,vi,beforeEach} from 'vitest'
 import GoogleAuthEntry from './GoogleAuthEntry'
@@ -6,6 +7,7 @@ import type {GoogleApi,GoogleStatus} from './googleApi'
 const auth=vi.hoisted(()=>({busy:false,retry:vi.fn(),logout:vi.fn().mockResolvedValue(undefined),completeAccountDeletion:vi.fn(),profile:{id:'7'},requestEmailVerification:vi.fn(),confirmEmailVerification:vi.fn()}))
 vi.mock('./AuthProvider',()=>({useAuth:()=>auth,authErrorMessage:()=> '처리하지 못했어요. 다시 시도해 주세요.'}))
 vi.mock('../legal/LegalNoticeDialog',()=>({default:({kind,onAgree,onClose}:{kind:string|null;onAgree:()=>void;onClose:()=>void})=>kind?<button type="button" onClick={()=>{onAgree();onClose()}}>문서 확인 완료</button>:null}))
+mockDialog()
 beforeEach(()=>vi.clearAllMocks())
 function api(status:GoogleStatus={enabled:true,status:'idle',email:null,emailVerificationRequired:false}):GoogleApi{return {status:vi.fn().mockResolvedValue(status),start:vi.fn().mockResolvedValue('/api/v1/auth/google/authorization/google'),signup:vi.fn().mockResolvedValue(undefined),cancel:vi.fn().mockResolvedValue(undefined),methods:vi.fn().mockResolvedValue({passwordEnabled:true,googleLinked:false,googleEmail:null}),unlink:vi.fn().mockResolvedValue(undefined),deleteAccount:vi.fn().mockResolvedValue(undefined)}}
 it('starts Google only on explicit click with the remember choice',async()=>{

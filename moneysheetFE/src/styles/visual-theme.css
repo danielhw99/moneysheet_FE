@@ -503,3 +503,16 @@ html { touch-action: pan-x pan-y; }
 .prototype .email-login-password>.text-button { position:absolute;right:8px;bottom:2px;display:grid;place-items:center;width:40px;min-height:44px;margin:0;padding:8px;background:transparent;border:0;box-shadow:none; }
 .prototype .login-forgot-link { width:auto;align-self:center;margin:0;padding:8px 12px;background:transparent;border:0;box-shadow:none; }
 .email-login-screen .form-stack>.primary-button { width:100%;margin-top:12px; }
+
+.account-settings-list { gap:0; }
+.account-method-row { display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:18px 4px;border:0;border-bottom:1px solid var(--divider);background:transparent;color:var(--text);font:inherit;text-align:left; }
+button.account-method-row { cursor:pointer; }
+.account-method-row>svg { flex-shrink:0; }
+.account-method-row>svg:last-child { margin-left:auto;color:var(--muted); }
+.account-method-value { margin-left:auto;min-width:0;overflow-wrap:anywhere;color:var(--muted);font-size:calc(12px + var(--font-size-adjustment,0px));text-align:right; }
+.account-google-row { margin:0;padding:0; }
+.account-method-row.account-delete { color:var(--danger);margin-top:16px; }
+.account-method-status { padding:20px 4px;color:var(--muted); }
+.google-account-dialog .form-stack { margin-top:16px; }
+.google-account-dialog input:not([type="checkbox"]) { width:100%;min-width:0; }
+.google-account-dialog>button:last-child { margin-top:16px; }
