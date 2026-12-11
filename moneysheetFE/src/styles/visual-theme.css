@@ -517,12 +517,10 @@ button.account-method-row { cursor:pointer; }
 .google-account-dialog input:not([type="checkbox"]) { width:100%;min-width:0; }
 .google-account-dialog>button:last-child { margin-top:16px; }
 
-.login-choice-screen:has(.google-signup-profile) { justify-content:flex-start; }
-.google-signup-profile>h1 { text-align:center;margin:0 0 8px;font-size:calc(26px + var(--font-size-adjustment,0px)); }
-.google-signup-email { text-align:center;margin:0; }
-.google-signup-profile .google-profile-preview { display:flex;flex-direction:column;align-items:center;gap:16px;margin:16px 0; }
-.google-signup-profile .google-profile-preview>.avatar,.google-signup-profile .google-profile-preview>img { width:120px;height:120px;object-fit:cover;border-radius:50%;margin:0; }
-.google-signup-profile .field input { width:100%;min-width:0; }
+.login-choice-screen:has(.google-signup-flow) { justify-content:flex-start; }
+.google-signup-flow>h1 { text-align:center;margin:0 0 24px;font-size:calc(26px + var(--font-size-adjustment,0px)); }
+.google-signup-flow>p[role="status"] { text-align:center; }
+.google-signup-flow .field input { width:100%;min-width:0; }
 
 /* The email login entry uses MoneySheet's solid brand green in every theme. */
 .prototype .login-choice-screen>.login-email-choice { background:#20774f;border-color:#20774f;color:#fff; }

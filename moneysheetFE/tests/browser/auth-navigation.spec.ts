@@ -17,7 +17,7 @@ test('email login keeps fields across the preparation dialog and sends rememberM
  for(const theme of ['light','dark','retro'])for(const size of [-2,3]){await page.evaluate(({theme,size})=>{document.documentElement.dataset.theme=theme;document.documentElement.style.setProperty('--font-size-adjustment',size+'px')},{theme,size});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)}
  await page.getByRole('button',{name:'로그인',exact:true}).tap();await expect(page.getByRole('navigation',{name:'하단 메뉴'})).toBeVisible();expect(writes).toBe(1);expect(body).toEqual({email:profile.email,password:' password1234 ',rememberMe:true})
 })
-test('back from the Google profile cancels its server flow before returning to start',async({page})=>{
+test('cancelling Google consent clears the server flow before returning to start',async({page})=>{
  let cancelled=false,cancels=0
  await page.route('http://127.0.0.1:18444/api/v1/**',async route=>{
   const p=new URL(route.request().url()).pathname
@@ -26,7 +26,7 @@ test('back from the Google profile cancels its server flow before returning to s
   if(p==='/api/v1/me'||p==='/api/v1/auth/session')return route.fulfill({status:401,json:{code:'UNAUTHENTICATED',message:'Login required',fieldErrors:[]}})
   const response=financeResponse(route.request().url());return route.fulfill({status:response.status,body:await response.text(),contentType:'application/json'})
  })
- await page.goto('/?google=login');await page.getByRole('checkbox',{name:'모두 동의합니다'}).check();await page.getByRole('button',{name:'동의하고 계속하기'}).tap();await expect(page.getByRole('textbox',{name:'닉네임'})).toHaveValue('Google User');await page.getByRole('button',{name:'뒤로가기',exact:true}).tap();await expect(page.getByRole('main',{name:'머니시트 시작'})).toBeVisible();expect(cancels).toBe(1)
+ await page.goto('/?google=login');await expect(page.getByRole('dialog',{name:'이용약관에 동의해 주세요.'})).toBeVisible();await page.touchscreen.tap(2,2);await expect(page.getByRole('button',{name:'Google로 로그인'})).toBeVisible();await page.getByRole('button',{name:'뒤로가기',exact:true}).tap();await expect(page.getByRole('main',{name:'머니시트 시작'})).toBeVisible();expect(cancels).toBe(1)
 })
 test('account rows keep Google unlink inside a password-confirmed dialog',async({page})=>{
  await page.addInitScript(()=>{localStorage.setItem('moneysheet:onboarding:v1:1','done');localStorage.setItem('moneysheet:onboarding:v1:1:welcome','seen')})
