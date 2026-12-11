@@ -493,3 +493,13 @@ html { touch-action: pan-x pan-y; }
 .login-choice-screen>h1 { text-align:center;margin:0 0 32px;font-size:calc(26px + var(--font-size-adjustment,0px)); }
 .prototype .login-choice-screen>.login-email-choice { width:100%;min-height:52px;margin:0; }
 .login-choice-screen .signup-login-link { margin-top:32px; }
+
+.email-login-screen>h1 { margin:0 0 40px;text-align:center;font-size:calc(26px + var(--font-size-adjustment,0px)); }
+.email-login-card { border:1px solid var(--divider);border-radius:20px;padding:16px;background:var(--background); }
+.email-login-card>.field { padding-bottom:16px;border-bottom:1px solid var(--divider); }
+.email-login-card .field input { width:100%;min-width:0; }
+.email-login-password { position:relative;padding-top:16px; }
+.email-login-password input { padding-right:52px; }
+.prototype .email-login-password>.text-button { position:absolute;right:8px;bottom:2px;display:grid;place-items:center;width:40px;min-height:44px;margin:0;padding:8px;background:transparent;border:0;box-shadow:none; }
+.prototype .login-forgot-link { width:auto;align-self:center;margin:0;padding:8px 12px;background:transparent;border:0;box-shadow:none; }
+.email-login-screen .form-stack>.primary-button { width:100%;margin-top:12px; }

@@ -2,7 +2,7 @@ import {useRef,useState} from 'react'
 import Icon from '../../components/Icon'
 import {useTheme} from '../../theme/theme'
 import {useAuth} from './AuthProvider'
-import AuthScreen from './AuthScreen'
+import EmailLoginScreen from './EmailLoginScreen'
 import LoginChoiceScreen from './LoginChoiceScreen'
 import EmailSignupScreen,{emptyEmailSignupDraft} from './EmailSignupScreen'
 import SignupProfileScreen from './SignupProfileScreen'
@@ -33,7 +33,7 @@ export default function AuthFlow(){
   {(screen==='signup'||screen==='profile')&&<div className="auth-signup-step" hidden={screen!=='signup'}><EmailSignupScreen draft={draft} onChange={setDraft} verificationRevision={verificationRevision} onNext={()=>setScreen('profile')} onLogin={()=>go('login')}/></div>}
   {screen==='profile'&&<SignupProfileScreen draft={draft} consent={consent} nickname={nickname} setNickname={setNickname} file={file} setFile={setFile} onReverify={()=>go('signup')} onLogin={()=>{setDraft(emptyEmailSignupDraft);setFile(null);setScreen('email-login')}}/>}
   {screen==='login'&&<LoginChoiceScreen onEmail={()=>go('email-login')} onSignup={()=>go('signup')}/>}
-  {screen==='email-login'&&<AuthScreen go={next=>{if(next==='login'||next==='signup')go(next)}}/>}
+  {screen==='email-login'&&<EmailLoginScreen onSignup={()=>go('signup')}/>}
   {consentDialog}
  </div>
 }
