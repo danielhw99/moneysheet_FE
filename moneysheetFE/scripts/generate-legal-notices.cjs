@@ -30,7 +30,7 @@ while (queue.length) {
 }
 const runtime = Object.keys(JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8')).dependencies || {});
 if (runtime.some(name => !['react','react-dom'].includes(name))) throw new Error('Review new production dependencies before generating notices');
-rows.push({name:'Galmuri11',version:'source 71e1cacf1437a11220307120e63e30bc275312d4',license:'OFL-1.1',text:fs.readFileSync(path.join(root,'public/fonts/galmuri/OFL.txt'),'utf8')});
+rows.push({name:'Galmuri11',version:'source 71e1cacf1437a11220307120e63e30bc275312d4',license:'OFL-1.1',text:fs.readFileSync(path.join(root,'public/fonts/galmuri/OFL.txt'),'utf8').replace(/\r\n/g,'\n')});
 const fontRoot=path.join(root,'public/fonts/google');
 const fontSources=JSON.parse(fs.readFileSync(path.join(fontRoot,'sources.json'),'utf8'));
 for(const font of fontSources.licenses){
