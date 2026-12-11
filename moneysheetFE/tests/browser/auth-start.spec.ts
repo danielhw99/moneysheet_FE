@@ -24,7 +24,7 @@ test('public start keeps the logo and centered actions usable across themes, fon
    const layout=await start.evaluate(el=>{const style=getComputedStyle(el),actions=el.querySelector('.auth-start-actions')!.getBoundingClientRect(),logo=el.querySelector('img')!.getBoundingClientRect(),frame=el.getBoundingClientRect();return {width:actions.width,innerWidth:el.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight),center:actions.x+actions.width/2,frameCenter:frame.x+frame.width/2,actionY:actions.y+actions.height/2,targetY:(logo.y+logo.height/2+frame.bottom)/2}})
    expect(layout.width/layout.innerWidth).toBeCloseTo(.85,2);expect(Math.abs(layout.center-layout.frameCenter)).toBeLessThan(1);expect(Math.abs(layout.actionY-layout.targetY)).toBeLessThan(45)
   }
-  await start.getByRole('button',{name:'회원가입'}).tap();await expect(page.getByLabel('닉네임',{exact:true})).toBeVisible();await page.getByRole('button',{name:'뒤로가기',exact:true}).tap()
+  await start.getByRole('button',{name:'회원가입'}).tap();await expect(page.getByRole('dialog',{name:'이용약관에 동의해 주세요.'})).toBeVisible();await page.touchscreen.tap(2,2)
   await page.getByRole('button',{name:'로그인',exact:true}).tap();await expect(page.getByLabel('이메일',{exact:true})).toBeVisible();await page.getByRole('button',{name:'뒤로가기',exact:true}).tap();await expect(start).toBeVisible()
  }
 })

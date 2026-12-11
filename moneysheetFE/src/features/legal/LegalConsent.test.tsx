@@ -95,3 +95,13 @@ it.each(['termsAgreed','termsVersion','privacyAgreed','privacyPolicyVersion','ag
  fireEvent.click(checkbox)
  expect(screen.queryByText(`invalid ${field}`)).not.toBeInTheDocument()
 })
+
+it('carries accepted entry consent into the existing signup request without asking twice',async()=>{
+ auth.signup.mockClear()
+ render(<AuthScreen signup go={vi.fn()} initialConsent={{termsAgreed:true,privacyAgreed:true,ageConfirmed:true}}/>)
+ for(const [label,value] of [['이메일','person@example.com'],['닉네임','test'],['비밀번호','password1234'],['비밀번호 확인','password1234']])fireEvent.change(screen.getByLabelText(label),{target:{value}})
+ fireEvent.click(screen.getByRole('button',{name:'verify'}))
+ expect(screen.queryByRole('checkbox',{name:/이용약관/})).not.toBeInTheDocument()
+ fireEvent.click(screen.getByRole('button',{name:'가입하기'}))
+ await waitFor(()=>expect(auth.signup).toHaveBeenCalledWith(expect.objectContaining({termsAgreed:true,privacyAgreed:true,ageConfirmed:true})))
+})
