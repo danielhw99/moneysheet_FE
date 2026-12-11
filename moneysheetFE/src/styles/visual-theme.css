@@ -428,3 +428,6 @@ html { touch-action: pan-x pan-y; }
 
 .google-profile-preview { display:flex;align-items:center;gap:12px;flex-wrap:wrap; }
 .google-profile-preview img { width:72px;height:72px;object-fit:cover;border-radius:50%; }
+.auth-legal-links { display:flex;flex-wrap:wrap;justify-content:center;gap:8px 16px;margin-block:16px; }
+.auth-legal-links a { color:var(--muted);text-underline-offset:3px;font-size:calc(12px + var(--font-size-adjustment,0px)); }
+.auth-service-description { text-align:center; }
