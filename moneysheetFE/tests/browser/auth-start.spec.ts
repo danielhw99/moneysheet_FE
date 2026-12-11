@@ -25,6 +25,6 @@ test('public start keeps the logo and centered actions usable across themes, fon
    expect(layout.width/layout.innerWidth).toBeCloseTo(.85,2);expect(Math.abs(layout.center-layout.frameCenter)).toBeLessThan(1);expect(Math.abs(layout.actionY-layout.targetY)).toBeLessThan(45)
   }
   await start.getByRole('button',{name:'회원가입'}).tap();await expect(page.getByRole('dialog',{name:'이용약관에 동의해 주세요.'})).toBeVisible();await page.touchscreen.tap(2,2)
-  await page.getByRole('button',{name:'로그인',exact:true}).tap();await expect(page.getByLabel('이메일',{exact:true})).toBeVisible();await page.getByRole('button',{name:'뒤로가기',exact:true}).tap();await expect(start).toBeVisible()
+  await page.getByRole('button',{name:'로그인',exact:true}).tap();await page.getByRole('button',{name:'메일주소로 로그인',exact:true}).tap();await expect(page.getByLabel('이메일',{exact:true})).toBeVisible();await page.getByRole('button',{name:'뒤로가기',exact:true}).tap();await page.getByRole('button',{name:'뒤로가기',exact:true}).tap();await expect(start).toBeVisible()
  }
 })

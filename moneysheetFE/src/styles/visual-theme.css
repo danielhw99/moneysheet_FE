@@ -488,3 +488,8 @@ html { touch-action: pan-x pan-y; }
 .prototype .signup-profile-photo>.text-button { width:auto;margin:8px 0 0;padding:8px 12px; }
 .signup-profile-screen .field input { width:100%;min-width:0; }
 .signup-profile-screen .form-stack>.primary-button { margin-top:auto;flex-shrink:0; }
+
+.login-choice-screen { display:flex;flex-direction:column;justify-content:center;gap:16px; }
+.login-choice-screen>h1 { text-align:center;margin:0 0 32px;font-size:calc(26px + var(--font-size-adjustment,0px)); }
+.prototype .login-choice-screen>.login-email-choice { width:100%;min-height:52px;margin:0; }
+.login-choice-screen .signup-login-link { margin-top:32px; }

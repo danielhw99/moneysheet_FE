@@ -3,16 +3,17 @@ import Icon from '../../components/Icon'
 import {useTheme} from '../../theme/theme'
 import {useAuth} from './AuthProvider'
 import AuthScreen from './AuthScreen'
+import LoginChoiceScreen from './LoginChoiceScreen'
 import EmailSignupScreen,{emptyEmailSignupDraft} from './EmailSignupScreen'
 import SignupProfileScreen from './SignupProfileScreen'
 import SignupConsentDialog,{type SignupConsent} from './SignupConsentDialog'
 
-type EntryScreen='start'|'login'|'signup'|'profile'
+type EntryScreen='start'|'login'|'email-login'|'signup'|'profile'
 export default function AuthFlow(){
  const auth=useAuth(),theme=useTheme()
  const [screen,setScreen]=useState<EntryScreen>(()=>{
   const callback=new URLSearchParams(window.location.search).get('google')
-  return callback==='login'||callback==='account'||auth.notice?'login':'start'
+  return callback==='login'||callback==='account'?'login':auth.notice?'email-login':'start'
  })
  const [nickname,setNickname]=useState(''),[file,setFile]=useState<File|null>(null)
  const [draft,setDraft]=useState(emptyEmailSignupDraft),[verificationRevision,setVerificationRevision]=useState(0)
@@ -28,10 +29,11 @@ export default function AuthFlow(){
   </div>
  </main>{consentDialog}</>
  return <div className="auth-entry" data-auth-view={screen}>
-  <button ref={back} type="button" className="icon-button auth-entry-back" aria-label="뒤로가기" disabled={auth.busy} onClick={()=>{if(!auth.busy){if(screen==='profile')setScreen('signup');else go('start')}}}><Icon name="back"/></button>
+  <button ref={back} type="button" className="icon-button auth-entry-back" aria-label="뒤로가기" disabled={auth.busy} onClick={()=>{if(!auth.busy){if(screen==='profile')setScreen('signup');else if(screen==='email-login')go('login');else go('start')}}}><Icon name="back"/></button>
   {(screen==='signup'||screen==='profile')&&<div className="auth-signup-step" hidden={screen!=='signup'}><EmailSignupScreen draft={draft} onChange={setDraft} verificationRevision={verificationRevision} onNext={()=>setScreen('profile')} onLogin={()=>go('login')}/></div>}
-  {screen==='profile'&&<SignupProfileScreen draft={draft} consent={consent} nickname={nickname} setNickname={setNickname} file={file} setFile={setFile} onReverify={()=>go('signup')} onLogin={()=>{setDraft(emptyEmailSignupDraft);setFile(null);setScreen('login')}}/>}
-  {screen==='login'&&<AuthScreen go={next=>{if(next==='login'||next==='signup')go(next)}}/>}
+  {screen==='profile'&&<SignupProfileScreen draft={draft} consent={consent} nickname={nickname} setNickname={setNickname} file={file} setFile={setFile} onReverify={()=>go('signup')} onLogin={()=>{setDraft(emptyEmailSignupDraft);setFile(null);setScreen('email-login')}}/>}
+  {screen==='login'&&<LoginChoiceScreen onEmail={()=>go('email-login')} onSignup={()=>go('signup')}/>}
+  {screen==='email-login'&&<AuthScreen go={next=>{if(next==='login'||next==='signup')go(next)}}/>}
   {consentDialog}
  </div>
 }
