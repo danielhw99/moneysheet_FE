@@ -10,6 +10,7 @@ test('Google entry follows only the backend authorization path',async({page})=>{
   const response=financeResponse(route.request().url());await route.fulfill({status:response.status,contentType:'application/json',body:await response.text()})
  })
  await page.goto('/')
+ await page.getByRole('button',{name:'로그인',exact:true}).tap()
  await page.getByRole('button',{name:'Google 계정으로 계속하기'}).tap()
  await expect(page.getByRole('heading',{name:'Google 인증 이동 확인'})).toBeVisible()
  expect(new URL(page.url()).pathname).toBe('/api/v1/auth/google/authorization/google')

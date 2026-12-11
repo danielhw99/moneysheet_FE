@@ -9,7 +9,7 @@ import { OnboardingProvider, useOnboarding } from './features/onboarding/Onboard
 import GuideDialog from './features/onboarding/GuideDialog'
 import { useState } from 'react'
 import type { Screen, DailyRecordKind, RecordEntry } from './types/navigation'
-import Login from './features/auth/AuthScreen'
+import AuthFlow from './features/auth/AuthFlow'
 import My from './features/account/MyScreen'
 import ProfileSettingsScreen from './features/account/ProfileSettingsScreen'
 import ProfilePhotoScreen from './features/account/ProfilePhotoScreen'
@@ -111,10 +111,9 @@ function Screens() {
 
 function AuthGate() {
   const auth = useAuth()
-  const [screen, setScreen] = useState<'login' | 'signup'>('login')
   if (auth.initializing) return <div className="prototype"><div className="phone-frame"><main className="auth-screen"><LoadingStatus className="auth-loading">로딩 중…</LoadingStatus></main></div></div>
   if (auth.bootstrapError) return <div className="prototype"><div className="phone-frame"><main className="auth-screen"><p role="alert">{auth.bootstrapError}</p><button className="primary-button" onClick={auth.retry}>다시 확인</button></main></div></div>
-  if (!auth.profile) return <div className="prototype"><div className="phone-frame"><Login key={screen} signup={screen === 'signup'} go={next => { if (next === 'login' || next === 'signup') setScreen(next) }} /></div></div>
+  if (!auth.profile) return <div className="prototype"><div className="phone-frame"><AuthFlow key={auth.sessionKey}/></div></div>
   return <DataProvider key={auth.sessionKey} refreshToken={auth.validationRevision}><OnboardingProvider userId={auth.profile.id}><PromotionVisibilityProvider><Screens /></PromotionVisibilityProvider></OnboardingProvider></DataProvider>
 }
 export default function App({ authApi }: { authApi?: AuthApi } = {}) {
