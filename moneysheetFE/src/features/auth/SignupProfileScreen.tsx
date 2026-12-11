@@ -41,7 +41,6 @@ export default function SignupProfileScreen({draft,consent,nickname,setNickname,
    <section className="signup-profile-photo" aria-label="프로필 사진 설정">
     <div className="signup-avatar-edit"><ProfileAvatar url={preview} nickname={nickname}/><button type="button" className="secondary-button" aria-label="프로필 사진 선택" disabled={auth.busy||recovery} onClick={()=>input.current?.click()}><Icon name="edit"/></button></div>
     <input ref={input} type="file" accept="image/jpeg,image/png" aria-label="프로필 사진 파일" hidden disabled={auth.busy||recovery} onChange={choose}/>
-    <p className="form-help">사진은 선택 사항이에요. JPEG·PNG, 최대 5MiB</p>
     {file&&<button type="button" className="text-button" disabled={auth.busy||recovery} onClick={()=>{setFile(null);setPhotoError('')}}>선택한 사진 삭제</button>}
     {photoError&&<p className="field-error" role="alert">{photoError}</p>}
    </section>
