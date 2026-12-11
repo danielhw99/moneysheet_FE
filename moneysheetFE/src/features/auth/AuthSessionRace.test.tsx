@@ -9,6 +9,10 @@ const profile = { id: '1', email: 'same@example.com', nickname: 'Same user' }
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), {
   status, headers: { 'Content-Type': 'application/json' },
 })
+const entryBootstrap = () => vi.fn().mockResolvedValueOnce(json(profile))
+  .mockResolvedValueOnce(json({token:'entry-before',headerName:'X-CSRF-TOKEN'}))
+  .mockResolvedValueOnce(json(profile))
+  .mockResolvedValueOnce(json({token:'entry-after',headerName:'X-CSRF-TOKEN'}))
 const expired = () => json({ code: 'UNAUTHENTICATED', message: 'expired', fieldErrors: [], traceId: 'old' }, 401)
 function deferred() {
   let resolve!: (response: Response) => void
@@ -27,20 +31,20 @@ function Probe() {
 
 it.each(['focus', 'online'])('shares an in-flight check on %s and preserves same-user workspace', async event => {
   const pending = deferred()
-  const fetcher = vi.fn().mockResolvedValueOnce(json(profile)).mockReturnValueOnce(pending.promise)
+  const fetcher = entryBootstrap().mockReturnValueOnce(pending.promise)
   const client = createHttpClient({ fetcher })
   render(<AuthProvider api={createAuthApi(client)}><Probe /></AuthProvider>)
   await screen.findByText(profile.email)
   await userEvent.type(screen.getByLabelText('작업 메모'), '보존할 입력')
   fireEvent(window, new Event('focus')); fireEvent(window, new Event(event))
-  expect(fetcher).toHaveBeenCalledTimes(2)
+  expect(fetcher).toHaveBeenCalledTimes(5)
   await act(async () => pending.resolve(json(profile)))
   expect(screen.getByText(profile.email)).toBeInTheDocument()
   expect(screen.getByLabelText('작업 메모')).toHaveValue('보존할 입력')
 })
 
 it('still clears the profile and CSRF cache when the latest session check returns 401', async () => {
-  const fetcher = vi.fn().mockResolvedValueOnce(json(profile)).mockResolvedValueOnce(expired())
+  const fetcher = entryBootstrap().mockResolvedValueOnce(expired())
     .mockResolvedValueOnce(json({token:'csrf',headerName:'X-CSRF-TOKEN'})).mockResolvedValueOnce(expired())
   const api = createAuthApi(createHttpClient({ fetcher }))
   const reset = vi.spyOn(api, 'resetCsrf')
@@ -53,12 +57,12 @@ it('still clears the profile and CSRF cache when the latest session check return
 })
 
 it('preserves same-user draft after actual cookie restoration and never replays a write', async()=>{
- const fetcher=vi.fn().mockResolvedValueOnce(json(profile)).mockResolvedValueOnce(expired())
+ const fetcher=entryBootstrap().mockResolvedValueOnce(expired())
   .mockResolvedValueOnce(json({token:'before',headerName:'X-CSRF-TOKEN'})).mockResolvedValueOnce(json(profile))
   .mockResolvedValueOnce(json({token:'after',headerName:'X-CSRF-TOKEN'}));
  render(<AuthProvider api={createAuthApi(createHttpClient({fetcher}))}><Probe /></AuthProvider>);
  await screen.findByText(profile.email);const input=screen.getByLabelText('작업 메모');await userEvent.type(input,'복원 후에도 유지');
- fireEvent(window,new Event('focus'));await vi.waitFor(()=>expect(fetcher).toHaveBeenCalledTimes(5));
+ fireEvent(window,new Event('focus'));await vi.waitFor(()=>expect(fetcher).toHaveBeenCalledTimes(8));
  expect(screen.getByLabelText('작업 메모')).toBe(input);expect(input).toHaveValue('복원 후에도 유지');
- expect(fetcher.mock.calls.filter(([,options])=>options.method==='POST').map(([url])=>url)).toEqual(['/api/v1/auth/session']);
+ expect(fetcher.mock.calls.filter(([,options])=>options.method==='POST').map(([url])=>url)).toEqual(['/api/v1/auth/session?entry=true','/api/v1/auth/session']);
 });

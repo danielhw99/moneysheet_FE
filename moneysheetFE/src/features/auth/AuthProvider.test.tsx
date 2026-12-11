@@ -214,3 +214,35 @@ it('completes deletion locally and ignores a delayed profile response without an
  expect(screen.getByText('회원 탈퇴가 완료됐어요.')).toBeInTheDocument();expect(localStorage.getItem('moneysheet:onboarding:v1:1')).toBeNull();expect(localStorage.getItem('moneysheet:onboarding:v1:2')).toBe('done');expect(a.logout).not.toHaveBeenCalled();
  await act(async()=>resolve(profile));expect(screen.queryByText('active profile')).not.toBeInTheDocument();expect(a.resetCsrf).toHaveBeenCalled()
 })
+
+
+it('marks bootstrap and hidden-to-visible reentry but not focus or online as app entry',async()=>{
+ const api=fakeApi();vi.mocked(api.me).mockResolvedValue(profile);start(api);await screen.findByText(profile.email)
+ expect(api.me).toHaveBeenNthCalledWith(1,{entry:true})
+ fireEvent(window,new Event('focus'));await waitFor(()=>expect(api.me).toHaveBeenCalledTimes(2));expect(api.me).toHaveBeenLastCalledWith({entry:false})
+ fireEvent(window,new Event('online'));await waitFor(()=>expect(api.me).toHaveBeenCalledTimes(3));expect(api.me).toHaveBeenLastCalledWith({entry:false})
+ Object.defineProperty(document,'visibilityState',{configurable:true,value:'hidden'});fireEvent(document,new Event('visibilitychange'))
+ Object.defineProperty(document,'visibilityState',{configurable:true,value:'visible'});fireEvent(document,new Event('visibilitychange'))
+ await waitFor(()=>expect(api.me).toHaveBeenCalledTimes(4));expect(api.me).toHaveBeenLastCalledWith({entry:true})
+ fireEvent(document,new Event('visibilitychange'));expect(api.me).toHaveBeenCalledTimes(4)
+})
+
+
+it('does not lose reentry when a plain focus check is already in flight',async()=>{
+ const api=fakeApi();let done!:(value:typeof profile)=>void
+ vi.mocked(api.me).mockResolvedValueOnce(profile).mockImplementationOnce(()=>new Promise(resolve=>{done=resolve})).mockResolvedValue(profile)
+ start(api);await screen.findByText(profile.email);fireEvent(window,new Event('focus'));await waitFor(()=>expect(done).toBeDefined())
+ Object.defineProperty(document,'visibilityState',{configurable:true,value:'hidden'});fireEvent(document,new Event('visibilitychange'))
+ Object.defineProperty(document,'visibilityState',{configurable:true,value:'visible'});fireEvent(document,new Event('visibilitychange'))
+ await act(async()=>done(profile));await waitFor(()=>expect(api.me).toHaveBeenCalledTimes(3));expect(api.me).toHaveBeenLastCalledWith({entry:true})
+})
+
+it('consumes a pending entry only once after the app hides again before a focus response',async()=>{
+ const api=fakeApi();let done!:(value:typeof profile)=>void
+ vi.mocked(api.me).mockResolvedValueOnce(profile).mockImplementationOnce(()=>new Promise(resolve=>{done=resolve})).mockResolvedValue(profile)
+ start(api);await screen.findByText(profile.email);fireEvent(window,new Event('focus'));await waitFor(()=>expect(done).toBeDefined())
+ for(const state of ['hidden','visible','hidden']){Object.defineProperty(document,'visibilityState',{configurable:true,value:state});fireEvent(document,new Event('visibilitychange'))}
+ await act(async()=>done(profile));expect(api.me).toHaveBeenCalledTimes(2)
+ Object.defineProperty(document,'visibilityState',{configurable:true,value:'visible'});fireEvent(document,new Event('visibilitychange'))
+ await act(async()=>{});expect(api.me).toHaveBeenCalledTimes(3);expect(api.me).toHaveBeenLastCalledWith({entry:true})
+})

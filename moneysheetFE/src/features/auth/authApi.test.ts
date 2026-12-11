@@ -149,3 +149,19 @@ it('keeps signup preflight failure retryable without sending a signup POST',asyn
  await expect(api.signup(input)).resolves.toEqual(profile)
  expect(fetcher.mock.calls.filter(([url])=>url.endsWith('/auth/signup'))).toHaveLength(1)
 })
+
+
+it('renews a valid session only when me is explicitly called for app entry',async()=>{
+ const fetcher=vi.fn().mockImplementation((url:string)=>Promise.resolve(json(url.endsWith('/csrf')?{token:'csrf',headerName:'X-CSRF-TOKEN'}:profile)))
+ const api=createAuthApi(createHttpClient({fetcher}))
+ await expect(api.me({entry:true})).resolves.toEqual(profile)
+ expect(fetcher.mock.calls.filter(([url])=>url.includes('/auth/session')).map(([url])=>url)).toEqual(['/api/v1/auth/session?entry=true'])
+ fetcher.mockClear();await api.me()
+ expect(fetcher.mock.calls.map(([url])=>url)).toEqual(['/api/v1/me'])
+})
+it('keeps a session when a parallel entry has already rotated its proof',async()=>{
+ const fetcher=vi.fn().mockImplementation((url:string)=>Promise.resolve(url.includes('/auth/session')?new Response(JSON.stringify({code:'CONFLICT'}),{status:409}):json(url.endsWith('/csrf')?{token:'csrf',headerName:'X-CSRF-TOKEN'}:profile)))
+ const api=createAuthApi(createHttpClient({fetcher}));await expect(api.me({entry:true})).resolves.toEqual(profile)
+ expect(fetcher.mock.calls.filter(([url])=>url.includes('/auth/session'))).toHaveLength(1)
+ expect(fetcher.mock.calls.filter(([url])=>url.endsWith('/me'))).toHaveLength(2)
+})
