@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import GoogleAccountPanel from './GoogleAccountPanel'
 import { ApiError } from '../../api/httpClient'
 import { authErrorMessage, useAuth } from '../auth/AuthProvider'
@@ -9,11 +9,12 @@ const accountError = (error: unknown) => error instanceof ApiError && error.code
 
 export default function AccountManagement() {
   const auth = useAuth()
-  const [passwordEnabled,setPasswordEnabled]=useState(true)
+  const [passwordEnabled,setPasswordEnabled]=useState<boolean|null>(null)
   const [dialog, setDialog] = useState<'password' | 'deletion' | null>(null)
+  const receivePasswordEnabled=useCallback((value:boolean|null)=>{setPasswordEnabled(value);if(value!==true)setDialog(null)},[])
   return <div className="settings-form">
     <label className="field"><span>이메일</span><input value={auth.profile?.email ?? ''} readOnly autoComplete="email" /></label>
-    <GoogleAccountPanel onPasswordEnabled={setPasswordEnabled}/>
+    <GoogleAccountPanel onPasswordEnabled={receivePasswordEnabled}/>
     {passwordEnabled&&<div className="menu-list account-actions">
     <button disabled={auth.busy} onClick={() => setDialog('password')}>비밀번호 변경</button>
     <button className="account-delete" disabled={auth.busy} onClick={() => setDialog('deletion')}>회원 탈퇴</button>

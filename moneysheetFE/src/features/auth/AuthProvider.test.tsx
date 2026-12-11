@@ -204,3 +204,13 @@ it('ignores a delayed restore result after logout',async()=>{
  await waitFor(()=>expect(resolve).toBeDefined());await userEvent.click(screen.getByRole('button',{name:'종료'}));await screen.findByLabelText('이메일');
  await act(async()=>resolve(profile));expect(screen.queryByText(profile.email)).not.toBeInTheDocument();
 });
+
+it('completes deletion locally and ignores a delayed profile response without any network logout',async()=>{
+ const a=fakeApi();vi.mocked(a.me).mockResolvedValueOnce(profile);let resolve!:(value:typeof profile)=>void;
+ vi.mocked(a.me).mockImplementationOnce(()=>new Promise(done=>{resolve=done}));
+ function DeletionProbe(){const auth=useAuth();return auth.profile?<><p>active profile</p><button onClick={auth.completeAccountDeletion}>finish deletion</button></>:<p>{auth.notice}</p>}
+ localStorage.setItem('moneysheet:onboarding:v1:1','done');localStorage.setItem('moneysheet:onboarding:v1:2','done');
+ render(<AuthProvider api={a}><DeletionProbe/></AuthProvider>);await screen.findByText('active profile');act(()=>window.dispatchEvent(new Event('focus')));await waitFor(()=>expect(resolve).toBeDefined());fireEvent.click(screen.getByRole('button',{name:'finish deletion'}));
+ expect(screen.getByText('회원 탈퇴가 완료됐어요.')).toBeInTheDocument();expect(localStorage.getItem('moneysheet:onboarding:v1:1')).toBeNull();expect(localStorage.getItem('moneysheet:onboarding:v1:2')).toBe('done');expect(a.logout).not.toHaveBeenCalled();
+ await act(async()=>resolve(profile));expect(screen.queryByText('active profile')).not.toBeInTheDocument();expect(a.resetCsrf).toHaveBeenCalled()
+})

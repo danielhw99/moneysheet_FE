@@ -3,7 +3,7 @@ import {expect,it,vi,beforeEach} from 'vitest'
 import GoogleAuthEntry from './GoogleAuthEntry'
 import GoogleAccountPanel from '../account/GoogleAccountPanel'
 import type {GoogleApi,GoogleStatus} from './googleApi'
-const auth=vi.hoisted(()=>({busy:false,retry:vi.fn(),logout:vi.fn().mockResolvedValue(undefined),profile:{id:'7'},requestEmailVerification:vi.fn(),confirmEmailVerification:vi.fn()}))
+const auth=vi.hoisted(()=>({busy:false,retry:vi.fn(),logout:vi.fn().mockResolvedValue(undefined),completeAccountDeletion:vi.fn(),profile:{id:'7'},requestEmailVerification:vi.fn(),confirmEmailVerification:vi.fn()}))
 vi.mock('./AuthProvider',()=>({useAuth:()=>auth,authErrorMessage:()=> '처리하지 못했어요. 다시 시도해 주세요.'}))
 vi.mock('../legal/LegalNoticeDialog',()=>({default:({kind,onAgree,onClose}:{kind:string|null;onAgree:()=>void;onClose:()=>void})=>kind?<button type="button" onClick={()=>{onAgree();onClose()}}>문서 확인 완료</button>:null}))
 beforeEach(()=>vi.clearAllMocks())
@@ -57,4 +57,37 @@ it('keeps the editable name when a photo preview fails and falls back to the def
  const a=api({enabled:true,status:'signup_required',email:'person@gmail.com',emailVerificationRequired:false,name:'Google Name',hasPhoto:true,photoDataUrl:'data:image/jpeg;base64,AQID'});render(<GoogleAuthEntry rememberMe={false} onSignupModeChange={vi.fn()} api={a}/>);
  const image=await screen.findByRole('img');fireEvent.change(screen.getByRole('textbox',{name:'닉네임'}),{target:{value:'Edited'}});fireEvent.error(image);
  expect(screen.getByRole('textbox',{name:'닉네임'})).toHaveValue('Edited');expect(screen.queryByRole('img')).not.toBeInTheDocument();expect(screen.getByText(/기본 이미지로 가입/)).toBeVisible();
+})
+
+it('clears a failed account lookup after retry succeeds',async()=>{
+ const a=api();vi.mocked(a.methods).mockRejectedValueOnce(new Error('offline')).mockResolvedValue({passwordEnabled:true,googleLinked:false,googleEmail:null})
+ const changed=vi.fn();render(<GoogleAccountPanel onPasswordEnabled={changed} api={a}/>);
+ fireEvent.click(await screen.findByRole('button',{name:'Google 계정 다시 확인'}));await screen.findByRole('button',{name:'Google 계정 연결'});
+ expect(screen.queryByText('Google 계정 상태를 확인하지 못했어요.')).not.toBeInTheDocument();expect(changed).toHaveBeenLastCalledWith(true)
+})
+it('ends local authentication after Google deletion without logout or reloading',async()=>{
+ const a=api({enabled:true,status:'reauthenticated',email:'person@gmail.com',emailVerificationRequired:false});vi.mocked(a.methods).mockResolvedValue({passwordEnabled:false,googleLinked:true,googleEmail:'person@gmail.com'});
+ render(<GoogleAccountPanel onPasswordEnabled={vi.fn()} api={a}/>);const button=await screen.findByRole('button',{name:'Google 계정 회원 탈퇴'});fireEvent.click(screen.getByRole('checkbox'));fireEvent.click(button);
+ await waitFor(()=>expect(auth.completeAccountDeletion).toHaveBeenCalledOnce());expect(auth.logout).not.toHaveBeenCalled();expect(auth.retry).not.toHaveBeenCalled()
+})
+it('invalidates cancelled signup even when the following status request fails',async()=>{
+ const a=api({enabled:true,status:'signup_required',email:'person@gmail.com',emailVerificationRequired:false});vi.mocked(a.status).mockResolvedValueOnce({enabled:true,status:'signup_required',email:'person@gmail.com',emailVerificationRequired:false}).mockRejectedValueOnce(new Error('offline')).mockResolvedValue({enabled:true,status:'idle',email:null,emailVerificationRequired:false});
+ const changed=vi.fn();render(<GoogleAuthEntry rememberMe={false} onSignupModeChange={changed} api={a}/>);fireEvent.click(await screen.findByRole('button',{name:'가입 취소'}));
+ await screen.findByText('Google 상태를 확인하지 못했어요. 다시 확인해 주세요.');expect(screen.queryByRole('textbox',{name:'닉네임'})).not.toBeInTheDocument();expect(changed).toHaveBeenLastCalledWith(false);
+ fireEvent.click(screen.getByRole('button',{name:'Google 상태 다시 확인'}));await screen.findByRole('button',{name:'Google 계정으로 계속하기'});expect(screen.queryByRole('button',{name:'가입 완료'})).not.toBeInTheDocument()
+})
+it('keeps signup values and consent when cancellation itself fails',async()=>{
+ const a=api({enabled:true,status:'signup_required',email:'person@gmail.com',emailVerificationRequired:false});vi.mocked(a.cancel).mockRejectedValue(new Error('offline'));
+ render(<GoogleAuthEntry rememberMe={false} onSignupModeChange={vi.fn()} api={a}/>);fireEvent.change(await screen.findByRole('textbox',{name:'닉네임'}),{target:{value:'Keep'}});fireEvent.click(screen.getByRole('checkbox',{name:'만 14세 이상입니다. (필수)'}));fireEvent.click(screen.getByRole('button',{name:'가입 취소'}));await screen.findByRole('alert');
+ expect(screen.getByRole('textbox',{name:'닉네임'})).toHaveValue('Keep');expect(screen.getByRole('checkbox',{name:'만 14세 이상입니다. (필수)'})).toBeChecked();expect(a.status).toHaveBeenCalledTimes(1)
+})
+it('uses the server UTF-16 nickname limit for Google signup',async()=>{
+ const a=api({enabled:true,status:'signup_required',email:'person@gmail.com',emailVerificationRequired:false});render(<GoogleAuthEntry rememberMe={false} onSignupModeChange={vi.fn()} api={a}/>);const nickname=await screen.findByRole('textbox',{name:'닉네임'});
+ for(const title of ['이용약관 보기','개인정보처리방침 보기']){fireEvent.click(screen.getByRole('button',{name:title}));fireEvent.click(screen.getByRole('button',{name:'문서 확인 완료'}))}
+ fireEvent.click(screen.getByRole('checkbox',{name:'만 14세 이상입니다. (필수)'}));fireEvent.change(nickname,{target:{value:'😀'.repeat(25)}});expect(screen.getByRole('button',{name:'가입 완료'})).toBeEnabled();fireEvent.change(nickname,{target:{value:'😀'.repeat(26)}});expect(screen.getByRole('button',{name:'가입 완료'})).toBeDisabled()
+})
+
+it('explicitly restores email account actions when Google is disabled',async()=>{
+ const a=api({enabled:false,status:'idle',email:null,emailVerificationRequired:false}),changed=vi.fn();render(<GoogleAccountPanel onPasswordEnabled={changed} api={a}/>);
+ await waitFor(()=>expect(changed).toHaveBeenLastCalledWith(true));expect(changed).toHaveBeenNthCalledWith(1,null);expect(a.methods).not.toHaveBeenCalled();expect(screen.queryByRole('button',{name:'Google ?? ??'})).not.toBeInTheDocument()
 })

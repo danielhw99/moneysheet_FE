@@ -36,3 +36,10 @@ it.each(['link','reauth'] as const)('sends an explicit false rememberMe for %s',
  await api.start(input)
  expect(JSON.parse(fetcher.mock.calls[1][1].body)).toEqual({...input,rememberMe:false})
 })
+it('uses the same UTF-16 name boundary as the server and signup inputs',async()=>{
+ for(const count of [25,26]){
+  const value={enabled:true,status:'signup_required',email:'person@gmail.com',emailVerificationRequired:false,name:'😀'.repeat(count)};
+  const a=createGoogleApi(createHttpClient({fetcher:vi.fn().mockResolvedValue(json(value))}));
+  if(count===25)await expect(a.status()).resolves.toEqual(value);else await expect(a.status()).rejects.toMatchObject({code:'PROTOCOL'})
+ }
+})
