@@ -21,7 +21,7 @@ test('Google signup accepts explicit consent and age and keeps theme layouts wit
  await page.addInitScript(id=>localStorage.setItem(`moneysheet:onboarding:v1:${id}`,'done'),profile.id)
  await page.route('http://127.0.0.1:18444/api/v1/**',async route=>{
   const path=new URL(route.request().url()).pathname
-  if((path==='/api/v1/me'&&!authenticated)||path==='/api/v1/auth/session')return route.fulfill({status:401,json:{code:'UNAUTHENTICATED',message:'Login required',fieldErrors:[]}})
+  if((path==='/api/v1/me'||path==='/api/v1/auth/session')&&!authenticated)return route.fulfill({status:401,json:{code:'UNAUTHENTICATED',message:'Login required',fieldErrors:[]}})
   if(path==='/api/v1/auth/google/status')return route.fulfill({json:{enabled:true,status:'signup_required',email:'person@gmail.com',emailVerificationRequired:false,name:'Suggested Name',hasPhoto:true,photoDataUrl}})
   if(path==='/api/v1/auth/google/signup'){submitted=route.request().postDataJSON();authenticated=true;return route.fulfill({json:profile})}
   const response=financeResponse(route.request().url());await route.fulfill({status:response.status,contentType:'application/json',body:await response.text()})

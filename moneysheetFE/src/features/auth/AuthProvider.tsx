@@ -43,11 +43,12 @@ export function AuthProvider({ children, api: implementation }: { children: Reac
   const current = useRef<UserProfile | null>(null)
   const epoch = useRef(0)
   const checkSequence = useRef(0)
-  const checking = useRef<{ epoch: number; sequence: number } | null>(null)
+  const checking = useRef<{ epoch: number; sequence: number; entry:boolean } | null>(null)
+  const pendingEntry=useRef(false)
   const working = useRef(false)
 
   const clear = useCallback((message = '') => {
-    current.current = null; setProfile(null); setNotice(message); setSessionNumber(value => value + 1)
+    pendingEntry.current=false;current.current = null; setProfile(null); setNotice(message); setSessionNumber(value => value + 1)
   }, [])
   const completeAccountDeletion = useCallback(() => {
     epoch.current++
@@ -61,18 +62,18 @@ export function AuthProvider({ children, api: implementation }: { children: Reac
     current.current = value; setProfile(value)
   }, [api])
 
-  const check = useCallback(async (bootstrap = false) => {
+  const check = useCallback(async (bootstrap = false, entry = false):Promise<void> => {
     if (working.current) return
     const ticket = epoch.current
-    if (checking.current?.epoch === ticket) return
+    if (checking.current?.epoch === ticket) {if(entry&&!checking.current.entry)pendingEntry.current=true;return}
     const sequence = ++checkSequence.current
-    checking.current = { epoch: ticket, sequence }
+    checking.current = { epoch: ticket, sequence, entry }
     if (bootstrap) { setInitializing(true); setBootstrapError('') }
     try {
       let value: UserProfile
-      try { value = await api.me() } catch (error) {
+      try { value = await api.me({entry}) } catch (error) {
         if (!unauthorized(error) || ticket !== epoch.current || sequence !== checkSequence.current) throw error
-        try { value = await api.restoreSession() } catch (restoreError) {
+        try { value = await api.restoreSession(entry) } catch (restoreError) {
           if (!(restoreError instanceof ApiError) || restoreError.status !== 409
             || ticket !== epoch.current || sequence !== checkSequence.current) throw restoreError
           // Another tab may already have installed a new session cookie; never loop rotations.
@@ -90,7 +91,14 @@ export function AuthProvider({ children, api: implementation }: { children: Reac
       }
       else if (bootstrap) setBootstrapError(authErrorMessage(error))
       else setNotice(authErrorMessage(error))
-    } finally { if (checking.current?.sequence === sequence) checking.current = null; if (bootstrap && ticket === epoch.current && sequence === checkSequence.current) setInitializing(false) }
+     } finally {
+      const latest=checking.current?.sequence===sequence
+      if(latest)checking.current=null
+      if(bootstrap&&ticket===epoch.current&&sequence===checkSequence.current)setInitializing(false)
+      if(latest&&pendingEntry.current&&ticket===epoch.current&&current.current&&document.visibilityState==='visible'){
+        pendingEntry.current=false;void check(false,true)
+      }
+    }
   }, [api, accept, clear])
 
   useEffect(() => {
@@ -98,9 +106,10 @@ export function AuthProvider({ children, api: implementation }: { children: Reac
       if (!current.current) return
       epoch.current++; clear('로그인이 만료됐어요. 다시 로그인해 주세요.')
     })
-    void check(true)
+    void check(true,document.visibilityState==='visible')
+    let wasVisible=document.visibilityState==='visible'
     const focus = () => { if (current.current) void check() }
-    const visible = () => { if (document.visibilityState === 'visible') focus() }
+    const visible = () => { const nowVisible=document.visibilityState==='visible';const entered=nowVisible&&!wasVisible;wasVisible=nowVisible;if(entered&&current.current)void check(false,true) }
     window.addEventListener('focus', focus)
     window.addEventListener('online', focus)
     document.addEventListener('visibilitychange', visible)
@@ -114,7 +123,7 @@ export function AuthProvider({ children, api: implementation }: { children: Reac
 
   const run = async <T,>(operation: () => Promise<T>, success: (value: T) => void) => {
     if (working.current) throw new ApiError(0, 'BUSY', '다른 인증 요청을 처리하고 있어요.')
-    working.current = true; setBusy(true); setNotice('')
+    pendingEntry.current=false;working.current = true; setBusy(true); setNotice('')
     const ticket = ++epoch.current
     try {
       const value = await operation()
@@ -123,7 +132,7 @@ export function AuthProvider({ children, api: implementation }: { children: Reac
   }
 
   return <Context.Provider value={{ profile, sessionKey: `${profile?.id ?? 'anonymous'}:${sessionNumber}`,
-    validationRevision, initializing, bootstrapError, notice, busy, retry: () => { void check(true) },
+    validationRevision, initializing, bootstrapError, notice, busy, retry: () => { void check(true,true) },
     login: input => run(() => api.login(input), value => accept(value, true)),
     signup: (input,avatar) => {
       let photoNotice=''

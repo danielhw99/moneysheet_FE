@@ -30,14 +30,14 @@ export function createAuthApi(client: HttpClient = httpClient) {
     if (restoring) await restoring.catch(() => {})
     resetCsrf()
   }
-  function restoreSession(): Promise<UserProfile> {
+  function restoreSession(entry=false): Promise<UserProfile> {
     if (restoring) return restoring
     const ticket = revision
     const ensureCurrent = () => { if (ticket !== revision) throw new ApiError(0, 'SESSION_CHANGED', '인증 상태가 변경됐어요. 다시 시도해 주세요.') }
     const work = (async () => {
       client.invalidateCsrf()
       await client.csrf(); ensureCurrent()
-      const value = profile(await client.post('/auth/session', undefined, { notifyUnauthorized: false }))
+      const value = profile(await client.post('/auth/session'+(entry?'?entry=true':''), undefined, { notifyUnauthorized: false }))
       ensureCurrent(); client.invalidateCsrf()
       await client.csrf(); ensureCurrent()
       return value
@@ -52,7 +52,17 @@ export function createAuthApi(client: HttpClient = httpClient) {
   return {
     restoreSession,
     // AuthProvider owns /me failures so only the latest check can end a session.
-    async me() { return profile(await client.get('/me', { notifyUnauthorized: false })) },
+    async me({entry=false}:{entry?:boolean}={}) {
+      const ticket=revision
+      const current=profile(await client.get('/me',{notifyUnauthorized:false}))
+      if(!entry)return current
+      if(ticket!==revision)throw new ApiError(0,'SESSION_CHANGED','인증 상태가 변경됐어요. 다시 시도해 주세요.')
+      try{return await restoreSession(true)}
+      catch(error){
+        if(error instanceof ApiError&&error.status===409&&ticket===revision)return profile(await client.get('/me',{notifyUnauthorized:false}))
+        throw error
+      }
+    },
     async signup(input: SignupInput) {
       try {await settleRestore();await client.csrf()}
       catch(error){throw new SignupNotSentError(error)}
