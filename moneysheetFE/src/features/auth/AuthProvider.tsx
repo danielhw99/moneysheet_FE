@@ -22,6 +22,7 @@ type AuthState = {
   uploadAvatar: (file: File) => Promise<void>; deleteAvatar: () => Promise<void>;
   changePassword: (input: { currentPassword: string; newPassword: string }) => Promise<void>;
   deleteAccount: (input: { currentPassword: string }) => Promise<void>;
+  completeAccountDeletion: () => void;
   login: (input: LoginInput) => Promise<void>; signup: (input: SignupInput) => Promise<void>; logout: () => Promise<void>;
   requestEmailVerification: (email: string) => Promise<VerificationSent>;
   confirmEmailVerification: (input: VerificationConfirmation) => Promise<VerificationConfirmed>;
@@ -47,6 +48,11 @@ export function AuthProvider({ children, api: implementation }: { children: Reac
   const clear = useCallback((message = '') => {
     current.current = null; setProfile(null); setNotice(message); setSessionNumber(value => value + 1)
   }, [])
+  const completeAccountDeletion = useCallback(() => {
+    epoch.current++
+    if (current.current) try { localStorage.removeItem(`moneysheet:onboarding:v1:${current.current.id}`) } catch { /* In-memory session still ends. */ }
+    api.resetCsrf(); clear('회원 탈퇴가 완료됐어요.')
+  }, [api, clear])
   const accept = useCallback((value: UserProfile, newSession = false) => {
     if (newSession || current.current?.id !== value.id) {
       api.resetCsrf(); setSessionNumber(previous => previous + 1)
@@ -135,10 +141,8 @@ export function AuthProvider({ children, api: implementation }: { children: Reac
     uploadAvatar: file => run(() => api.uploadAvatar(file), value => accept(value)),
     deleteAvatar: () => run(() => api.deleteAvatar(), value => accept(value)),
     changePassword: input => run(() => api.changePassword(input), () => { api.resetCsrf(); clear('비밀번호가 변경됐어요. 다시 로그인해 주세요.') }),
-    deleteAccount: input => run(() => api.deleteAccount(input), () => {
-      if (current.current) try { localStorage.removeItem(`moneysheet:onboarding:v1:${current.current.id}`) } catch { /* In-memory session still ends. */ }
-      api.resetCsrf(); clear('회원 탈퇴가 완료됐어요.')
-    }),
+    deleteAccount: input => run(() => api.deleteAccount(input), completeAccountDeletion),
+    completeAccountDeletion,
     logout: () => run(() => api.logout(), () => clear()),
   }}>{children}</Context.Provider>
 }

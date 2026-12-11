@@ -18,6 +18,8 @@ test('login renders Korean and Latin text using same-origin fonts',async({page})
   authRequests.push(path)
   if(path==='/api/v1/auth/csrf'){
    await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({token:'test-csrf',headerName:'X-CSRF-TOKEN'})})
+  }else if(path==='/api/v1/auth/google/status'){
+   await route.fulfill({status:200,json:{enabled:false,status:'idle',email:null,emailVerificationRequired:false}})
   }else if(path==='/api/v1/me'||path==='/api/v1/auth/session'){
    await route.fulfill({status:401,contentType:'application/json',body:JSON.stringify({code:'UNAUTHENTICATED',message:'로그인이 필요합니다.',fieldErrors:[],traceId:'test-only'})})
   }else{unexpected.push(path);await route.abort()}

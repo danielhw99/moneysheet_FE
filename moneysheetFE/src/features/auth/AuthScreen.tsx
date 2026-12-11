@@ -1,3 +1,4 @@
+import GoogleAuthEntry from './GoogleAuthEntry'
 import { publicLegalPath } from '../legal/publicLegalLinks'
 import LegalNoticeDialog from '../legal/LegalNoticeDialog'
 import { SIGNUP_PRIVACY_VERSION, SIGNUP_TERMS_VERSION, type LegalDocumentKind } from '../legal/legalDocuments'
@@ -10,6 +11,7 @@ import EmailVerificationFields from './EmailVerificationFields'
 
 export default function AuthScreen({ go, signup = false }: { go: (s: Screen) => void; signup?: boolean }) {
   const auth = useAuth(), theme = useTheme()
+  const [googleSignup,setGoogleSignup]=useState(false)
   const [legal,setLegal] = useState<LegalDocumentKind|null>(null)
   const [email, setEmail] = useState('')
   const [nickname, setNickname] = useState('')
@@ -63,7 +65,8 @@ export default function AuthScreen({ go, signup = false }: { go: (s: Screen) => 
     <h1 className="auth-brand"><img src={import.meta.env.BASE_URL+`brand/moneysheet-logo${theme==='dark'?'-dark':''}.svg`} alt="머니시트 Moneysheet" width="1200" height="360" /></h1>
     <p className="auth-copy">{signup ? '나만의 월간 생활비 관리를 시작하세요.' : '오늘의 여유를 한눈에 확인하세요.'}</p>
     {auth.notice && <p role="status" className="form-help">{auth.notice}</p>}
-    <form className="form-stack" onSubmit={submit} noValidate aria-busy={auth.busy}>
+    <GoogleAuthEntry rememberMe={rememberMe} onSignupModeChange={setGoogleSignup}/>
+    {!googleSignup&&<><form className="form-stack" onSubmit={submit} noValidate aria-busy={auth.busy}>
       <label className="field"><span id="auth-email-label">이메일</span>
         <input aria-labelledby="auth-email-label" type="email" name="email" autoComplete="email" placeholder="name@example.com" maxLength={254} required disabled={auth.busy} value={email} onChange={event => {
           if (event.target.value.trim().toLowerCase() !== email.trim().toLowerCase()) setVerificationToken('')
@@ -112,6 +115,7 @@ export default function AuthScreen({ go, signup = false }: { go: (s: Screen) => 
       <p className="form-help">{signup ? '이메일 인증을 완료한 뒤 가입해 주세요. 비밀번호 찾기는 아직 지원하지 않아요.' : '이메일과 비밀번호로 로그인해 주세요.'}</p>
     </form>
     <button className="text-button" type="button" disabled={auth.busy} onClick={() => go(signup ? 'login' : 'signup')}>{signup ? '이미 계정이 있어요 · 로그인' : '처음이신가요? 회원가입'}</button>
+    </>}
     <p className="form-help auth-service-description">월 예산과 식비, 내역을 기록하고 돈의 흐름을 확인하는 가계부입니다.</p>
     <nav className="auth-legal-links" aria-label="공개 서비스 안내">
       <a href={publicLegalPath('terms',import.meta.env.BASE_URL)} target="_blank" rel="noopener noreferrer">공개 이용약관</a>

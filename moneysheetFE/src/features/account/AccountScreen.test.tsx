@@ -6,6 +6,7 @@ import ProfileSettingsScreen from './ProfileSettingsScreen'
 import { AuthProvider, useAuth } from '../auth/AuthProvider'
 import type { AuthApi } from '../auth/authApi'
 import { ApiError } from '../../api/httpClient'
+vi.mock('../auth/googleApi',()=>({googleApi:{status:vi.fn().mockResolvedValue({enabled:false,status:'idle',email:null,emailVerificationRequired:false})}}))
 HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','')}
 HTMLDialogElement.prototype.close=function(){this.removeAttribute('open')}
 const profile={id:'7',email:'a@example.com',nickname:'Nick'}
