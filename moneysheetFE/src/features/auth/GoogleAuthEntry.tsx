@@ -20,7 +20,7 @@ export default function GoogleAuthEntry({rememberMe,onSignupModeChange,buttonLab
  return <section className="google-auth" aria-label="Google 로그인" aria-busy={busy}>
   {status.status==='error'&&<p role="status" className="form-help">Google 로그인을 완료하지 못했어요. 다시 시도해 주세요.</p>}
   {status.status==='link_required'&&<p role="status" className="form-help">이미 가입한 이메일이에요. 기존 비밀번호로 로그인한 뒤 MY → 계정관리에서 Google 계정을 연결해 주세요.</p>}
-  {signup?<GoogleSignupForm status={status} busy={busy||auth.busy} failure={failure} submit={input=>run(async()=>{await api.signup(input);auth.retry()})} cancel={()=>void cancelSignup()}/>:<GoogleButton disabled={busy||auth.busy} onClick={()=>void run(async()=>navigate(await api.start({purpose:'login',rememberMe})))}>{buttonLabel}</GoogleButton>}
+  {signup?<GoogleSignupForm status={status} busy={busy||auth.busy} failure={failure} submit={input=>run(async()=>{await api.signup(input);auth.retry()})} cancel={()=>void cancelSignup()}/>:<GoogleButton disabled={busy||auth.busy} onClick={()=>void run(async()=>{const url=await api.start({purpose:'login',rememberMe});if(active.current)navigate(url)})}>{buttonLabel}</GoogleButton>}
   {failure&&!signup&&<p className="field-error" role="alert">{failure}</p>}
  </section>
 }

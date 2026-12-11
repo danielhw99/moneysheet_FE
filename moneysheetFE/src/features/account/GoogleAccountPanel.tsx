@@ -37,7 +37,7 @@ export default function GoogleAccountPanel({onPasswordEnabled,api=googleApi,navi
   {mode&&<GoogleDialog title={mode==='deletion'?'회원 탈퇴':mode==='link'?'Google 계정 연결':mode==='unlink'?'Google 연결 해제':'Google 연결 정보'} blocked={blocked} close={close} trigger={trigger}>
    {mode==='details'&&<><p className="form-help">{methods.googleEmail}</p>{methods.passwordEnabled?<button type="button" className="secondary-button" disabled={blocked} onClick={()=>{setMode('unlink');setPassword('')}}>Google 연결 해제</button>:<p className="form-help">Google로 가입한 계정입니다. 별도 비밀번호가 없으며 마지막 로그인 방법은 해제할 수 없어요.</p>}</>}
    {(mode==='link'||mode==='unlink')&&methods.passwordEnabled&&<form className="form-stack" onSubmit={event=>{event.preventDefault();if(!passwordValid||blocked)return;void run(async()=>{if(mode==='link')navigate(await api.start({purpose:'link',currentPassword:password}));else{await api.unlink(password);void auth.logout().catch(()=>auth.retry())}})}}>
-    <label className="field"><span>연결 확인 비밀번호</span><input type="password" autoComplete="current-password" maxLength={256} disabled={blocked} value={password} onChange={event=>setPassword(event.target.value)}/></label>
+    <label className="field"><span>연결 확인 비밀번호</span><input type="password" autoFocus={mode==='unlink'} autoComplete="current-password" maxLength={256} disabled={blocked} value={password} onChange={event=>setPassword(event.target.value)}/></label>
     <p className="form-help">{mode==='link'?'본인 확인 후 Google 계정을 선택해 주세요.':'연결을 해제하면 모든 기기에서 로그아웃됩니다.'}</p>
     <button type="submit" className="primary-button" disabled={blocked||!passwordValid}>{mode==='link'?'확인 후 Google로 이동':'연결 해제 확인'}</button>
    </form>}

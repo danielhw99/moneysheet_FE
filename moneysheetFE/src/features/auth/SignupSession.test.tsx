@@ -2,7 +2,7 @@ import {fireEvent,render,screen,waitFor} from '@testing-library/react'
 import {expect,it,vi} from 'vitest'
 import {ApiError} from '../../api/httpClient'
 import {AuthProvider,useAuth,authErrorMessage} from './AuthProvider'
-import type {AuthApi,SignupInput} from './authApi'
+import {SignupNotSentError,type AuthApi,type SignupInput} from './authApi'
 import {useState} from 'react'
 const profile={id:'1',email:'person@example.com',nickname:'Person'}
 const input:SignupInput={email:profile.email,password:'password1234',nickname:profile.nickname,termsAgreed:true,termsVersion:'2026-12-01',privacyAgreed:true,privacyPolicyVersion:'2026-12-01',ageConfirmed:true,verificationToken:'A'.repeat(43)}
@@ -32,4 +32,15 @@ it('keeps validation failures in the form without probing or uploading a photo',
 })
 it('does not accept a session rejected by the photo endpoint',async()=>{
  const api=apiFixture();vi.mocked(api.uploadAvatar).mockRejectedValue(new ApiError(401,'UNAUTHENTICATED','expired'));await start(api,true);fireEvent.click(screen.getByRole('button',{name:'signup'}));await waitFor(()=>expect(screen.getByRole('status')).toHaveTextContent('재가입하지 말고 이메일로 로그인'));expect(screen.queryByText(profile.email)).not.toBeInTheDocument()
+})
+
+
+it('permits retry when signup was never sent instead of entering reconciliation',async()=>{
+ const api=apiFixture();await start(api)
+ vi.mocked(api.signup).mockRejectedValueOnce(new SignupNotSentError(new ApiError(0,'NETWORK','offline'))).mockResolvedValue(profile)
+ fireEvent.click(screen.getByRole('button',{name:'signup'}));await waitFor(()=>expect(screen.getByRole('status')).not.toBeEmptyDOMElement())
+ expect(screen.getByRole('status')).not.toHaveTextContent('재가입하지 말고')
+ expect(api.me).toHaveBeenCalledTimes(1)
+ fireEvent.click(screen.getByRole('button',{name:'signup'}));await screen.findByText(profile.email)
+ expect(api.signup).toHaveBeenCalledTimes(2)
 })

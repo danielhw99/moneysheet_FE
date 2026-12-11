@@ -80,6 +80,8 @@ test('real app shell requests the fixed viewport before and after input focus', 
  await page.route('http://127.0.0.1:18444/api/**',route=>route.fulfill({status:401,contentType:'application/json',body:JSON.stringify({code:'UNAUTHENTICATED',message:'로그인이 필요합니다.',traceId:'browser-smoke',fieldErrors:[]})}))
  await page.goto('/')
  await expect(page.locator('meta[name="viewport"]')).toHaveAttribute('content',/maximum-scale=1.0, user-scalable=no/)
+ await page.getByRole('button',{name:'로그인',exact:true}).tap()
+ await page.getByRole('button',{name:'메일주소로 로그인',exact:true}).tap()
  const email=page.getByRole('textbox',{name:'이메일',exact:true})
  await expect(email).toBeVisible();await email.tap()
  expect(await page.evaluate(()=>window.visualViewport?.scale ?? 1)).toBeCloseTo(1)

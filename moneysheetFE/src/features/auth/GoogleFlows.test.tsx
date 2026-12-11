@@ -96,7 +96,7 @@ it('explicitly restores email account actions when Google is disabled',async()=>
 })
 
 it('checks a password before unlinking the connected Google account',async()=>{
- const a=api();vi.mocked(a.methods).mockResolvedValue({passwordEnabled:true,googleLinked:true,googleEmail:'person@gmail.com'});render(<GoogleAccountPanel onPasswordEnabled={vi.fn()} api={a}/>);fireEvent.click(await screen.findByRole('button',{name:'Google 연결 정보'}));fireEvent.click(screen.getByRole('button',{name:'Google 연결 해제'}));expect(screen.getByRole('button',{name:'연결 해제 확인'})).toBeDisabled();fireEvent.change(screen.getByLabelText('연결 확인 비밀번호'),{target:{value:'current password'}});fireEvent.click(screen.getByRole('button',{name:'연결 해제 확인'}));await waitFor(()=>expect(a.unlink).toHaveBeenCalledWith('current password'));expect(auth.logout).toHaveBeenCalledTimes(1)
+ const a=api();vi.mocked(a.methods).mockResolvedValue({passwordEnabled:true,googleLinked:true,googleEmail:'person@gmail.com'});render(<GoogleAccountPanel onPasswordEnabled={vi.fn()} api={a}/>);fireEvent.click(await screen.findByRole('button',{name:'Google 연결 정보'}));fireEvent.click(screen.getByRole('button',{name:'Google 연결 해제'}));expect(screen.getByLabelText('연결 확인 비밀번호')).toHaveFocus();expect(screen.getByRole('button',{name:'연결 해제 확인'})).toBeDisabled();fireEvent.change(screen.getByLabelText('연결 확인 비밀번호'),{target:{value:'current password'}});fireEvent.click(screen.getByRole('button',{name:'연결 해제 확인'}));await waitFor(()=>expect(a.unlink).toHaveBeenCalledWith('current password'));expect(auth.logout).toHaveBeenCalledTimes(1)
 })
 it('requires Google reauthentication before a Google-only deletion',async()=>{
  const a=api(),navigate=vi.fn();vi.mocked(a.methods).mockResolvedValue({passwordEnabled:false,googleLinked:true,googleEmail:'person@gmail.com'});render(<GoogleAccountPanel onPasswordEnabled={vi.fn()} api={a} navigate={navigate}/>);fireEvent.click(await screen.findByRole('button',{name:'회원 탈퇴'}));expect(a.deleteAccount).not.toHaveBeenCalled();fireEvent.click(screen.getByRole('button',{name:'회원 탈퇴를 위한 Google 확인'}));await waitFor(()=>expect(a.start).toHaveBeenCalledWith({purpose:'reauth'}));expect(a.unlink).not.toHaveBeenCalled()
@@ -104,4 +104,14 @@ it('requires Google reauthentication before a Google-only deletion',async()=>{
 
 it('shows the MoneySheet nickname in the linked Google row',async()=>{
  const a=api();vi.mocked(a.methods).mockResolvedValue({passwordEnabled:true,googleLinked:true,googleEmail:'person@gmail.com'});render(<GoogleAccountPanel onPasswordEnabled={vi.fn()} api={a}/>);const row=await screen.findByRole('button',{name:'Google 연결 정보'});expect(row).toHaveTextContent('머니시트별명');expect(row).not.toHaveTextContent('person@gmail.com')
+})
+
+
+it('ignores a Google authorization response after the entry unmounts',async()=>{
+ const a=api(),navigate=vi.fn();let resolve!:(url:string)=>void
+ vi.mocked(a.start).mockReturnValue(new Promise<string>(done=>{resolve=done}))
+ const entry=render(<GoogleAuthEntry rememberMe onSignupModeChange={vi.fn()} api={a} navigate={navigate}/>)
+ fireEvent.click(await screen.findByRole('button',{name:'Google 계정으로 계속하기'}));expect(a.start).toHaveBeenCalledOnce()
+ entry.unmount();await act(async()=>{resolve('/api/v1/auth/google/authorization/google')})
+ expect(navigate).not.toHaveBeenCalled()
 })

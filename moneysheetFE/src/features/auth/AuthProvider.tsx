@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ApiError } from '../../api/httpClient'
 import type { UserProfile } from '../../data/models'
-import { createAuthApi, type AuthApi, type LoginInput, type SignupInput, type VerificationSent, type VerificationConfirmed, type VerificationConfirmation } from './authApi'
+import { SignupNotSentError, createAuthApi, type AuthApi, type LoginInput, type SignupInput, type VerificationSent, type VerificationConfirmed, type VerificationConfirmation } from './authApi'
 
 export function authErrorMessage(error: unknown): string {
   if (!(error instanceof ApiError)) return '처리하지 못했어요. 잠시 후 다시 시도해 주세요.'
@@ -131,6 +131,7 @@ export function AuthProvider({ children, api: implementation }: { children: Reac
         let created:UserProfile
         try {created=await api.signup(input)}
         catch(error){
+          if(error instanceof SignupNotSentError)throw error.originalError
           if(error instanceof ApiError && [400,403,409,429].includes(error.status))throw error
           // A signup commit may succeed even if session creation or its response fails.
           // Never repeat a non-idempotent signup to recover an uncertain result.

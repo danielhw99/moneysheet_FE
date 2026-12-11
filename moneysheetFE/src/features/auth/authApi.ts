@@ -1,5 +1,9 @@
 import { ApiError, httpClient, type HttpClient } from '../../api/httpClient'
 import type { UserProfile } from '../../data/models'
+// A failed preflight cannot have created an account; callers may retry safely.
+export class SignupNotSentError extends Error {
+  constructor(public readonly originalError:unknown){super('Signup request was not sent');this.name='SignupNotSentError'}
+}
 export type LoginInput = { email: string; password: string; rememberMe?: boolean }
 export type SignupInput = Omit<LoginInput, 'rememberMe'> & { nickname: string; privacyPolicyVersion: string; privacyAgreed: boolean; termsAgreed: boolean; termsVersion: string; ageConfirmed: boolean; verificationToken: string }
 export type VerificationSent = { challengeId: string; expiresAt: string; resendAfterSeconds: number }
@@ -50,7 +54,8 @@ export function createAuthApi(client: HttpClient = httpClient) {
     // AuthProvider owns /me failures so only the latest check can end a session.
     async me() { return profile(await client.get('/me', { notifyUnauthorized: false })) },
     async signup(input: SignupInput) {
-      await settleRestore()
+      try {await settleRestore();await client.csrf()}
+      catch(error){throw new SignupNotSentError(error)}
       const value=profile(await client.post('/auth/signup',input,{notifyUnauthorized:false}))
       resetCsrf()
       await client.csrf()
