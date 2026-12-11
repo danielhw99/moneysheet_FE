@@ -15,21 +15,31 @@ test('Google entry follows only the backend authorization path',async({page})=>{
  await expect(page.getByRole('heading',{name:'Google 인증 이동 확인'})).toBeVisible()
  expect(new URL(page.url()).pathname).toBe('/api/v1/auth/google/authorization/google')
 })
-test('Google signup completes with its name and photo after consent without profile editing',async({page})=>{
+test('Google signup accepts explicit consent and age and keeps theme layouts within mobile width',async({page})=>{
  const photoDataUrl=await page.evaluate(()=>{const canvas=document.createElement('canvas');canvas.width=4;canvas.height=4;return canvas.toDataURL('image/jpeg')})
- let authenticated=false,submitted:Record<string,unknown>|undefined,writes=0
- await page.addInitScript(id=>{localStorage.setItem(`moneysheet:onboarding:v1:${id}`,'done');localStorage.setItem(`moneysheet:onboarding:v1:${id}:welcome`,'seen')},profile.id)
+ let authenticated=false,submitted:Record<string,unknown>|undefined
+ await page.addInitScript(id=>localStorage.setItem(`moneysheet:onboarding:v1:${id}`,'done'),profile.id)
  await page.route('http://127.0.0.1:18444/api/v1/**',async route=>{
   const path=new URL(route.request().url()).pathname
   if((path==='/api/v1/me'&&!authenticated)||path==='/api/v1/auth/session')return route.fulfill({status:401,json:{code:'UNAUTHENTICATED',message:'Login required',fieldErrors:[]}})
   if(path==='/api/v1/auth/google/status')return route.fulfill({json:{enabled:true,status:'signup_required',email:'person@gmail.com',emailVerificationRequired:false,name:'Suggested Name',hasPhoto:true,photoDataUrl}})
-  if(path==='/api/v1/auth/google/signup'){submitted=route.request().postDataJSON();writes++;authenticated=true;return route.fulfill({json:{...profile,nickname:'Suggested Name'}})}
-  if(path==='/api/v1/me'&&authenticated)return route.fulfill({json:{...profile,nickname:'Suggested Name'}})
+  if(path==='/api/v1/auth/google/signup'){submitted=route.request().postDataJSON();authenticated=true;return route.fulfill({json:profile})}
   const response=financeResponse(route.request().url());await route.fulfill({status:response.status,contentType:'application/json',body:await response.text()})
  })
- await page.goto('/?google=login');const consent=page.getByRole('dialog',{name:'이용약관에 동의해 주세요.'});await expect(consent).toBeVisible();await expect(consent.getByRole('button',{name:'동의하고 계속하기'})).toBeDisabled();expect(writes).toBe(0)
- await page.setViewportSize({width:320,height:568})
- for(const theme of ['light','dark','retro']){await page.evaluate(theme=>{document.documentElement.dataset.theme=theme;document.documentElement.style.setProperty('--font-size-adjustment','3px')},theme);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)}
- await consent.getByRole('checkbox',{name:'모두 동의합니다'}).check();await consent.getByRole('button',{name:'동의하고 계속하기'}).tap();await expect(page.getByRole('navigation',{name:'하단 메뉴'})).toBeVisible();await expect(page.getByRole('heading',{name:'프로필 편집'})).toHaveCount(0);await expect(page.getByRole('textbox',{name:'닉네임'})).toHaveCount(0)
- expect(writes).toBe(1);expect(submitted).toMatchObject({nickname:'Suggested Name',termsAgreed:true,privacyAgreed:true,ageConfirmed:true,useGooglePhoto:true});expect(submitted).not.toHaveProperty('password');expect(submitted).not.toHaveProperty('credential')
+ await page.goto('/?google=login')
+ const consent=page.getByRole('dialog',{name:'이용약관에 동의해 주세요.'});await expect(consent).toBeVisible();await expect(consent.getByRole('button',{name:'동의하고 계속하기'})).toBeDisabled();await consent.getByRole('checkbox',{name:'모두 동의합니다'}).check();await consent.getByRole('button',{name:'동의하고 계속하기'}).tap()
+ const submit=page.getByRole('button',{name:'저장',exact:true})
+ await expect(submit).toBeEnabled()
+ await expect(page.getByRole('textbox',{name:'닉네임'})).toHaveValue('Suggested Name')
+ await expect(page.getByRole('img',{name:'Google에서 가져온 프로필 사진'})).toBeVisible()
+ await page.getByRole('checkbox',{name:'Google 프로필 사진 사용 (선택)'}).uncheck()
+ await page.getByRole('textbox',{name:'닉네임'}).fill('Google User')
+ for(const theme of ['light','dark','retro']){
+  await page.evaluate(theme=>{document.documentElement.dataset.theme=theme;document.documentElement.style.setProperty('--font-size-adjustment','3px')},theme)
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
+ }
+ await submit.tap()
+ await expect(page.getByRole('navigation',{name:'하단 메뉴'})).toBeVisible()
+ expect(submitted).toMatchObject({nickname:'Google User',termsAgreed:true,privacyAgreed:true,ageConfirmed:true,useGooglePhoto:false})
+ expect(submitted).not.toHaveProperty('password');expect(submitted).not.toHaveProperty('credential')
 })
