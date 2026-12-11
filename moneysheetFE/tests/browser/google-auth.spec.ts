@@ -15,7 +15,7 @@ test('Google entry follows only the backend authorization path',async({page})=>{
  await expect(page.getByRole('heading',{name:'Google 인증 이동 확인'})).toBeVisible()
  expect(new URL(page.url()).pathname).toBe('/api/v1/auth/google/authorization/google')
 })
-test('Google signup reads both documents, confirms age and keeps theme layouts within mobile width',async({page})=>{
+test('Google signup accepts explicit consent and age and keeps theme layouts within mobile width',async({page})=>{
  const photoDataUrl=await page.evaluate(()=>{const canvas=document.createElement('canvas');canvas.width=4;canvas.height=4;return canvas.toDataURL('image/jpeg')})
  let authenticated=false,submitted:Record<string,unknown>|undefined
  await page.addInitScript(id=>localStorage.setItem(`moneysheet:onboarding:v1:${id}`,'done'),profile.id)
@@ -27,20 +27,13 @@ test('Google signup reads both documents, confirms age and keeps theme layouts w
   const response=financeResponse(route.request().url());await route.fulfill({status:response.status,contentType:'application/json',body:await response.text()})
  })
  await page.goto('/?google=login')
+ const consent=page.getByRole('dialog',{name:'이용약관에 동의해 주세요.'});await expect(consent).toBeVisible();await expect(consent.getByRole('button',{name:'동의하고 계속하기'})).toBeDisabled();await consent.getByRole('checkbox',{name:'모두 동의합니다'}).check();await consent.getByRole('button',{name:'동의하고 계속하기'}).tap()
  const submit=page.getByRole('button',{name:'가입 완료',exact:true})
- await expect(submit).toBeDisabled()
+ await expect(submit).toBeEnabled()
  await expect(page.getByRole('textbox',{name:'닉네임'})).toHaveValue('Suggested Name')
  await expect(page.getByRole('img',{name:'Google에서 가져온 프로필 사진'})).toBeVisible()
  await page.getByRole('checkbox',{name:'Google 프로필 사진 사용 (선택)'}).uncheck()
  await page.getByRole('textbox',{name:'닉네임'}).fill('Google User')
- for(const name of ['이용약관 보기','개인정보처리방침 보기']){
-  await page.getByRole('button',{name,exact:true}).tap()
-  const dialog=page.getByRole('dialog')
-  await dialog.locator('.legal-dialog-content').evaluate(element=>{element.scrollTop=element.scrollHeight;element.dispatchEvent(new Event('scroll',{bubbles:true}))})
-  await dialog.getByRole('button',{name:'확인하고 동의',exact:true}).tap()
- }
- await expect(submit).toBeDisabled()
- await page.getByRole('checkbox',{name:'만 14세 이상입니다. (필수)'}).check()
  for(const theme of ['light','dark','retro']){
   await page.evaluate(theme=>{document.documentElement.dataset.theme=theme;document.documentElement.style.setProperty('--font-size-adjustment','3px')},theme)
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)

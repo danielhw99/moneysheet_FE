@@ -4,7 +4,7 @@ import {publicLegalPath} from '../legal/publicLegalLinks'
 
 export type SignupConsent={termsAgreed:boolean;privacyAgreed:boolean;ageConfirmed:boolean}
 type Document='terms'|'privacy'
-export default function SignupConsentDialog({disabled,onClose,onContinue,returnFocusRef}:{returnFocusRef?:RefObject<HTMLElement|null>;disabled:boolean;onClose:()=>void;onContinue:(consent:SignupConsent)=>void}){
+export default function SignupConsentDialog({disabled,onClose,onContinue,returnFocusRef,failure}:{failure?:string;returnFocusRef?:RefObject<HTMLElement|null>;disabled:boolean;onClose:()=>void;onContinue:(consent:SignupConsent)=>void}){
  const dialog=useRef<HTMLDialogElement>(null),heading=useRef<HTMLHeadingElement>(null),allBox=useRef<HTMLInputElement>(null)
  const id=useId(),backdropPress=useRef(false)
  const [terms,setTerms]=useState(false),[privacy,setPrivacy]=useState(false),[age,setAge]=useState(false)
@@ -41,6 +41,7 @@ export default function SignupConsentDialog({disabled,onClose,onContinue,returnF
      <a href={publicLegalPath(item.kind,import.meta.env.BASE_URL)} aria-label={`${item.title} 보기`} aria-disabled={disabled} onClick={event=>{event.preventDefault();openDocument(item.kind)}}>보기</a>
     </div>)}
    </div>
+   {failure&&<p className="field-error" role="alert">{failure}</p>}
    <button type="button" className="primary-button" disabled={disabled||!all} onClick={()=>{if(!disabled&&all)onContinue({termsAgreed:terms,privacyAgreed:privacy,ageConfirmed:age})}}>동의하고 계속하기</button>
   </dialog>
   <LegalNoticeDialog kind={legal} onClose={()=>setLegal(null)}/>

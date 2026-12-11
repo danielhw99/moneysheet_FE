@@ -6,7 +6,7 @@ import GoogleAuthEntry from './GoogleAuthEntry'
 
 export type EmailSignupDraft={email:string;password:string;confirmation:string;verificationToken:string;verificationExpiresAt:string}
 export const emptyEmailSignupDraft:EmailSignupDraft={email:'',password:'',confirmation:'',verificationToken:'',verificationExpiresAt:''}
-export default function EmailSignupScreen({draft,onChange,onNext,onLogin,verificationRevision=0}:{draft:EmailSignupDraft;onChange:React.Dispatch<React.SetStateAction<EmailSignupDraft>>;onNext:()=>void;onLogin:()=>void;verificationRevision?:number}){
+export default function EmailSignupScreen({draft,onChange,onNext,onLogin,verificationRevision=0,onCancelSignupReady}:{onCancelSignupReady?:(cancel:(()=>Promise<boolean>)|null)=>void;draft:EmailSignupDraft;onChange:React.Dispatch<React.SetStateAction<EmailSignupDraft>>;onNext:()=>void;onLogin:()=>void;verificationRevision?:number}){
  const auth=useAuth(),[googleSignup,setGoogleSignup]=useState(false),[showPassword,setShowPassword]=useState(false),[showConfirmation,setShowConfirmation]=useState(false)
  const [verificationPending,setVerificationPending]=useState(false)
  const [touched,setTouched]=useState({email:false,password:false,confirmation:false})
@@ -16,7 +16,7 @@ export default function EmailSignupScreen({draft,onChange,onNext,onLogin,verific
  const valid=!verificationPending&&!Object.values(errors).some(Boolean)&&verified
  const onVerified=useCallback((verificationToken:string,expiresAt?:string)=>onChange(previous=>({...previous,verificationToken,verificationExpiresAt:expiresAt??''})),[onChange])
  return <main className="auth-screen email-signup-screen">
-  <h1>회원가입</h1>
+  {!googleSignup&&<h1>회원가입</h1>}
   {!googleSignup&&<form className="form-stack" noValidate onSubmit={event=>{event.preventDefault();setTouched({email:true,password:true,confirmation:true});if(valid&&!auth.busy)onNext()}}>
    <EmailVerificationFields key={verificationRevision} email={draft.email} emailValid={!errors.email} disabled={auth.busy} request={auth.requestEmailVerification} confirm={auth.confirmEmailVerification} onVerified={onVerified} onPendingChange={setVerificationPending} renderEmail={action=><div className="signup-email-row">
     <label className="field"><span>이메일</span><input type="email" name="email" autoComplete="email" maxLength={254} required disabled={auth.busy} placeholder="이메일 주소" value={draft.email} onChange={event=>{const value=event.target.value;onChange(previous=>({...previous,email:value,...(value.trim().toLowerCase()!==previous.email.trim().toLowerCase()?{verificationToken:'',verificationExpiresAt:''}:{})}))}} onBlur={()=>setTouched(previous=>({...previous,email:true}))} aria-invalid={touched.email&&!!errors.email} aria-describedby={touched.email&&errors.email?'signup-email-error':undefined}/></label>
@@ -32,7 +32,7 @@ export default function EmailSignupScreen({draft,onChange,onNext,onLogin,verific
    <button className="primary-button" type="submit" disabled={!valid||auth.busy}>다음</button>
   </form>}
   {!googleSignup&&<div className="auth-method-divider"><span>또는</span></div>}
-  <GoogleAuthEntry rememberMe={false} onSignupModeChange={setGoogleSignup} buttonLabel="Google로 시작하기"/>
+  <GoogleAuthEntry onCancelSignupReady={onCancelSignupReady} rememberMe={false} onSignupModeChange={setGoogleSignup} buttonLabel="Google로 시작하기"/>
   {!googleSignup&&<p className="signup-login-link">이미 계정이 있으신가요? <button type="button" className="text-button" disabled={auth.busy} onClick={onLogin}>로그인</button></p>}
  </main>
 }
