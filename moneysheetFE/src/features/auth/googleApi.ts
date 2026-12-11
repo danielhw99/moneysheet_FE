@@ -1,7 +1,7 @@
 import { ApiError, httpClient, type HttpClient } from '../../api/httpClient'
-export type GoogleStatus = {enabled:boolean;status:'idle'|'signup_required'|'link_required'|'reauthenticated'|'error';email:string|null;emailVerificationRequired:boolean}
+export type GoogleStatus = {enabled:boolean;status:'idle'|'signup_required'|'link_required'|'reauthenticated'|'error';email:string|null;emailVerificationRequired:boolean;name?:string|null;hasPhoto?:boolean;photoDataUrl?:string|null}
 export type AuthenticationMethods = {passwordEnabled:boolean;googleLinked:boolean;googleEmail:string|null}
-export type GoogleSignup = {nickname:string;termsAgreed:boolean;termsVersion:string;privacyAgreed:boolean;privacyPolicyVersion:string;ageConfirmed:boolean;verificationToken?:string}
+export type GoogleSignup = {nickname:string;termsAgreed:boolean;termsVersion:string;privacyAgreed:boolean;privacyPolicyVersion:string;ageConfirmed:boolean;verificationToken?:string;useGooglePhoto?:boolean}
 export const GOOGLE_AUTHORIZATION_URL='/api/v1/auth/google/authorization/google'
 const invalid=()=>new ApiError(0,'PROTOCOL','Google 로그인 응답을 확인하지 못했어요.')
 export function createGoogleApi(client:HttpClient=httpClient){
@@ -10,10 +10,14 @@ export function createGoogleApi(client:HttpClient=httpClient){
    const value=await client.get<GoogleStatus>('/auth/google/status',{notifyUnauthorized:false})
    if(!value||typeof value.enabled!=='boolean'||!['idle','signup_required','link_required','reauthenticated','error'].includes(value.status)||!(value.email===null||typeof value.email==='string')||typeof value.emailVerificationRequired!=='boolean')throw invalid()
    if(value.status==='signup_required'&&!value.email)throw invalid()
+   if(value.name!==undefined&&value.name!==null&&(typeof value.name!=='string'||value.name.length>50))throw invalid()
+   if(value.hasPhoto!==undefined&&typeof value.hasPhoto!=='boolean')throw invalid()
+   if(value.photoDataUrl!==undefined&&value.photoDataUrl!==null&&(typeof value.photoDataUrl!=='string'||value.photoDataUrl.length>700000||!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value.photoDataUrl)))throw invalid()
+   if((value.hasPhoto===true)!==(typeof value.photoDataUrl==='string')||(value.photoDataUrl&&value.status!=='signup_required'))throw invalid()
    return value
   },
   async start(input:{purpose:'login'|'link'|'reauth';rememberMe?:boolean;currentPassword?:string}){
-   const value=await client.post<{authorizationUrl:string}>('/auth/google/start',input)
+   const value=await client.post<{authorizationUrl:string}>('/auth/google/start',{...input,rememberMe:input.rememberMe??false})
    if(value?.authorizationUrl!==GOOGLE_AUTHORIZATION_URL)throw invalid()
    return value.authorizationUrl
   },

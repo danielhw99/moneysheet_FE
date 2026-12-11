@@ -23,3 +23,16 @@ it('loads signup status and keeps Google proofs out of request bodies',async()=>
  const input={nickname:'Name',termsAgreed:true,termsVersion:'2026-12-01',privacyAgreed:true,privacyPolicyVersion:'2026-12-01',ageConfirmed:true}
  await api.signup(input);expect(JSON.parse(fetcher.mock.calls[2][1].body)).toEqual(input)
 })
+
+it.each([{name:123},{name:'x'.repeat(51)},{hasPhoto:'https://evil.invalid/picture'}])('rejects malformed profile hints %j',async extra=>{
+ const value={enabled:true,status:'signup_required',email:'person@gmail.com',emailVerificationRequired:false,...extra};const api=createGoogleApi(createHttpClient({fetcher:vi.fn().mockResolvedValue(json(value))}));
+ await expect(api.status()).rejects.toMatchObject({code:'PROTOCOL'});
+})
+
+it.each(['link','reauth'] as const)('sends an explicit false rememberMe for %s',async purpose=>{
+ const fetcher=vi.fn().mockResolvedValueOnce(json({token:'csrf',headerName:'X-CSRF-TOKEN'})).mockResolvedValueOnce(json({authorizationUrl:GOOGLE_AUTHORIZATION_URL}))
+ const api=createGoogleApi(createHttpClient({fetcher}))
+ const input=purpose==='link'?{purpose,currentPassword:'synthetic-password'}:{purpose}
+ await api.start(input)
+ expect(JSON.parse(fetcher.mock.calls[1][1].body)).toEqual({...input,rememberMe:false})
+})

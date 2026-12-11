@@ -425,3 +425,6 @@ html { touch-action: pan-x pan-y; }
 .prototype .google-signin svg { flex-shrink:0; }
 .google-auth { margin-block:16px; }
 .google-account { margin-block:20px; }
+
+.google-profile-preview { display:flex;align-items:center;gap:12px;flex-wrap:wrap; }
+.google-profile-preview img { width:72px;height:72px;object-fit:cover;border-radius:50%; }

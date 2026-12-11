@@ -44,3 +44,17 @@ it('offers Google reauthentication again after a deletion proof expires',async()
  render(<GoogleAccountPanel onPasswordEnabled={vi.fn()} api={a}/>);await screen.findByRole('button',{name:'Google 계정 회원 탈퇴'});fireEvent.click(screen.getByRole('checkbox'));fireEvent.click(screen.getByRole('button',{name:'Google 계정 회원 탈퇴'}));
  expect(await screen.findByRole('button',{name:'회원 탈퇴를 위한 Google 확인'})).toBeInTheDocument();expect(auth.logout).not.toHaveBeenCalled()
 })
+
+it('suggests the Google name and previews only the session photo, allowing opt out',async()=>{
+ const a=api({enabled:true,status:'signup_required',email:'person@gmail.com',emailVerificationRequired:false,name:'Google Name',hasPhoto:true,photoDataUrl:'data:image/jpeg;base64,AQID'});render(<GoogleAuthEntry rememberMe={false} onSignupModeChange={vi.fn()} api={a}/>);
+ expect(await screen.findByRole('textbox',{name:'닉네임'})).toHaveValue('Google Name');expect(screen.getByRole('img')).toHaveAttribute('src','data:image/jpeg;base64,AQID');
+ const choice=screen.getByRole('checkbox',{name:'Google 프로필 사진 사용 (선택)'});expect(choice).toBeChecked();fireEvent.click(choice);
+ for(const title of ['이용약관 보기','개인정보처리방침 보기']){fireEvent.click(screen.getByRole('button',{name:title}));fireEvent.click(screen.getByRole('button',{name:'문서 확인 완료'}))}
+ fireEvent.click(screen.getByRole('checkbox',{name:'만 14세 이상입니다. (필수)'}));fireEvent.click(screen.getByRole('button',{name:'가입 완료'}));
+ await waitFor(()=>expect(a.signup).toHaveBeenCalledWith(expect.objectContaining({nickname:'Google Name',useGooglePhoto:false})));
+})
+it('keeps the editable name when a photo preview fails and falls back to the default avatar',async()=>{
+ const a=api({enabled:true,status:'signup_required',email:'person@gmail.com',emailVerificationRequired:false,name:'Google Name',hasPhoto:true,photoDataUrl:'data:image/jpeg;base64,AQID'});render(<GoogleAuthEntry rememberMe={false} onSignupModeChange={vi.fn()} api={a}/>);
+ const image=await screen.findByRole('img');fireEvent.change(screen.getByRole('textbox',{name:'닉네임'}),{target:{value:'Edited'}});fireEvent.error(image);
+ expect(screen.getByRole('textbox',{name:'닉네임'})).toHaveValue('Edited');expect(screen.queryByRole('img')).not.toBeInTheDocument();expect(screen.getByText(/기본 이미지로 가입/)).toBeVisible();
+})
