@@ -32,7 +32,7 @@ export default function EmailSignupScreen({draft,onChange,onNext,onLogin,verific
    <button className="primary-button" type="submit" disabled={!valid||auth.busy}>다음</button>
   </form>}
   {!googleSignup&&<div className="auth-method-divider"><span>또는</span></div>}
-  <GoogleAuthEntry onCancelSignupReady={onCancelSignupReady} rememberMe={false} onSignupModeChange={setGoogleSignup} buttonLabel="Google로 시작하기"/>
+  <GoogleAuthEntry onCancelSignupReady={onCancelSignupReady} rememberMe={true} onSignupModeChange={setGoogleSignup} buttonLabel="Google로 시작하기"/>
   {!googleSignup&&<p className="signup-login-link">이미 계정이 있으신가요? <button type="button" className="text-button" disabled={auth.busy} onClick={onLogin}>로그인</button></p>}
  </main>
 }

@@ -7,10 +7,10 @@ mockDialog()
 const auth=vi.hoisted(()=>({busy:false,notice:'',login:vi.fn()}))
 vi.mock('./AuthProvider',()=>({useAuth:()=>auth,authErrorMessage:()=> '이메일 또는 비밀번호를 확인해 주세요.'}))
 beforeEach(()=>{auth.busy=false;auth.notice='';auth.login.mockReset();auth.login.mockResolvedValue(undefined)})
-it('keeps login input on failure, toggles password and sends the remember choice',async()=>{
+it('keeps login input on failure, toggles password and always requests persistent login',async()=>{
  auth.login.mockRejectedValueOnce(new ApiError(401,'INVALID_CREDENTIALS','bad'));render(<EmailLoginScreen onSignup={vi.fn()}/>);expect(screen.getByRole('button',{name:'로그인'})).toBeDisabled()
  fireEvent.change(screen.getByLabelText('이메일'),{target:{value:' Person@example.com '}});fireEvent.change(screen.getByLabelText('비밀번호'),{target:{value:' long password with spaces '}})
- fireEvent.click(screen.getByRole('button',{name:'비밀번호 표시'}));expect(screen.getByLabelText('비밀번호')).toHaveAttribute('type','text');fireEvent.click(screen.getByRole('checkbox',{name:'로그인 유지'}));fireEvent.click(screen.getByRole('button',{name:'로그인'}))
+ fireEvent.click(screen.getByRole('button',{name:'비밀번호 표시'}));expect(screen.getByLabelText('비밀번호')).toHaveAttribute('type','text');expect(screen.queryByRole('checkbox',{name:'로그인 유지'})).not.toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'로그인'}))
  await screen.findByRole('alert');expect(screen.getByLabelText('비밀번호')).toHaveValue(' long password with spaces ');expect(auth.login).toHaveBeenCalledWith({email:'person@example.com',password:' long password with spaces ',rememberMe:true})
 })
 it('shows only the preparation dialog for password recovery and supports registration',async()=>{

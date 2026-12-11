@@ -527,3 +527,18 @@ button.account-method-row { cursor:pointer; }
 /* The email login entry uses MoneySheet's solid brand green in every theme. */
 .prototype .login-choice-screen>.login-email-choice { background:#20774f;border-color:#20774f;color:#fff; }
 .prototype .login-choice-screen>.login-email-choice:is(:hover,:active) { background:#1b6845;border-color:#1b6845;color:#fff; }
+
+/* Reference login: one filled input card, a divider, and legal links at the foot. */
+.auth-screen.email-login-screen { display:flex;flex-direction:column;background:var(--surface);padding-bottom:max(20px,env(safe-area-inset-bottom)); }
+.email-login-screen>:is(h1,form,p,nav) { flex-shrink:0; }
+.email-login-card { border:0;padding:4px 22px;border-radius:20px;background:var(--background); }
+.email-login-card .field { gap:0; }
+.email-login-card .field>span { position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0; }
+.email-login-card>.field { padding:0;border-bottom:1px solid var(--divider); }
+.email-login-password { padding-top:0; }
+:root .prototype .email-login-card .field>input { display:block;width:100%;min-height:64px;border:0;border-radius:0;background:transparent;box-shadow:none;padding:18px 0;font-size:calc(16px + var(--font-size-adjustment,0px)); }
+:root .prototype .email-login-card .email-login-password input { padding-right:48px; }
+:root .prototype .email-login-card .field>input:focus { outline:none;box-shadow:none; }
+.email-login-card:focus-within { outline:2px solid var(--primary);outline-offset:2px; }
+.prototype .email-login-password>.text-button { bottom:10px;right:0; }
+.email-login-screen>.auth-legal-links { margin: auto 0 0;padding-top:24px;gap:12px 24px; }

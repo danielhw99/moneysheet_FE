@@ -5,7 +5,7 @@ test('Google entry follows only the backend authorization path',async({page})=>{
   const path=new URL(route.request().url()).pathname
   if(path==='/api/v1/me'||path==='/api/v1/auth/session')return route.fulfill({status:401,json:{code:'UNAUTHENTICATED',message:'Login required',fieldErrors:[]}})
   if(path==='/api/v1/auth/google/status')return route.fulfill({json:{enabled:true,status:'idle',email:null,emailVerificationRequired:false}})
-  if(path==='/api/v1/auth/google/start')return route.fulfill({json:{authorizationUrl:'/api/v1/auth/google/authorization/google'}})
+  if(path==='/api/v1/auth/google/start'){expect(route.request().postDataJSON()).toMatchObject({purpose:'login',rememberMe:true});return route.fulfill({json:{authorizationUrl:'/api/v1/auth/google/authorization/google'}})}
   if(path==='/api/v1/auth/google/authorization/google')return route.fulfill({contentType:'text/html; charset=utf-8',body:'<meta charset="utf-8"><h1>Google 인증 이동 확인</h1>'})
   const response=financeResponse(route.request().url());await route.fulfill({status:response.status,contentType:'application/json',body:await response.text()})
  })
