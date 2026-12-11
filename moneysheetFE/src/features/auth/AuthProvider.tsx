@@ -66,6 +66,7 @@ export function AuthProvider({ children, api: implementation }: { children: Reac
     if (working.current) return
     const ticket = epoch.current
     if (checking.current?.epoch === ticket) {if(entry&&!checking.current.entry)pendingEntry.current=true;return}
+    if(entry)pendingEntry.current=false
     const sequence = ++checkSequence.current
     checking.current = { epoch: ticket, sequence, entry }
     if (bootstrap) { setInitializing(true); setBootstrapError('') }

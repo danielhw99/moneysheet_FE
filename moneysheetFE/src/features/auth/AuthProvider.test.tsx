@@ -236,3 +236,13 @@ it('does not lose reentry when a plain focus check is already in flight',async()
  Object.defineProperty(document,'visibilityState',{configurable:true,value:'visible'});fireEvent(document,new Event('visibilitychange'))
  await act(async()=>done(profile));await waitFor(()=>expect(api.me).toHaveBeenCalledTimes(3));expect(api.me).toHaveBeenLastCalledWith({entry:true})
 })
+
+it('consumes a pending entry only once after the app hides again before a focus response',async()=>{
+ const api=fakeApi();let done!:(value:typeof profile)=>void
+ vi.mocked(api.me).mockResolvedValueOnce(profile).mockImplementationOnce(()=>new Promise(resolve=>{done=resolve})).mockResolvedValue(profile)
+ start(api);await screen.findByText(profile.email);fireEvent(window,new Event('focus'));await waitFor(()=>expect(done).toBeDefined())
+ for(const state of ['hidden','visible','hidden']){Object.defineProperty(document,'visibilityState',{configurable:true,value:state});fireEvent(document,new Event('visibilitychange'))}
+ await act(async()=>done(profile));expect(api.me).toHaveBeenCalledTimes(2)
+ Object.defineProperty(document,'visibilityState',{configurable:true,value:'visible'});fireEvent(document,new Event('visibilitychange'))
+ await act(async()=>{});expect(api.me).toHaveBeenCalledTimes(3);expect(api.me).toHaveBeenLastCalledWith({entry:true})
+})
