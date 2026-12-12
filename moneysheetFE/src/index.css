@@ -665,3 +665,7 @@
 .quick-start-amount { display: flex; align-items: baseline; gap: 12px; border-bottom: 2px solid var(--primary); padding-bottom: 12px; }
 .prototype .quick-start-amount input { width: 0; flex: 1; min-width: 0; margin: 0; padding: 12px 4px; border: 0; border-radius: 0; box-shadow: none; background: transparent; color: var(--text); font-size: calc(32px + var(--font-size-adjustment, 0px)); font-weight: 700; text-align: right; }
 .quick-start-amount > span { flex-shrink: 0; font-size: calc(20px + var(--font-size-adjustment, 0px)); }
+
+.quick-start-content h1 { margin-bottom: 12px; }
+.quick-start-help { margin: 0 0 32px; color: var(--secondary); font-size: calc(14px + var(--font-size-adjustment, 0px)); line-height: 1.6; word-break: keep-all; }
+.quick-start-complete { width: 100%; min-height: 52px; margin: 32px 0 0; }
