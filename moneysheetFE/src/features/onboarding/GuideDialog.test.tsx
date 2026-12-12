@@ -1,5 +1,5 @@
 import { tutorialPages } from './tutorialPages'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import GuideDialog from './GuideDialog'
 import { OnboardingProvider, useOnboarding } from './OnboardingProvider'
@@ -42,4 +42,20 @@ it('centers the whole popup horizontally and vertically',()=>{
  vi.stubGlobal('innerWidth',1000);vi.stubGlobal('innerHeight',1000)
  try{start();const dialog=screen.getByRole('dialog');expect(dialog).toHaveStyle({left:'290px',top:'120px',width:'420px',height:'760px'})}
  finally{vi.unstubAllGlobals()}
+})
+
+it('shows only a minimal notice after budget setup and keeps the guide available later',async()=>{
+ localStorage.clear()
+ localStorage.setItem('moneysheet:onboarding:v1:notice-user','overview')
+ const finish=vi.fn()
+ render(<OnboardingProvider userId="notice-user"><OpenGuide/><GuideDialog onFinish={finish}/></OnboardingProvider>)
+ expect(screen.getByRole('alertdialog',{name:'준비가 끝났어요'})).toBeInTheDocument()
+ expect(screen.getByText('사용 가이드는 앱 설정에서 언제든 확인할 수 있어요.')).toBeInTheDocument()
+ expect(screen.queryByText('1 / 11')).not.toBeInTheDocument()
+ fireEvent.click(screen.getByRole('button',{name:'시작하기'}))
+ await waitFor(()=>expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+ expect(finish).toHaveBeenCalledOnce()
+ expect(localStorage.getItem('moneysheet:onboarding:v1:notice-user')).toBe('done')
+ fireEvent.click(screen.getByText('open'))
+ expect(screen.getByRole('heading',{name:'Moneysheet 사용 방법 가이드'})).toBeInTheDocument()
 })

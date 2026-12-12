@@ -3,10 +3,12 @@ import { useEffect, useRef, useState } from 'react'
 import { useOnboarding } from './OnboardingProvider'
 import { tutorialPages } from './tutorialPages'
 import TutorialCopy from './TutorialCopy'
+import FeedbackDialog from '../../components/FeedbackDialog'
 export default function GuideDialog({onFinish}:{onFinish?:()=>void}) {
  const guide=useOnboarding(),dialog=useRef<HTMLDialogElement>(null)
  const [index,setIndex]=useState(0),body=useRef<HTMLDivElement>(null),heading=useRef<HTMLHeadingElement>(null)
- const open=!!guide?.guideOpen
+ const notice=guide?.stage==='overview'
+ const open=!!guide?.guideOpen && !notice
  useEffect(()=>{
   const element=dialog.current
   if(!open||!element)return
@@ -26,6 +28,7 @@ export default function GuideDialog({onFinish}:{onFinish?:()=>void}) {
   return()=>{observer?.disconnect();window.removeEventListener('resize',position);window.removeEventListener('scroll',position,true);window.visualViewport?.removeEventListener('resize',position);window.visualViewport?.removeEventListener('scroll',position);if(element.open)element.close()}
  },[open])
  useEffect(()=>{if(open){if(body.current)body.current.scrollTop=0;heading.current?.focus({preventScroll:true})}},[index,open])
+ if(notice && guide) return <FeedbackDialog open mode="alert" title="준비가 끝났어요" description="사용 가이드는 앱 설정에서 언제든 확인할 수 있어요." confirmLabel="시작하기" onClose={() => { guide.closeGuide(true); onFinish?.() }}/>
  if(!open||!guide)return null
  const page=tutorialPages[index],last=index===tutorialPages.length-1
  const finish=(completed:boolean)=>{guide.closeGuide(completed);onFinish?.()}
