@@ -17,7 +17,7 @@ export function openStart() {
  }
 }
 export function backToDaily() {
- if (screen.queryByRole('main', { name: '첫 관리 시작일' })) fireEvent.click(screen.getByRole('button', { name: '뒤로가기' }))
+ if (screen.queryByRole('main', { name: '첫 관리 시작일' }) || screen.queryByRole('main', { name: '예산 입금 안내' })) fireEvent.click(screen.getByRole('button', { name: '뒤로가기' }))
  if (screen.queryByRole('main', { name: '예산 분배 방식' })) fireEvent.click(screen.getByRole('button', { name: '뒤로가기' }))
 }
 export function backToFixed() {
