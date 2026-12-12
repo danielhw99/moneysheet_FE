@@ -65,8 +65,8 @@ export default function QuickBudgetRecommendationScreen({ month, target, onBack,
     {([['월 ~ 금 하루 예산', 'weekday'], ['토요일 하루 예산', 'saturday'], ['일요일 하루 예산', 'sunday']] as const).map(([label, key]) => <label key={key} data-day={key}><span>{label.split('하루')[0]}<strong>하루</strong> 예산</span><div><MoneyInput aria-label={label} value={amounts[key]} onValueChange={value => { setAmounts(previous => ({ ...previous, [key]: value })); setFailure('') }} required maxLength={14}/><span>원</span></div></label>)}
    </fieldset>
    </div>
-   <section className="quick-recommend-summary" aria-label="편성된 예산" aria-live="polite">
-    <span hidden={transfer}>편성된 예산</span><strong ref={amountElement}>{totalValid ? won(total!) + '원' : '금액 확인'}</strong>
+   <section className="quick-recommend-summary" aria-label="편성된 월 예산" aria-live="polite">
+    <span hidden={transfer}>편성된 월 예산</span><strong ref={amountElement}>{totalValid ? won(total!) + '원' : '금액 확인'}</strong>
     {transfer && <h1 ref={heading} tabIndex={-1}>이 편성되었어요!</h1>}
    </section>
    {transfer && <p className="quick-transfer-message">이번달 사용할 예산을<br/><strong>메인 계좌로 옮겨주세요!</strong></p>}
