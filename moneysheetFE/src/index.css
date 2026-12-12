@@ -682,7 +682,7 @@
 .quick-recommend-fields input { width: 0; min-width: 0; flex: 1; text-align: right; }
 .quick-recommend-summary { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 12px 4px; background: transparent; border: 0; border-radius: 0; }
 
-.prototype .quick-recommend-fields input { min-height: 44px; padding: 8px 0; border: 0; border-radius: 4px; box-shadow: none; background: transparent; color: var(--text); font-size: calc(18px + var(--font-size-adjustment, 0px)); font-weight: 500; }
+.prototype .quick-recommend-fields input { min-height: 44px; padding: 8px 0; border: 0; border-bottom: 1px solid currentColor; border-radius: 0; box-shadow: none; background: transparent; color: var(--text); font-size: calc(18px + var(--font-size-adjustment, 0px)); font-weight: 500; }
 .quick-recommend-fields label[data-day="saturday"] { color: var(--blue); border-color: var(--blue); }
 .quick-recommend-fields label[data-day="sunday"] { color: var(--red); border-color: var(--red); }
 .prototype .quick-recommend-fields label[data-day="saturday"] input { color: var(--blue); }
