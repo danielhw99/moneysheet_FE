@@ -652,3 +652,8 @@
 .budget-start-screen { display: grid; place-items: center; padding: 24px; overflow-y: auto; }
 .budget-start-actions { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 320px; }
 .budget-start-actions > button { width: 100%; min-height: 52px; margin: 0; }
+
+.budget-start-content { width: 100%; max-width: 320px; text-align: center; }
+.budget-start-welcome { margin-bottom: 40px; }
+.budget-start-welcome img { display: block; width: 224px; max-width: 100%; height: auto; margin: 0 auto 24px; }
+.budget-start-welcome h1 { margin: 0; color: var(--text); font-size: calc(24px + var(--font-size-adjustment, 0px)); line-height: 1.55; font-weight: 700; word-break: keep-all; }
