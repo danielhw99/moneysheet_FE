@@ -18,10 +18,10 @@ type Props = {
 }
 export default function DetailedLivingBudgetFlow(props: Props) {
  const { month, target, setTarget, food, setFood, mode, setMode, startDate, setStartDate, startEditable, disabled, saving, error, onBack, onSave } = props
- const [page, setPage] = useState<'target' | 'daily' | 'payment'>('target')
+ const [page, setPage] = useState<'target' | 'daily' | 'payment' | 'start'>('target')
  const previousTarget = useRef(target.replace(/,/g, ''))
  const heading = useRef<HTMLHeadingElement>(null)
- useEffect(() => { if (page === 'payment') heading.current?.focus({ preventScroll: true }) }, [page])
+ useEffect(() => { if (page === 'payment' || page === 'start') heading.current?.focus({ preventScroll: true }) }, [page])
  const recommend = (amount: number) => {
   let valid = true
   try { budgetAmount(food.weekday); budgetAmount(food.saturday); budgetAmount(food.sunday) } catch { valid = false }
@@ -34,17 +34,24 @@ export default function DetailedLivingBudgetFlow(props: Props) {
  }
  if (page === 'target') return <QuickStartBudgetScreen title="한 달 생활 예산을 적어주세요" screenLabel="생활 예산 입력" backLabel="뒤로가기" amount={target} onAmountChange={setTarget} onBack={onBack} onNext={recommend}/>
  if (page === 'daily') return <QuickBudgetRecommendationScreen month={month} target={budgetAmount(target)} values={food} onValuesChange={setFood} showTransferNotice={false} backLabel="뒤로가기" onBack={() => setPage('target')} onComplete={async () => { setPage('payment') }}/>
- const preview = foodStartPreview(month, startDate, food, mode)
- return <main className="detail-shell budget-payment-screen" aria-label="예산 반영 방식">
+ if (page === 'payment') return <main className="detail-shell budget-payment-screen" aria-label="예산 반영 방식">
   <button type="button" className="icon-button quick-start-back" aria-label="뒤로가기" disabled={disabled} onClick={() => setPage('daily')}><svg viewBox="0 0 24 24" width="24" height="24" className="icon" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
-  <form onSubmit={onSave} noValidate className="budget-payment-content">
+  <form onSubmit={event => { event.preventDefault(); if (!disabled) setPage('start') }} noValidate className="budget-payment-content">
    <h1 ref={heading} tabIndex={-1}>예산을 어떻게 반영할까요?</h1>
    <fieldset className="budget-payment-options" disabled={disabled}><legend className="sr-only">생활 예산 반영 방식</legend>
     <label data-selected={mode === 'monthStart'}><input type="radio" name="budget-payment-mode" value="monthStart" checked={mode === 'monthStart'} onChange={() => setMode('monthStart')}/><span><strong>월초에 한 번에 반영</strong><small>이번 달 생활 예산을 한 번에 반영해요.</small></span></label>
     <label data-selected={mode === 'threeInstallments'}><input type="radio" name="budget-payment-mode" value="threeInstallments" checked={mode === 'threeInstallments'} onChange={() => setMode('threeInstallments')}/><span><strong>1·11·21일에 나눠 반영</strong><small>각 기간에 사용할 예산을 나눠 반영해요.</small></span></label>
    </fieldset>
+   <button type="submit" className="primary-button quick-start-complete" disabled={disabled}>다음</button>
+  </form>
+ </main>
+ const preview = foodStartPreview(month, startDate, food, mode)
+ return <main className="detail-shell budget-payment-screen" aria-label="첫 관리 시작일">
+  <button type="button" className="icon-button quick-start-back" aria-label="뒤로가기" disabled={disabled} onClick={() => setPage('payment')}><svg viewBox="0 0 24 24" width="24" height="24" className="icon" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+  <form onSubmit={onSave} noValidate className="budget-payment-content budget-start-date-content">
+   <h1 ref={heading} tabIndex={-1}>언제부터 관리할까요?</h1>
    <label className="field budget-payment-start"><span>첫 관리 시작일</span><input type="date" aria-label="생활 예산 시작일" aria-describedby="living-budget-start-help" value={startDate} min={month + '-01'} max={localDateValue(new Date())} required disabled={disabled || !startEditable} onChange={event => setStartDate(event.target.value)}/></label>
-   <p id="living-budget-start-help" className="form-help">시작일 이후의 예산만 반영돼요.<br/>다음 달부터는 1일부터 적용돼요.</p>
+   <p id="living-budget-start-help" className="form-help">선택한 날짜부터 예산을 반영해요.<br/>다음 달부터는 1일부터 적용돼요.</p>
    {preview && <section className="quick-recommend-summary" aria-label="생활 예산 예상 금액"><span>편성된 예산</span><strong>{won(preview.total)}원</strong></section>}
    {error && <p className="field-error" role="alert">{error}</p>}
    <button type="submit" className="primary-button quick-start-complete" disabled={disabled} aria-busy={saving}>{saving ? '저장 중…' : '완료'}</button>

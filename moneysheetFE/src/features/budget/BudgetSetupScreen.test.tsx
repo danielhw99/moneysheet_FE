@@ -1,4 +1,4 @@
-import { openDaily, openPayment, backToDaily, backToFixed, finishSetup } from '../../test/budgetSetupFlow'
+import { openDaily, openPayment, openStart, backToDaily, backToFixed, finishSetup } from '../../test/budgetSetupFlow'
 import { mockDialog } from '../../test/mockDialog'
 import type { BudgetPreparation } from '../../data/budgetApi'
 import { OnboardingProvider, useOnboarding } from '../onboarding/OnboardingProvider'
@@ -227,7 +227,7 @@ it('links start-date help and displays a missing saved category as unavailable',
  expect(screen.queryByText('카테고리 확인 중…')).not.toBeInTheDocument()
  fireEvent.click(screen.getByRole('button',{name:'다음'}))
     openDaily()
- openPayment(); const input=screen.getByLabelText('생활 예산 시작일');expect(input).toHaveAttribute('aria-describedby','living-budget-start-help');expect(document.getElementById('living-budget-start-help')).toBeInTheDocument()
+ openStart(); const input=screen.getByLabelText('생활 예산 시작일');expect(input).toHaveAttribute('aria-describedby','living-budget-start-help');expect(document.getElementById('living-budget-start-help')).toBeInTheDocument()
 })
 
 mockDialog()

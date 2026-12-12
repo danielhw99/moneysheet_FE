@@ -9,7 +9,12 @@ export function openPayment() {
  openDaily()
  if (screen.queryByRole('main', { name: '하루 예산 추천' })) fireEvent.click(screen.getByRole('button', { name: '다음' }))
 }
+export function openStart() {
+ openPayment()
+ if (screen.queryByRole('main', { name: '예산 반영 방식' })) fireEvent.click(screen.getByRole('button', { name: '다음' }))
+}
 export function backToDaily() {
+ if (screen.queryByRole('main', { name: '첫 관리 시작일' })) fireEvent.click(screen.getByRole('button', { name: '뒤로가기' }))
  if (screen.queryByRole('main', { name: '예산 반영 방식' })) fireEvent.click(screen.getByRole('button', { name: '뒤로가기' }))
 }
 export function backToFixed() {
@@ -17,4 +22,4 @@ export function backToFixed() {
  if (screen.queryByRole('main', { name: '하루 예산 추천' })) fireEvent.click(screen.getByRole('button', { name: '뒤로가기' }))
  if (screen.queryByRole('main', { name: '생활 예산 입력' })) fireEvent.click(screen.getByRole('button', { name: '뒤로가기' }))
 }
-export function finishSetup() { openPayment(); fireEvent.click(screen.getByRole('button', { name: '완료' })) }
+export function finishSetup() { openStart(); fireEvent.click(screen.getByRole('button', { name: '완료' })) }
