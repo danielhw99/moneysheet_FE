@@ -590,10 +590,6 @@
 .tutorial-actions { flex-shrink:0; display:flex; gap:10px; padding:12px 18px max(12px,env(safe-area-inset-bottom,0px)); border-top:1px solid var(--divider); background:var(--background); }
 .tutorial-actions .primary-button { flex:1; width:auto; margin:0; }
 .tutorial-actions button { white-space:normal; }
-.tutorial-welcome { display:flex; flex-direction:column; min-height:0; }
-.tutorial-welcome .tutorial-body { text-align:center; }
-.welcome-brand { letter-spacing:3px; font-weight:700; margin-top:24px; }
-.welcome-symbol { font-size: calc(64px + var(--font-size-adjustment, 0px)); color:var(--accent-ink, #397a60); margin:32px auto; }
 
 /* Compact confirmed items in monthly budget preparation. */
 .setup-saved-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -652,3 +648,7 @@
 .daily-content .panel-scroll, .daily-content .fixed-scroll { padding-bottom: 52px; scroll-padding-bottom: 52px; }
 .daily-content .panel-add { position: absolute; right: 8px; bottom: 8px; z-index: 2; width: max-content; max-width: calc(100% - 16px); height: 36px; min-height: 36px; margin: 0; padding: 0 12px; }
 .daily-content .panel-add::after { content: ''; position: absolute; inset: -4px; }
+
+.budget-start-screen { display: grid; place-items: center; padding: 24px; overflow-y: auto; }
+.budget-start-actions { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 320px; }
+.budget-start-actions > button { width: 100%; min-height: 52px; margin: 0; }

@@ -2,6 +2,7 @@ import { useDataQuery } from '../../data/useDataQuery'
 import { useUnsavedChanges } from '../../navigation/BackNavigation'
 import { useOnboarding } from '../onboarding/OnboardingProvider'
 import SetupGuide from '../onboarding/SetupGuide'
+import BudgetStartScreen from '../onboarding/BudgetStartScreen'
 import { useEffect, useRef, useState } from 'react'
 import QueryStatus from '../../components/QueryStatus'
 import Header from '../../components/Header'
@@ -112,7 +113,7 @@ export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: 
     } catch (error) { setError(errorMessage(error)) }
   }
   const change = (key: number, patch: Partial<DraftItem>) => { setError(''); setRows(previous => previous.map(row => row.key === key ? { ...row, item: { ...row.item, ...patch } } : row)) }
-  if(draft && guide?.stage==='setup' && !guide.welcomeSeen) return <main className="detail-shell tutorial-welcome"><div className="tutorial-body"><p className="welcome-brand">MONEY SHEET</p><h1>당신의 모든 지출을 놓치고 싶지 않으신가요?</h1><div className="welcome-symbol" aria-hidden="true">₩</div><p>한 달간 어디에 소비할지 먼저 정해두어 과소비 하지 않도록 도와드리는 Moneysheet</p><p>고정비부터 식비, 여유비까지 미리 계획하고 소비하세요</p></div><footer className="tutorial-actions"><button className="primary-button" onClick={guide.startSetup}>시작하기</button></footer></main>
+  if(draft && guide?.stage==='setup' && !guide.welcomeSeen) return <BudgetStartScreen onDetailedSetup={guide.startSetup}/>
   return <main className="detail-shell budget-detail budget-setup-screen" data-back-preserves-input={step === 1}><Header title="월 예산 준비" onBack={() => { if (working.current) return; if (step === 1) previous(); else onCancel() }} />
     {readOnly && <p role="alert">현재 월만 예산을 준비할 수 있어요.</p>}
     {!draft && !readOnly && <QueryStatus loading={loading} error={error} retry={() => setAttempt(value => value + 1)} />}
