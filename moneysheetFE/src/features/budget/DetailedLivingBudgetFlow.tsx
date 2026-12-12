@@ -60,7 +60,7 @@ export default function DetailedLivingBudgetFlow(props: Props) {
  return <main className="detail-shell budget-payment-screen" aria-label="첫 관리 시작일">
   <button type="button" className="icon-button quick-start-back" aria-label="뒤로가기" disabled={disabled} onClick={() => setPage('payment')}><svg viewBox="0 0 24 24" width="24" height="24" className="icon" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
   <form onSubmit={onSave} noValidate className="budget-payment-content budget-start-date-content">
-   <h1 ref={heading} tabIndex={-1}>언제부터 관리할까요?</h1>
+   <h1 ref={heading} tabIndex={-1}>언제부터 예산 책정할까요?</h1>
    <label className="field budget-payment-start"><input type="date" aria-label="생활 예산 시작일" value={startDate} min={month + '-01'} max={localDateValue(new Date())} required disabled={disabled || !startEditable} onChange={event => setStartDate(event.target.value)}/></label>
    {preview && <section className="quick-recommend-summary" aria-label="생활 예산 예상 금액"><span>편성된 월 예산</span><strong>{won(preview.total)}원</strong></section>}
    {error && <p className="field-error" role="alert">{error}</p>}
