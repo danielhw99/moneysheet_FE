@@ -1,14 +1,15 @@
-import { useEffect, useId, useRef, useState, type RefObject } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { errorMessage } from '../data/DataProvider'
 
 type Props = {
+ children?: ReactNode;
  open: boolean; mode: 'confirm' | 'alert'; title: string; description: string;
  confirmLabel?: string; cancelLabel?: string; danger?: boolean; confirmDisabled?: boolean;
  onConfirm?: () => void | Promise<void>; onClose: () => void;
  fallbackFocusRef?: RefObject<HTMLElement | null>;
  focusAfterConfirm?: 'trigger' | 'fallback';
 }
-export default function FeedbackDialog({open,mode,title,description,confirmLabel='확인',cancelLabel='취소',danger=false,confirmDisabled=false,onConfirm,onClose,fallbackFocusRef,focusAfterConfirm='trigger'}:Props) {
+export default function FeedbackDialog({children,open,mode,title,description,confirmLabel='확인',cancelLabel='취소',danger=false,confirmDisabled=false,onConfirm,onClose,fallbackFocusRef,focusAfterConfirm='trigger'}:Props) {
  const dialog=useRef<HTMLDialogElement>(null),initialFocus=useRef<HTMLButtonElement>(null)
  const progressFocus=useRef<HTMLParagraphElement>(null)
  const epoch=useRef(0),working=useRef(false)
@@ -64,6 +65,7 @@ export default function FeedbackDialog({open,mode,title,description,confirmLabel
   }}>
   <div className="feedback-dialog-body">
    <h2 id={`${id}-title`}>{title}</h2><p id={`${id}-description`}>{description}</p>
+   {children}
    {error&&<p className="field-error" role="alert">{error}</p>}
    {busy&&<p ref={progressFocus} className="form-help" role="status" tabIndex={0}>처리 중…</p>}
   </div>

@@ -701,3 +701,6 @@
 .quick-recommend-screen[data-step="transfer"] :is(.quick-recommend-summary h1, .quick-transfer-message) { opacity: 1; transition: opacity 240ms ease; }
 .quick-recommend-screen[data-step="transfer"][data-moving="true"] :is(.quick-recommend-summary h1, .quick-transfer-message) { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .quick-recommend-screen[data-step="transfer"] :is(.quick-recommend-summary h1, .quick-transfer-message) { transition: none; } }
+
+.budget-guide-location { width: 100%; max-width: 220px; margin: 20px auto 0; }
+.budget-guide-location img { display: block; width: 100%; height: auto; border: 1px solid var(--divider); border-radius: 12px; }

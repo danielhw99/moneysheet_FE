@@ -51,6 +51,7 @@ it('shows only a minimal notice after budget setup and keeps the guide available
  render(<OnboardingProvider userId="notice-user"><OpenGuide/><GuideDialog onFinish={finish}/></OnboardingProvider>)
  expect(screen.getByRole('alertdialog',{name:'준비가 끝났어요'})).toBeInTheDocument()
  expect(screen.getByText('사용 가이드는 앱 설정에서 언제든 확인할 수 있어요.')).toBeInTheDocument()
+ expect(screen.getByRole('img',{name:'앱 설정 메뉴에서 빨간 네모로 강조한 사용 가이드'})).toHaveAttribute('src',expect.stringContaining('guides/usage-guide-location.png'))
  expect(screen.queryByText('1 / 11')).not.toBeInTheDocument()
  fireEvent.click(screen.getByRole('button',{name:'시작하기'}))
  await waitFor(()=>expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
