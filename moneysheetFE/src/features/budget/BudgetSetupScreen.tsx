@@ -6,7 +6,7 @@ import type { DailyFoodAmounts } from '../onboarding/quickBudgetRecommendation'
 import { useEffect, useRef, useState } from 'react'
 import QueryStatus from '../../components/QueryStatus'
 import Header from '../../components/Header'
-import FoodSettingsFields from './FoodSettingsFields'
+import DetailedLivingBudgetFlow from './DetailedLivingBudgetFlow'
 import type { FoodPaymentMode } from '../../data/models'
 import MoneyInput from '../../components/MoneyInput'
 import CategoryPicker from '../../components/CategoryPicker'
@@ -32,11 +32,11 @@ export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: 
   const [food, setFood] = useState({ weekday: '', saturday: '', sunday: '' })
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const [target, setTarget] = useState('')
   const [step, setStep] = useState<0 | 1>(0)
   const working = useRef(false)
   const content = useRef<HTMLDivElement>(null)
   const fixedTitle = useRef<HTMLHeadingElement>(null)
-  const foodTitle = useRef<HTMLHeadingElement>(null)
   const sequence = useRef(0)
   const readOnly = month !== currentMonth()
   const [attempt, setAttempt] = useState(0)
@@ -61,6 +61,8 @@ export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: 
       setMode(value.food.paymentMode)
       setFoodStartDate(value.foodStartDate)
       setRows(value.items.map(item => ({ key: sequence.current++, item, amount: item.amount === null ? '' : String(item.amount) })))
+      const initialPreview = foodStartPreview(month, value.foodStartDate, { weekday: value.food.weekday === null ? '' : String(value.food.weekday), saturday: value.food.saturday === null ? '' : String(value.food.saturday), sunday: value.food.sunday === null ? '' : String(value.food.sunday) }, value.food.paymentMode)
+      setTarget(initialPreview ? initialPreview.total.toLocaleString('ko-KR') : '')
       setFood({ weekday: value.food.weekday === null ? '' : String(value.food.weekday), saturday: value.food.saturday === null ? '' : String(value.food.saturday), sunday: value.food.sunday === null ? '' : String(value.food.sunday) })
     }).catch(error => { if (active) setError(errorMessage(error)) })
       .finally(() => { if (active) setLoading(false) })
@@ -69,8 +71,7 @@ export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: 
   useEffect(() => {
     if (!draft) return
     if (content.current) content.current.scrollTop = 0
-    const title = step === 0 ? fixedTitle : foodTitle
-    title.current?.focus({ preventScroll: true })
+    if (step === 0) fixedTitle.current?.focus({ preventScroll: true })
   }, [step, draft, guide?.welcomeSeen])
   const fixedItems = () => rows.map(({ item, amount }, index) => {
     if (!item.name.trim() || [...item.name.trim()].length > 100) throw new Error(`고정비 ${index + 1}: 항목명을 1~100자로 입력해 주세요.`)
@@ -78,7 +79,6 @@ export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: 
     catch (error) { throw new Error(`고정비 ${index + 1}: ${errorMessage(error)}`) }
   })
   useUnsavedChanges(!!draft && (mode !== draft.food.paymentMode || foodStartDate !== draft.foodStartDate || JSON.stringify(rows.map(row => ({name:row.item.name,categoryId:row.item.categoryId,amount:row.amount.replace(/,/g, '')}))) !== JSON.stringify(draft.items.map(item => ({name:item.name,categoryId:item.categoryId,amount:item.amount === null ? '' : String(item.amount)}))) || (['weekday','saturday','sunday'] as const).some(key => food[key].replace(/,/g, '') !== (draft.food[key] === null ? '' : String(draft.food[key])))))
-  const preview=foodStartPreview(month,foodStartDate,food,mode)
   const blocked = pending || saving || loading || readOnly
   const advance = () => {
     if (blocked || !draft || working.current) return
@@ -94,7 +94,7 @@ export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: 
     try {
       let items: ReturnType<typeof fixedItems>
       try { items = fixedItems() } catch (error) { setStep(0); throw error }
-      if(!validDate(foodStartDate)||foodStartDate.slice(0,7)!==month||foodStartDate>localDateValue(new Date())||(!draft.foodStartDateEditable&&foodStartDate!==draft.foodStartDate))throw new Error('식비 시작일을 확인해 주세요.')
+      if(!validDate(foodStartDate)||foodStartDate.slice(0,7)!==month||foodStartDate>localDateValue(new Date())||(!draft.foodStartDateEditable&&foodStartDate!==draft.foodStartDate))throw new Error('생활 예산 시작일을 확인해 주세요.')
       working.current = true; setSaving(true)
       await mutate(api => api.setupBudget(month, { items, foodStartDate,food: {paymentMode:mode,weekday:budgetAmount(food.weekday),saturday:budgetAmount(food.saturday),sunday:budgetAmount(food.sunday)} }))
       onDone(true)
@@ -122,10 +122,10 @@ export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: 
     } finally { working.current = false; setSaving(false) }
   }
   if(draft && guide?.stage==='setup' && !guide.welcomeSeen) return <BudgetStartScreen month={month} onDetailedSetup={guide.startSetup} onQuickComplete={saveQuick}/>
-  return <main className="detail-shell budget-detail budget-setup-screen" data-setup-step={step} data-back-preserves-input={step === 1}><Header title={step === 0 ? '' : '월 예산 준비'} onBack={() => { if (working.current) return; if (step === 1) previous(); else onCancel() }} />
+  return <div role={step === 0 ? 'main' : undefined} className="detail-shell budget-detail budget-setup-screen" data-setup-step={step} data-back-preserves-input={step === 1}>{step === 0 && <Header title="" onBack={() => { if (working.current) return; onCancel() }} />}
     {readOnly && <p role="alert">현재 월만 예산을 준비할 수 있어요.</p>}
     {!draft && !readOnly && <QueryStatus loading={loading} error={error} retry={() => setAttempt(value => value + 1)} />}
-    {draft && <form className="record-form setup-form" onSubmit={save} noValidate>
+    {draft && <form hidden={step !== 0} className="record-form setup-form" onSubmit={save} noValidate>
       <fieldset className="form-fields setup-fields" disabled={blocked}>
         <div className="setup-content" ref={content}>
           <section className="setup-panel setup-fixed" aria-label="고정비 설정" hidden={step !== 0}>
@@ -152,24 +152,18 @@ export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: 
             </div>
             <button className="primary-button add-budget" type="button" onClick={() => { setError(''); setRows(previous => [...previous, { key: sequence.current++, item: { id: null, name: '', categoryId: null, amount: null }, amount: '' }]) }}>+ 고정비 추가</button>
           </section>
-          <section className="setup-panel setup-food" aria-label="식비 설정" hidden={step !== 1}>
-            <div className="setup-panel-head"><h2 ref={foodTitle} tabIndex={-1}>식비 설정 <small>Moneysheet 만의 월 식비 예산 세팅 안내입니다.</small></h2></div>
-            <label className="field"><span>첫 달 사용 시작일을 선택하세요</span><input type="date" aria-label="식비 시작일" aria-describedby="food-start-help" required value={foodStartDate} min={month+'-01'} max={localDateValue(new Date())} disabled={blocked||!draft.foodStartDateEditable} onChange={e=>{setError('');setFoodStartDate(e.target.value)}} /></label>
-            <p id="food-start-help" className="form-help">📍Moneysheet를 시작한 첫 달 식비 시작일을 결정해주세요.<br/>오늘이 1일이 아니라면, 다음 달 부터는 자동으로 1일부터 적용돼요.</p>
-            <FoodSettingsFields mode={mode} setMode={value=>{setError('');setMode(value)}} amounts={food} setAmounts={value=>{setError('');setFood(value)}} disabled={blocked}/>
-            {preview&&<aside className="notice" aria-label="식비 예상 금액">이번 달 식비 예산 {won(preview.total)}원 · 첫 반영 금액 {won(preview.first)}원</aside>}
-          </section>
+
         </div>
         {error && <p className="query-status setup-error" role="alert">{error}</p>}
-        <div className="setup-actions">{step === 1 && <p className="form-help">언제든 식비 예산을 수정할 수 있습니다.</p>}
+        <div className="setup-actions">
           <div className="setup-action-buttons">
-            {step === 1 && <button className="secondary-button" type="button" onClick={previous}>이전</button>}
-            {step === 0 ? <button className="primary-button" type="submit">다음</button> : <button className="primary-button" type="submit" aria-busy={saving}>{saving ? '저장 중…' : '예산 저장'}</button>}
+            <button className="primary-button" type="submit">다음</button>
           </div>
         </div>
       </fieldset>
     </form>}
-  </main>
+    {draft && step === 1 && <DetailedLivingBudgetFlow month={month} target={target} setTarget={setTarget} food={food} setFood={value => { setError(''); setFood(value) }} mode={mode} setMode={value => { setError(''); setMode(value) }} startDate={foodStartDate} setStartDate={value => { setError(''); setFoodStartDate(value) }} startEditable={draft.foodStartDateEditable} disabled={blocked} saving={saving} error={error} onBack={previous} onSave={event => { void save(event) }}/>}
+  </div>
 }
 
 function SavedCategoryName({id}:{id:string}) {

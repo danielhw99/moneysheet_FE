@@ -3,15 +3,19 @@ import MoneyInput from '../../components/MoneyInput'
 import { budgetAmount } from '../budget/budgetInput'
 import { errorMessage } from '../../data/DataProvider'
 import { won } from '../../utils/money'
+import type { FoodAmounts } from '../budget/FoodSettingsFields'
 import { monthDayCounts, monthlyFoodTotal, recommendDailyFood, type DailyFoodAmounts } from './quickBudgetRecommendation'
 
-export default function QuickBudgetRecommendationScreen({ month, target, onBack, onComplete }: {
- month: string; target: number; onBack: () => void; onComplete: (food: DailyFoodAmounts) => Promise<void>;
+export default function QuickBudgetRecommendationScreen({ month, target, onBack, onComplete, values, onValuesChange, showTransferNotice = true, backLabel }: {
+ month: string; target: number; onBack: () => void; onComplete: (food: DailyFoodAmounts) => Promise<void>; values?: FoodAmounts; onValuesChange?: (value: FoodAmounts) => void; showTransferNotice?: boolean; backLabel?: string;
 }) {
- const [amounts, setAmounts] = useState(() => {
+ const [localAmounts, setLocalAmounts] = useState(() => {
+  if (values) return values
   const food = recommendDailyFood(month, target)
   return { weekday: food.weekday.toLocaleString('ko-KR'), saturday: food.saturday.toLocaleString('ko-KR'), sunday: food.sunday.toLocaleString('ko-KR') }
  })
+ const amounts = values ?? localAmounts
+ const setAmounts = (change: (previous: FoodAmounts) => FoodAmounts) => { const next = change(amounts); if (onValuesChange) onValuesChange(next); else setLocalAmounts(next) }
  const [transfer, setTransfer] = useState(false), [moving, setMoving] = useState(false)
  const content = useRef<HTMLDivElement>(null), amountElement = useRef<HTMLElement>(null)
  const previousAmount = useRef<DOMRect | null>(null), contentHeight = useRef(0)
@@ -52,7 +56,7 @@ export default function QuickBudgetRecommendationScreen({ month, target, onBack,
   finally { working.current = false; setSaving(false) }
  }
  return <main className="detail-shell quick-recommend-screen" aria-label={transfer ? "예산 이동 안내" : "하루 예산 추천"} data-step={transfer ? "transfer" : "recommend"} data-moving={moving}>
-  <button type="button" className="icon-button quick-start-back" aria-label={transfer ? "예산 편성으로 돌아가기" : "월 예산 다시 입력"} disabled={saving || moving} onClick={() => { if (transfer) { setTransfer(false); setFailure('') } else onBack() }}><svg viewBox="0 0 24 24" width="24" height="24" className="icon" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+  <button type="button" className="icon-button quick-start-back" aria-label={backLabel ?? (transfer ? "예산 편성으로 돌아가기" : "월 예산 다시 입력")} disabled={saving || moving} onClick={() => { if (transfer) { setTransfer(false); setFailure('') } else onBack() }}><svg viewBox="0 0 24 24" width="24" height="24" className="icon" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
   <div ref={content} className="quick-recommend-content" style={transfer ? { minHeight: contentHeight.current } : undefined}>
    <div className="quick-recommend-editor" hidden={transfer}>
    <header><h1 ref={heading} tabIndex={-1}>이렇게 편성해 보세요</h1><p className="quick-start-help">입력하신 월 예산에 맞춰<br/>하루 예산을 추천했어요.</p></header>
@@ -67,7 +71,7 @@ export default function QuickBudgetRecommendationScreen({ month, target, onBack,
    {transfer && <p className="quick-transfer-message">이번달 사용할 예산을<br/><strong>메인 계좌로 옮겨주세요!</strong></p>}
    {failure && <p className="field-error" role="alert">{failure}</p>}
    {!totalValid && <p className="field-error" role="status">하루 예산은 1원 이상, 월 합계는 9,999,999,999원 이하로 입력해 주세요.</p>}
-   <button ref={startButton} style={transfer ? { position: 'absolute', top: buttonTop.current, left: 0, width: '100%', margin: 0 } : undefined} className="primary-button quick-start-complete" type="button" disabled={saving || moving || !totalValid} aria-busy={saving} onClick={() => { if (transfer) void save(); else showTransfer() }}>{saving ? '저장 중…' : transfer ? '완료' : '다음'}</button>
+   <button ref={startButton} style={transfer ? { position: 'absolute', top: buttonTop.current, left: 0, width: '100%', margin: 0 } : undefined} className="primary-button quick-start-complete" type="button" disabled={saving || moving || !totalValid} aria-busy={saving} onClick={() => { if (transfer || !showTransferNotice) void save(); else showTransfer() }}>{saving ? '저장 중…' : transfer ? '완료' : '다음'}</button>
   </div>
  </main>
 }

@@ -1,0 +1,20 @@
+import { fireEvent, screen } from '@testing-library/react'
+export function openDaily() {
+ const input = screen.queryByRole('textbox', { name: '한 달 생활 예산을 적어주세요' }) as HTMLInputElement | null
+ if (!input) return
+ if (!input.value) fireEvent.change(input, { target: { value: '330000' } })
+ fireEvent.click(screen.getByRole('button', { name: '다음' }))
+}
+export function openPayment() {
+ openDaily()
+ if (screen.queryByRole('main', { name: '하루 예산 추천' })) fireEvent.click(screen.getByRole('button', { name: '다음' }))
+}
+export function backToDaily() {
+ if (screen.queryByRole('main', { name: '예산 반영 방식' })) fireEvent.click(screen.getByRole('button', { name: '뒤로가기' }))
+}
+export function backToFixed() {
+ backToDaily()
+ if (screen.queryByRole('main', { name: '하루 예산 추천' })) fireEvent.click(screen.getByRole('button', { name: '뒤로가기' }))
+ if (screen.queryByRole('main', { name: '생활 예산 입력' })) fireEvent.click(screen.getByRole('button', { name: '뒤로가기' }))
+}
+export function finishSetup() { openPayment(); fireEvent.click(screen.getByRole('button', { name: '완료' })) }
