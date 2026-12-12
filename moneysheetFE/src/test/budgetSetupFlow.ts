@@ -11,11 +11,11 @@ export function openPayment() {
 }
 export function openStart() {
  openPayment()
- if (screen.queryByRole('main', { name: '예산 반영 방식' })) fireEvent.click(screen.getByRole('button', { name: '다음' }))
+ if (screen.queryByRole('main', { name: '예산 분배 방식' })) fireEvent.click(screen.getByRole('button', { name: '다음' }))
 }
 export function backToDaily() {
  if (screen.queryByRole('main', { name: '첫 관리 시작일' })) fireEvent.click(screen.getByRole('button', { name: '뒤로가기' }))
- if (screen.queryByRole('main', { name: '예산 반영 방식' })) fireEvent.click(screen.getByRole('button', { name: '뒤로가기' }))
+ if (screen.queryByRole('main', { name: '예산 분배 방식' })) fireEvent.click(screen.getByRole('button', { name: '뒤로가기' }))
 }
 export function backToFixed() {
  backToDaily()

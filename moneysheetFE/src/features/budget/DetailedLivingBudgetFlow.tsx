@@ -34,13 +34,13 @@ export default function DetailedLivingBudgetFlow(props: Props) {
  }
  if (page === 'target') return <QuickStartBudgetScreen title="한 달 생활 예산을 적어주세요" screenLabel="생활 예산 입력" backLabel="뒤로가기" amount={target} onAmountChange={setTarget} onBack={onBack} onNext={recommend}/>
  if (page === 'daily') return <QuickBudgetRecommendationScreen month={month} target={budgetAmount(target)} values={food} onValuesChange={setFood} showTransferNotice={false} backLabel="뒤로가기" onBack={() => setPage('target')} onComplete={async () => { setPage('payment') }}/>
- if (page === 'payment') return <main className="detail-shell budget-payment-screen" aria-label="예산 반영 방식">
+ if (page === 'payment') return <main className="detail-shell budget-payment-screen" aria-label="예산 분배 방식">
   <button type="button" className="icon-button quick-start-back" aria-label="뒤로가기" disabled={disabled} onClick={() => setPage('daily')}><svg viewBox="0 0 24 24" width="24" height="24" className="icon" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
   <form onSubmit={event => { event.preventDefault(); if (!disabled) setPage('start') }} noValidate className="budget-payment-content">
-   <h1 ref={heading} tabIndex={-1}>예산을 어떻게 반영할까요?</h1>
-   <fieldset className="budget-payment-options" disabled={disabled}><legend className="sr-only">생활 예산 반영 방식</legend>
-    <label data-selected={mode === 'monthStart'}><input type="radio" name="budget-payment-mode" value="monthStart" checked={mode === 'monthStart'} onChange={() => setMode('monthStart')}/><span><strong>월초에 한 번에 반영</strong><small>이번 달 생활 예산을 한 번에 반영해요.</small></span></label>
-    <label data-selected={mode === 'threeInstallments'}><input type="radio" name="budget-payment-mode" value="threeInstallments" checked={mode === 'threeInstallments'} onChange={() => setMode('threeInstallments')}/><span><strong>1·11·21일에 나눠 반영</strong><small>각 기간에 사용할 예산을 나눠 반영해요.</small></span></label>
+   <h1 ref={heading} tabIndex={-1}>예산을 어떻게 분배할까요?</h1>
+   <fieldset className="budget-payment-options" disabled={disabled}><legend className="sr-only">생활 예산 분배 방식</legend>
+    <label data-selected={mode === 'monthStart'}><input type="radio" name="budget-payment-mode" value="monthStart" checked={mode === 'monthStart'} onChange={() => setMode('monthStart')}/><span><strong>월초에 한 번에 생활 예산비를 전부 입금</strong><small>생활 예산비를 나누어 입금하지 않고 한 번에 입금해요.</small></span></label>
+    <label data-selected={mode === 'threeInstallments'}><input type="radio" name="budget-payment-mode" value="threeInstallments" checked={mode === 'threeInstallments'} onChange={() => setMode('threeInstallments')}/><span><strong>세 번에 나누어 생활 예산비를 분할 입금</strong><small>1일, 11일, 21일에 예산을 금액에 맞추어 입금해요.</small></span></label>
    </fieldset>
    <button type="submit" className="primary-button quick-start-complete" disabled={disabled}>다음</button>
   </form>
