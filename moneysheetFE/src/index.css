@@ -727,9 +727,13 @@
 .budget-payment-content > h1 { font-size: calc(22px + var(--font-size-adjustment, 0px)); line-height: 1.6; text-align: center; font-weight: 600; margin: 0 0 32px; word-break: keep-all; }
 .budget-payment-content > h1:focus { outline: none; }
 .budget-payment-options { display: grid; gap: 14px; border: 0; padding: 0; margin: 0 0 28px; min-width: 0; }
-.budget-payment-options label { display: flex; gap: 14px; align-items: center; border: 1px solid var(--divider); border-radius: 18px; padding: 20px 16px; background: var(--background); cursor: pointer; }
+.budget-payment-options label { position: relative; display: flex; gap: 14px; align-items: center; border: 1px solid var(--divider); border-radius: 18px; padding: 20px 16px; background: var(--background); cursor: pointer; }
 .budget-payment-options label[data-selected="true"] { border-color: var(--primary); background: var(--primary-soft); }
-.budget-payment-options input { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--primary); }
+.budget-payment-options input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.budget-payment-options label:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 4px; }
+.budget-payment-options label:has(input:disabled) { cursor: default; }
+.budget-payment-art { width: 52px; height: 52px; flex: 0 0 52px; object-fit: contain; }
+.budget-payment-options label > span { min-width: 0; }
 .budget-payment-options span { display: grid; gap: 8px; }
 .budget-payment-options strong { font-size: calc(15px + var(--font-size-adjustment, 0px)); }
 .budget-payment-options small { color: var(--secondary); font-size: calc(12px + var(--font-size-adjustment, 0px)); line-height: 1.6; }
