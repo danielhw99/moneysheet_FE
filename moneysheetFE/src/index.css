@@ -669,3 +669,35 @@
 .quick-start-content h1 { margin-bottom: 12px; }
 .quick-start-help { margin: 0 0 32px; color: var(--secondary); font-size: calc(14px + var(--font-size-adjustment, 0px)); line-height: 1.6; word-break: keep-all; }
 .quick-start-complete { width: 100%; min-height: 52px; margin: 32px 0 0; }
+
+.quick-recommend-screen { padding: 88px 24px 28px; overflow-y: auto; background: var(--surface); }
+.quick-recommend-content { width: 100%; max-width: 360px; margin: 0 auto; }
+.quick-recommend-content header { text-align: center; }
+.quick-recommend-content h1 { margin: 0 0 12px; font-size: calc(22px + var(--font-size-adjustment, 0px)); line-height: 1.5; font-weight: 600; word-break: keep-all; }
+.quick-recommend-fields { display: grid; gap: 0; padding: 0 16px; margin: 0 0 24px; border: 1px solid var(--divider); border-radius: 20px; background: var(--background); min-width: 0; }
+.quick-recommend-fields label { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); align-items: center; gap: 12px; padding: 20px 0; }
+.quick-recommend-fields label + label { border-top: 1px solid var(--divider); }
+.quick-recommend-fields label > span { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; font-size: calc(14px + var(--font-size-adjustment, 0px)); font-weight: 500; word-break: keep-all; }
+.quick-recommend-fields small { color: var(--secondary); font-size: calc(12px + var(--font-size-adjustment, 0px)); font-weight: 400; }
+.quick-recommend-fields label > div { display: flex; align-items: center; gap: 8px; }
+.quick-recommend-fields input { width: 0; min-width: 0; flex: 1; text-align: right; }
+.quick-recommend-summary { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 12px 4px; background: transparent; border: 0; border-radius: 0; }
+
+.prototype .quick-recommend-fields input { min-height: 44px; padding: 8px 0; border: 0; border-radius: 4px; box-shadow: none; background: transparent; color: var(--text); font-size: calc(18px + var(--font-size-adjustment, 0px)); font-weight: 500; }
+.quick-recommend-summary > span { color: var(--secondary); font-size: calc(14px + var(--font-size-adjustment, 0px)); }
+.quick-recommend-summary > strong { color: var(--primary-dark); font-size: calc(22px + var(--font-size-adjustment, 0px)); font-weight: 700; }
+.quick-recommend-content > .quick-start-complete { border-radius: 16px; }
+@media (max-width: 360px) { .quick-recommend-fields label { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 16px 0; } .quick-recommend-fields label > span { flex-direction: row; justify-content: space-between; } }
+
+.quick-recommend-summary > strong { transform-origin: top left; }
+.quick-recommend-screen[data-step="transfer"] .quick-recommend-content { position: relative; display: flex; flex-direction: column; }
+.quick-recommend-screen[data-step="transfer"] .quick-recommend-summary { display: block; padding: 0; text-align: center; }
+.quick-recommend-screen[data-step="transfer"] .quick-recommend-summary > strong { display: inline-block; font-size: calc(32px + var(--font-size-adjustment, 0px)); }
+.quick-recommend-screen[data-step="transfer"] .quick-recommend-summary h1 { margin: 8px 0 0; font-size: calc(22px + var(--font-size-adjustment, 0px)); font-weight: 500; }
+.quick-transfer-message { margin: 64px 0 32px; text-align: center; font-size: calc(18px + var(--font-size-adjustment, 0px)); line-height: 1.9; word-break: keep-all; }
+.quick-transfer-message strong { font-weight: 600; }
+.quick-recommend-screen[data-step="transfer"] .quick-start-complete { margin-top: auto; }
+
+.quick-recommend-screen[data-step="transfer"] :is(.quick-recommend-summary h1, .quick-transfer-message) { opacity: 1; transition: opacity 240ms ease; }
+.quick-recommend-screen[data-step="transfer"][data-moving="true"] :is(.quick-recommend-summary h1, .quick-transfer-message) { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .quick-recommend-screen[data-step="transfer"] :is(.quick-recommend-summary h1, .quick-transfer-message) { transition: none; } }

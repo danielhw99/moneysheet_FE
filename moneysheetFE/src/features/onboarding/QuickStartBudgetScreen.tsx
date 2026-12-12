@@ -1,9 +1,13 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import MoneyInput from '../../components/MoneyInput'
+import { budgetAmount } from '../budget/budgetInput'
+import { errorMessage } from '../../data/DataProvider'
 
-export default function QuickStartBudgetScreen({ amount, onAmountChange, onBack }: {
- amount: string; onAmountChange: (value: string) => void; onBack: () => void;
+export default function QuickStartBudgetScreen({ amount, onAmountChange, onBack, onNext }: {
+ amount: string; onAmountChange: (value: string) => void; onBack: () => void; onNext: (target: number) => void;
 }) {
+ const [failure, setFailure] = useState('')
+ const next = () => { try { onNext(budgetAmount(amount)); setFailure('') } catch (error) { setFailure(errorMessage(error)) } }
  const heading = useRef<HTMLHeadingElement>(null)
  useEffect(() => { heading.current?.focus({ preventScroll: true }) }, [])
  return <main className="detail-shell quick-start-screen" aria-label="빠른 시작">
@@ -17,7 +21,8 @@ export default function QuickStartBudgetScreen({ amount, onAmountChange, onBack 
     <MoneyInput aria-labelledby="quick-start-title" aria-describedby="quick-start-help" value={amount} onValueChange={onAmountChange} placeholder="0" autoComplete="off" maxLength={14}/>
     <span>원</span>
    </div>
-   <button type="button" className="primary-button quick-start-complete" disabled>완료</button>
+   <button type="button" className="primary-button quick-start-complete" onClick={next}>다음</button>
+   {failure && <p className="field-error" role="alert">{failure}</p>}
   </div>
  </main>
 }

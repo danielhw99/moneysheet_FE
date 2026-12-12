@@ -1,9 +1,12 @@
-import { StrictMode } from 'react'
+import { StrictMode, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { DataProvider } from '../../src/data/DataProvider'
 import { createMockDataAccess } from '../../src/data/mock/createMockDataAccess'
 import BudgetSetupScreen from '../../src/features/budget/BudgetSetupScreen'
-import { OnboardingProvider } from '../../src/features/onboarding/OnboardingProvider'
+import GuideDialog from '../../src/features/onboarding/GuideDialog'
+import QuickBudgetRecommendationScreen from '../../src/features/onboarding/QuickBudgetRecommendationScreen'
+import { monthDayCounts, monthlyFoodTotal } from '../../src/features/onboarding/quickBudgetRecommendation'
+import { OnboardingProvider, useOnboarding } from '../../src/features/onboarding/OnboardingProvider'
 import { currentMonth } from '../../src/utils/date'
 import { initializeTheme } from '../../src/theme/theme'
 import { initializeFontSize } from '../../src/theme/fontSize'
@@ -17,15 +20,32 @@ initializeFontSize()
 const key = 'moneysheet:onboarding:v1:budget-start-preview'
 localStorage.removeItem(key)
 localStorage.removeItem(key + ':welcome')
+const previewNotice = new URLSearchParams(location.search).get('screen') === 'notice'
+if (previewNotice) localStorage.setItem(key, 'overview')
+const previewRecommendation = new URLSearchParams(location.search).get('screen') === 'recommendation'
+if (previewRecommendation) localStorage.setItem(key, 'setup')
 const api = createMockDataAccess()
 const month = currentMonth()
 api.prepareBudget = async () => ({ month, status: 'draft', foodStartDateEditable: true, copiedFromMonth: null,
  items: [], foodStartDate: month + '-01', food: { paymentMode: 'threeInstallments', weekday: null, saturday: null, sunday: null } })
 
+api.setupBudget = async (month, input) => {
+ const food = { weekday: input.food.weekday!, saturday: input.food.saturday!, sunday: input.food.sunday! }
+ const total = monthlyFoodTotal(monthDayCounts(month), food)
+ return { month, foodStartDate: input.foodStartDate, items: [], fixedTotal: 0, food: input.food, foodSummary: { total, installments: [total, 0, 0] } }
+}
+
+function Preview() {
+ const guide = useOnboarding()
+ const [ready, setReady] = useState(previewNotice)
+ if (previewRecommendation && !ready) return <QuickBudgetRecommendationScreen month={month} target={300000} onBack={() => location.assign(location.pathname)} onComplete={async food => { await api.setupBudget(month, { items: [], foodStartDate: month + '-01', food: { paymentMode: 'monthStart', ...food } }); guide?.finishSetup(); setReady(true) }}/>
+ return <>{ready ? <main className="detail-shell" aria-label="홈 미리보기"/> : <BudgetSetupScreen month={month} onDone={saved => { if (saved) guide?.finishSetup(); setReady(true) }} onCancel={() => {}}/>}<GuideDialog/></>
+}
+
 createRoot(document.getElementById('root')!).render(<StrictMode>
  <div className="prototype"><div className="phone-frame">
   <DataProvider implementation={api}><OnboardingProvider userId="budget-start-preview">
-   <BudgetSetupScreen month={month} onDone={() => {}} onCancel={() => {}}/>
+   <Preview/>
   </OnboardingProvider></DataProvider>
  </div></div>
 </StrictMode>)

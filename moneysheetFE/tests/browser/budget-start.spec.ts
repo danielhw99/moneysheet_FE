@@ -29,8 +29,96 @@ for (const theme of ['light', 'dark', 'retro']) {
   expect(layout.width).toBe(layout.client)
   await amount.blur()
   await page.screenshot({ path: `test-results/quick-start-${theme}.png` })
+  await amount.fill('300000')
+  await quick.getByRole('button', { name: '다음' }).click()
+  const recommendation = page.getByRole('main', { name: '하루 예산 추천' })
+  await expect(recommendation.getByRole('heading')).toBeFocused()
+  await expect(recommendation.getByText('목표 월 예산', { exact: true })).toHaveCount(0)
+  await expect(recommendation.getByText('목표와의 차액', { exact: true })).toHaveCount(0)
+  await expect(recommendation.getByText(/월 1일부터/)).toHaveCount(0)
+  await expect(recommendation.getByText(/\d{4}년/)).toHaveCount(0)
+  await expect(recommendation.getByRole('region', { name: '편성된 예산' })).toContainText('300,000원')
+  await page.screenshot({ path: `test-results/quick-recommend-${theme}.png` })
+  await recommendation.getByRole('textbox', { name: '월 ~ 금 하루 예산' }).fill('10000')
+  await expect(recommendation.getByRole('region', { name: '편성된 예산' })).not.toContainText('금액 확인')
+  await expect(recommendation.getByRole('region', { name: '편성된 예산' })).not.toContainText('원원')
+  const amountNode = await recommendation.locator('.quick-recommend-summary > strong').elementHandle()
+  const button = recommendation.getByRole('button', { name: '시작하기' })
+  await button.scrollIntoViewIfNeeded()
+  const beforeButton = await button.boundingBox()
+  const beforeLayout = await recommendation.evaluate(element => ({ scrollTop: element.scrollTop, scrollHeight: element.scrollHeight, height: element.clientHeight, content: element.querySelector('.quick-recommend-content')!.getBoundingClientRect().toJSON() }))
+  await button.click()
+  const transfer = page.getByRole('main', { name: '예산 이동 안내' })
+  await expect(transfer.getByText('메인 계좌로 옮겨주세요!')).toBeVisible()
+  await expect(transfer.getByRole('button', { name: '시작하기' })).toBeEnabled()
+  expect(await amountNode!.evaluate(element => element.isConnected)).toBe(true)
+  const afterButton = await transfer.getByRole('button', { name: '시작하기' }).boundingBox()
+  const afterLayout = await transfer.evaluate(element => ({ scrollTop: element.scrollTop, scrollHeight: element.scrollHeight, height: element.clientHeight, content: element.querySelector('.quick-recommend-content')!.getBoundingClientRect().toJSON() }))
+  expect(Math.abs(afterButton!.y - beforeButton!.y), JSON.stringify({beforeButton, afterButton, beforeLayout, afterLayout})).toBeLessThanOrEqual(1)
+  await page.screenshot({ path: `test-results/quick-transfer-${theme}.png` })
+  await transfer.getByRole('button', { name: '예산 편성으로 돌아가기' }).click()
+  await recommendation.getByRole('button', { name: '월 예산 다시 입력' }).click()
+  await expect(amount).toHaveValue('300,000')
   await quick.getByRole('button', { name: '시작하기로 돌아가기' }).click()
   await start.getByRole('button', { name: '예산 상세 설정' }).click()
   await expect(page.getByRole('heading', { name: '고정비 설정' })).toBeFocused()
  })
+}
+
+test('minimal completion notice closes without forcing tutorial pages', async ({ page }) => {
+ await page.goto('/tests/browser/budget-start.html?screen=notice')
+ const notice = page.getByRole('alertdialog', { name: '준비가 끝났어요' })
+ await expect(notice).toBeVisible()
+ await expect(notice.getByRole('button')).toHaveCount(1)
+ await expect(notice.getByText('사용 가이드는 앱 설정에서 언제든 확인할 수 있어요.')).toBeVisible()
+ await page.screenshot({ path: 'test-results/budget-guide-notice.png' })
+ await notice.getByRole('button', { name: '시작하기' }).click()
+ await expect(notice).toHaveCount(0)
+ await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+test('confirmed recommendation saves once and opens the minimal guide notice', async ({ page }) => {
+ await page.goto('/tests/browser/budget-start.html')
+ await page.getByRole('button', { name: '빠른 시작' }).click()
+ await page.getByRole('textbox', { name: '월 예산을 적어주세요' }).fill('300000')
+ await page.getByRole('button', { name: '다음' }).click()
+ await page.getByRole('button', { name: '시작하기' }).click()
+ await expect(page.getByRole('main', { name: '예산 이동 안내' })).toBeVisible()
+ await page.getByRole('button', { name: '시작하기' }).click()
+ await expect(page.getByRole('alertdialog', { name: '준비가 끝났어요' })).toBeVisible()
+})
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+test(`amount moves visibly between its previous and final positions (${reducedMotion})`, async ({ page }) => {
+ await page.emulateMedia({ reducedMotion })
+ await page.goto('/tests/browser/budget-start.html?screen=recommendation')
+ await expect(page.getByRole('button', { name: '시작하기' })).toBeVisible()
+ const sample = await page.evaluate(async () => {
+  const amount = document.querySelector<HTMLElement>('.quick-recommend-summary > strong')!
+  const button = document.querySelector<HTMLButtonElement>('.quick-start-complete')!
+  button.scrollIntoView({ block: 'nearest' })
+  const before = amount.getBoundingClientRect().toJSON()
+  button.click()
+  await new Promise(requestAnimationFrame)
+  const animation = amount.getAnimations()[0]
+  if (!animation) return { before, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, animated: false, start: null, middle: null, end: null }
+  animation.pause()
+  const duration = Number(animation.effect!.getTiming().duration)
+  const position = async (time: number) => {
+   animation.currentTime = time
+   await new Promise(requestAnimationFrame)
+   return amount.getBoundingClientRect().toJSON()
+  }
+  const start = await position(0), middle = await position(duration / 2), end = await position(duration)
+  animation.finish()
+  return { before, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, animated: true, start, middle, end }
+ })
+ expect(sample.animated, JSON.stringify(sample)).toBe(true)
+ expect(Math.abs(sample.start!.top - sample.before.top)).toBeLessThan(2)
+ const remaining = (sample.middle!.top - sample.end!.top) / (sample.start!.top - sample.end!.top)
+ expect(remaining).toBeGreaterThan(0.3)
+ expect(remaining).toBeLessThan(0.7)
+ expect(Math.abs(sample.start!.width - sample.before.width)).toBeLessThan(2)
+ expect(sample.end!.top).toBeLessThan(sample.before.top - 100)
+})
 }

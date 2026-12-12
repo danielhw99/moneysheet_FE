@@ -1,12 +1,18 @@
 import { useState } from 'react'
+import { useUnsavedChanges } from '../../navigation/BackNavigation'
 import QuickStartBudgetScreen from './QuickStartBudgetScreen'
+import QuickBudgetRecommendationScreen from './QuickBudgetRecommendationScreen'
+import { recommendDailyFood, type DailyFoodAmounts } from './quickBudgetRecommendation'
 import { useTheme } from '../../theme/theme'
 
-export default function BudgetStartScreen({ onDetailedSetup }: { onDetailedSetup: () => void }) {
+export default function BudgetStartScreen({ month, onDetailedSetup, onQuickComplete }: { month: string; onDetailedSetup: () => void; onQuickComplete: (food: DailyFoodAmounts) => Promise<void> }) {
  const theme = useTheme()
  const [quickStart, setQuickStart] = useState(false)
  const [amount, setAmount] = useState('')
- if (quickStart) return <QuickStartBudgetScreen amount={amount} onAmountChange={setAmount} onBack={() => setQuickStart(false)}/>
+ useUnsavedChanges(amount !== '')
+ const [target, setTarget] = useState<number | null>(null)
+ if (quickStart && target !== null) return <QuickBudgetRecommendationScreen month={month} target={target} onBack={() => setTarget(null)} onComplete={onQuickComplete}/>
+ if (quickStart) return <QuickStartBudgetScreen amount={amount} onAmountChange={setAmount} onBack={() => setQuickStart(false)} onNext={value => { recommendDailyFood(month, value); setTarget(value) }}/>
  return <main className="detail-shell budget-start-screen" aria-label="시작하기">
   <div className="budget-start-content">
    <div className="budget-start-welcome">

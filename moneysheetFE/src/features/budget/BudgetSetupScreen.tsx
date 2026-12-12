@@ -3,6 +3,7 @@ import { useUnsavedChanges } from '../../navigation/BackNavigation'
 import { useOnboarding } from '../onboarding/OnboardingProvider'
 import SetupGuide from '../onboarding/SetupGuide'
 import BudgetStartScreen from '../onboarding/BudgetStartScreen'
+import type { DailyFoodAmounts } from '../onboarding/quickBudgetRecommendation'
 import { useEffect, useRef, useState } from 'react'
 import QueryStatus from '../../components/QueryStatus'
 import Header from '../../components/Header'
@@ -113,7 +114,15 @@ export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: 
     } catch (error) { setError(errorMessage(error)) }
   }
   const change = (key: number, patch: Partial<DraftItem>) => { setError(''); setRows(previous => previous.map(row => row.key === key ? { ...row, item: { ...row.item, ...patch } } : row)) }
-  if(draft && guide?.stage==='setup' && !guide.welcomeSeen) return <BudgetStartScreen onDetailedSetup={guide.startSetup}/>
+  const saveQuick = async (food: DailyFoodAmounts) => {
+    if (blocked || !draft || working.current) throw new Error('잠시 후 다시 시도해 주세요.')
+    working.current = true; setSaving(true)
+    try {
+      await mutate(api => api.setupBudget(month, { items: [], foodStartDate: month + '-01', food: { paymentMode: 'monthStart', ...food } }))
+      onDone(true)
+    } finally { working.current = false; setSaving(false) }
+  }
+  if(draft && guide?.stage==='setup' && !guide.welcomeSeen) return <BudgetStartScreen month={month} onDetailedSetup={guide.startSetup} onQuickComplete={saveQuick}/>
   return <main className="detail-shell budget-detail budget-setup-screen" data-back-preserves-input={step === 1}><Header title="월 예산 준비" onBack={() => { if (working.current) return; if (step === 1) previous(); else onCancel() }} />
     {readOnly && <p role="alert">현재 월만 예산을 준비할 수 있어요.</p>}
     {!draft && !readOnly && <QueryStatus loading={loading} error={error} retry={() => setAttempt(value => value + 1)} />}
