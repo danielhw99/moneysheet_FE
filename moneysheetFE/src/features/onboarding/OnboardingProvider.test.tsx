@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { OnboardingProvider, useOnboarding } from './OnboardingProvider'
 function Probe() {
   const guide = useOnboarding()!
-  return <><span data-testid="stage">{guide.stage}</span><span data-testid="open">{String(guide.guideOpen)}</span><button onClick={() => guide.beginSetup(false)}>begin</button><button onClick={() => guide.beginSetup(true)}>copy</button><button onClick={guide.finishSetup}>save</button><button onClick={guide.skip}>skip</button><button onClick={guide.openGuide}>help</button><button onClick={() => guide.closeGuide(true)}>done</button><button onClick={() => guide.closeGuide(false)}>close</button></>
+  return <><span data-testid="stage">{guide.stage}</span><span data-testid="open">{String(guide.guideOpen)}</span><button onClick={() => guide.beginSetup(false)}>begin</button><button onClick={() => guide.beginSetup(true)}>copy</button><button onClick={() => guide.finishSetup()}>save</button><button onClick={() => guide.finishSetup(true)}>detailed</button><button onClick={guide.skip}>skip</button><button onClick={guide.openGuide}>help</button><button onClick={() => guide.closeGuide(true)}>done</button><button onClick={() => guide.closeGuide(false)}>close</button></>
 }
 const view = (id = '1') => <OnboardingProvider userId={id}><Probe /></OnboardingProvider>
 beforeEach(() => { localStorage.clear(); vi.restoreAllMocks() })
@@ -56,4 +56,19 @@ describe('onboarding is separate from monthly budget readiness', () => {
     localStorage.setItem('moneysheet:onboarding:v1:1', 'READY')
     render(view()); expect(screen.getByTestId('stage')).toHaveTextContent('unseen')
   })
+})
+
+it('persists the tutorial after detailed setup and completes it without showing the quick notice', () => {
+ const view = () => <OnboardingProvider userId="detailed"><Probe/></OnboardingProvider>
+ const first = render(view())
+ fireEvent.click(screen.getByText('begin'))
+ fireEvent.click(screen.getByText('detailed'))
+ expect(screen.getByTestId('stage')).toHaveTextContent('tutorial')
+ expect(screen.getByTestId('open')).toHaveTextContent('true')
+ first.unmount()
+ render(view())
+ expect(screen.getByTestId('stage')).toHaveTextContent('tutorial')
+ fireEvent.click(screen.getByText('done'))
+ expect(screen.getByTestId('stage')).toHaveTextContent('done')
+ expect(screen.getByTestId('open')).toHaveTextContent('false')
 })

@@ -98,6 +98,7 @@ export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: 
       if(!validDate(foodStartDate)||foodStartDate.slice(0,7)!==month||foodStartDate>localDateValue(new Date())||(!draft.foodStartDateEditable&&foodStartDate!==draft.foodStartDate))throw new Error('생활 예산 시작일을 확인해 주세요.')
       working.current = true; setSaving(true)
       await mutate(api => api.setupBudget(month, { items, foodStartDate,food: {paymentMode:mode,weekday:budgetAmount(food.weekday),saturday:budgetAmount(food.saturday),sunday:budgetAmount(food.sunday)} }))
+      guide?.finishSetup(true)
       onDone(true)
     } catch (error) { setError(errorMessage(error)) }
     finally { working.current = false; setSaving(false) }
