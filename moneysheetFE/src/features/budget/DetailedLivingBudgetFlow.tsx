@@ -42,7 +42,7 @@ export default function DetailedLivingBudgetFlow(props: Props) {
    <h1 ref={heading} tabIndex={-1}>예산을 어떻게 분배할까요?</h1>
    <fieldset className="budget-payment-options" disabled={disabled}><legend className="sr-only">생활 예산 분배 방식</legend>
     <label data-selected={mode === 'monthStart'}><input type="radio" name="budget-payment-mode" value="monthStart" checked={mode === 'monthStart'} onChange={() => setMode('monthStart')}/><img className="budget-payment-art" src={paymentOnceImage} alt="" width="52" height="52"/><span><strong>월초에 한 번에 생활 예산비를 전부 입금</strong><small>예산을 나누어 입금하지 않고 한 번에 입금해요.</small></span></label>
-    <label data-selected={mode === 'threeInstallments'}><input type="radio" name="budget-payment-mode" value="threeInstallments" checked={mode === 'threeInstallments'} onChange={() => setMode('threeInstallments')}/><img className="budget-payment-art" src={paymentSplitImage} alt="" width="52" height="52"/><span><strong>세 번에 나누어 생활 예산비를 분할 입금</strong><small>1일, 11일, 21일에 예산을 금액에 맞추어 입금해요.</small></span></label>
+    <label data-selected={mode === 'threeInstallments'}><input type="radio" name="budget-payment-mode" value="threeInstallments" checked={mode === 'threeInstallments'} onChange={() => setMode('threeInstallments')}/><img className="budget-payment-art" src={paymentSplitImage} alt="" width="52" height="52"/><span><strong>세 번에 나누어 생활 예산비를 분할 입금</strong><small>1일, 11일, 21일에 예산을 나누어 입금해요.</small></span></label>
    </fieldset>
    <button type="submit" className="primary-button quick-start-complete" disabled={disabled}>다음</button>
   </form>
