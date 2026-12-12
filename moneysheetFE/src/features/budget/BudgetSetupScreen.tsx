@@ -1,7 +1,6 @@
 import { useDataQuery } from '../../data/useDataQuery'
 import { useUnsavedChanges } from '../../navigation/BackNavigation'
 import { useOnboarding } from '../onboarding/OnboardingProvider'
-import SetupGuide from '../onboarding/SetupGuide'
 import BudgetStartScreen from '../onboarding/BudgetStartScreen'
 import type { DailyFoodAmounts } from '../onboarding/quickBudgetRecommendation'
 import { useEffect, useRef, useState } from 'react'
@@ -123,25 +122,15 @@ export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: 
     } finally { working.current = false; setSaving(false) }
   }
   if(draft && guide?.stage==='setup' && !guide.welcomeSeen) return <BudgetStartScreen month={month} onDetailedSetup={guide.startSetup} onQuickComplete={saveQuick}/>
-  return <main className="detail-shell budget-detail budget-setup-screen" data-back-preserves-input={step === 1}><Header title="월 예산 준비" onBack={() => { if (working.current) return; if (step === 1) previous(); else onCancel() }} />
+  return <main className="detail-shell budget-detail budget-setup-screen" data-setup-step={step} data-back-preserves-input={step === 1}><Header title={step === 0 ? '' : '월 예산 준비'} onBack={() => { if (working.current) return; if (step === 1) previous(); else onCancel() }} />
     {readOnly && <p role="alert">현재 월만 예산을 준비할 수 있어요.</p>}
     {!draft && !readOnly && <QueryStatus loading={loading} error={error} retry={() => setAttempt(value => value + 1)} />}
     {draft && <form className="record-form setup-form" onSubmit={save} noValidate>
       <fieldset className="form-fields setup-fields" disabled={blocked}>
-        <ol className="setup-progress" aria-label="예산 준비 단계">
-          <li aria-current={step === 0 ? 'step' : undefined}><span>1</span>고정비</li>
-          <li aria-current={step === 1 ? 'step' : undefined}><span>2</span>식비</li>
-        </ol>
         <div className="setup-content" ref={content}>
-        <p className="setup-month">{month} 예산 준비</p>
-        <SetupGuide />
-        {draft.copiedFromMonth && <p className="notice">{draft.copiedFromMonth} 예산을 불러왔어요. 확인하고 저장해 주세요.</p>}
           <section className="setup-panel setup-fixed" aria-label="고정비 설정" hidden={step !== 0}>
-            <div className="setup-panel-head"><h2 ref={fixedTitle} tabIndex={-1}>고정비 설정 <small>월세·통신비처럼 매달 정해진 지출을 추가하세요.</small></h2></div>
-            <p className="form-help">📢고정비는 언제든지 추가·수정·삭제할 수 있어요.<br/>❓등록된 고정비는 매달 유지됩니다.</p>
-            {rows.some(row => confirmedItems[row.key] === itemSignature(row.item,row.amount)) && <p className="form-help" role="status">⚠️아래 항목은 다음페이지에 있는 ‘예산 저장’ 버튼을 눌러야 최종 저장됩니다.</p>}
+            <div className="setup-panel-head"><h2 ref={fixedTitle} tabIndex={-1}>매월 일정하게 나가는<br/>고정비를 추가해주세요.</h2></div>
             <div className="setup-item-list">
-              {rows.length === 0 && <p className="budget-empty">등록한 고정비가 없습니다.<br/>고정비 추가 버튼으로 고정비를 등록하세요.</p>}
               {rows.map(({ key, item, amount }, index) => <section className="budget-setup-item" key={key} tabIndex={-1}>
                 {confirmedItems[key] === itemSignature(item,amount) ? <div className="setup-saved-row">
                   <span className="setup-saved-name"><b>{item.name.trim()}</b><small>{item.categoryId ? <SavedCategoryName id={item.categoryId}/> : '미분류'}</small></span>
@@ -172,7 +161,7 @@ export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: 
           </section>
         </div>
         {error && <p className="query-status setup-error" role="alert">{error}</p>}
-        <div className="setup-actions"><p className="form-help">{step === 0 ? '다시 고정비 설정 단계로 돌아올 수 있어요.' : '언제든 식비 예산을 수정할 수 있습니다.'}</p>
+        <div className="setup-actions">{step === 1 && <p className="form-help">언제든 식비 예산을 수정할 수 있습니다.</p>}
           <div className="setup-action-buttons">
             {step === 1 && <button className="secondary-button" type="button" onClick={previous}>이전</button>}
             {step === 0 ? <button className="primary-button" type="submit">다음</button> : <button className="primary-button" type="submit" aria-busy={saving}>{saving ? '저장 중…' : '예산 저장'}</button>}

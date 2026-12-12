@@ -107,7 +107,7 @@ describe('budget preparation', () => {
     expect(screen.queryByLabelText('주중 하루 식비')).not.toBeInTheDocument()
   })
 
-  it('skipping the tutorial never finalizes the budget or loses food input', async () => {
+  it('moving between detailed pages never finalizes the budget or loses food input', async () => {
     localStorage.clear()
     const api = createMockDataAccess()
     api.prepareBudget = vi.fn().mockResolvedValue({ month: currentMonth(), status: 'draft',foodStartDateEditable:true, copiedFromMonth: null, items: [], foodStartDate:new Date().toLocaleDateString('sv-SE').slice(0,7)+'-01',food: { paymentMode: 'threeInstallments', weekday: null, saturday: null, sunday: null } })
@@ -132,13 +132,14 @@ describe('budget preparation', () => {
     expect(screen.getByRole('textbox', { name: '월 예산을 적어주세요' })).toHaveValue('300,000')
     fireEvent.click(screen.getByRole('button', { name: '시작하기로 돌아가기' }))
     fireEvent.click(screen.getByRole('button', { name: '예산 상세 설정' }))
-    expect(screen.getByRole('heading',{name:/고정비 설정/})).toHaveFocus()
-    await screen.findByRole('complementary', { name: '첫 예산 설정 안내' })
+    expect(screen.getByRole('heading',{name:/매월 일정하게 나가는/})).toHaveFocus()
+    expect(screen.queryByRole('complementary', { name: '첫 예산 설정 안내' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: '다음' }))
 
     for (const label of ['주중 하루 식비', '토요일 하루 식비', '일요일 하루 식비']) fireEvent.change(screen.getByLabelText(label), { target: { value: '11000' } })
-    fireEvent.click(screen.getByRole('button', { name: '확인' }))
-    expect(screen.getByTestId('tutorial-state')).toHaveTextContent('skipped')
+    fireEvent.click(screen.getByRole('button', { name: '이전' }))
+    fireEvent.click(screen.getByRole('button', { name: '다음' }))
+    expect(screen.getByTestId('tutorial-state')).toHaveTextContent('setup')
     expect(api.setupBudget).not.toHaveBeenCalled(); expect(done).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: '예산 저장' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('실패')

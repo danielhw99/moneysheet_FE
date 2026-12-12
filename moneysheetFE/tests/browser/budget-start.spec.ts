@@ -61,21 +61,29 @@ for (const theme of ['light', 'dark', 'retro']) {
   await expect(amount).toHaveValue('300,000')
   await quick.getByRole('button', { name: '시작하기로 돌아가기' }).click()
   await start.getByRole('button', { name: '예산 상세 설정' }).click()
-  await expect(page.getByRole('heading', { name: '고정비 설정' })).toBeFocused()
+  await expect(page.getByRole('heading', { name: /매월 일정하게 나가는/ })).toBeFocused()
  })
 }
 
-test('minimal completion notice closes without forcing tutorial pages', async ({ page }) => {
+for (const theme of ['light', 'dark', 'retro']) {
+test(`minimal completion notice closes without forcing tutorial pages (${theme})`, async ({ page }) => {
+ await page.addInitScript(value => { localStorage.setItem('moneysheet.theme', value); localStorage.setItem('moneysheet.fontSizeStep', '3') }, theme)
  await page.goto('/tests/browser/budget-start.html?screen=notice')
  const notice = page.getByRole('alertdialog', { name: '준비가 끝났어요' })
  await expect(notice).toBeVisible()
  await expect(notice.getByRole('button')).toHaveCount(1)
  await expect(notice.getByText('사용 가이드는 앱 설정에서 언제든 확인할 수 있어요.')).toBeVisible()
- await page.screenshot({ path: 'test-results/budget-guide-notice.png' })
+ const locationImage = notice.getByRole('img', { name: '앱 설정 메뉴에서 빨간 네모로 강조한 사용 가이드' })
+ await expect(locationImage).toBeVisible()
+ await expect.poll(() => locationImage.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+ await expect(notice.getByRole('button', { name: '시작하기' })).toBeInViewport()
+ await page.screenshot({ path: `test-results/budget-guide-notice-${theme}.png` })
  await notice.getByRole('button', { name: '시작하기' }).click()
  await expect(notice).toHaveCount(0)
  await expect(page.getByRole('dialog')).toHaveCount(0)
 })
+
+}
 
 test('confirmed recommendation saves once and opens the minimal guide notice', async ({ page }) => {
  await page.goto('/tests/browser/budget-start.html')
@@ -122,3 +130,45 @@ test(`amount moves visibly between its previous and final positions (${reducedMo
  expect(sample.end!.top).toBeLessThan(sample.before.top - 100)
 })
 }
+
+test('capture the real app settings menu with the guide highlighted', async ({ page }, testInfo) => {
+ test.skip(process.env.MONEYSHEET_CAPTURE_GUIDE !== '1' || testInfo.project.name !== 'mobile-chromium', 'Explicit asset capture only')
+ await page.addInitScript(() => { localStorage.setItem('moneysheet.theme', 'light'); localStorage.setItem('moneysheet.fontSizeStep', '0') })
+ await page.goto('/tests/browser/budget-start.html?screen=menu')
+ await page.getByRole('button', { name: '앱 설정', exact: true }).click()
+ const menu = page.getByRole('navigation', { name: '앱 설정 항목' })
+ await expect(menu).toBeVisible()
+ await page.evaluate(() => document.fonts.ready)
+ await page.addStyleTag({ content: '.app-settings-dropdown { animation:none !important; } .app-settings-trigger { outline:none !important; }' })
+ await menu.getByRole('button', { name: '사용 가이드', exact: true }).evaluate(element => { Object.assign(element.style, { outline: '3px solid #dc2626', outlineOffset: '-2px', borderRadius: '4px', background: '#fff5f5' }) })
+ const menuBox = await menu.boundingBox(), triggerBox = await page.getByRole('button', { name: '앱 설정', exact: true }).boundingBox()
+ const x = Math.max(0, menuBox!.x - 8), y = Math.max(0, triggerBox!.y - 8)
+ await page.screenshot({ path: 'public/guides/usage-guide-location.png', clip: { x, y, width: Math.min(page.viewportSize()!.width - x, menuBox!.width + 16), height: menuBox!.y + menuBox!.height + 8 - y }, animations: 'disabled' })
+})
+
+test('detailed setup starts with optional fixed costs and keeps additions below the list', async ({ page }) => {
+ await page.goto('/tests/browser/budget-start.html?screen=detailed')
+ const fixed = page.getByRole('region', { name: '고정비 설정' })
+ await expect(fixed.getByRole('heading')).toBeFocused()
+ await expect(fixed.getByRole('heading', { name: /매월 일정하게 나가는/ })).toBeVisible()
+ await expect(page.getByRole('list', { name: '예산 준비 단계' })).toHaveCount(0)
+ await expect(page.getByRole('complementary', { name: '첫 예산 설정 안내' })).toHaveCount(0)
+ await expect(page.locator('.setup-month')).toHaveCount(0)
+ await page.screenshot({ path: 'test-results/budget-detail-fixed.png' })
+ await fixed.getByRole('button', { name: '+ 고정비 추가' }).click()
+ await fixed.getByRole('textbox', { name: '항목명' }).fill('통신비')
+ await fixed.getByRole('textbox', { name: '예산 금액' }).fill('50000')
+ await fixed.getByRole('button', { name: '항목 저장' }).click()
+ await expect(fixed.getByText('통신비', { exact: true })).toBeVisible()
+ const item = await fixed.locator('.setup-item-list').boundingBox(), add = await fixed.getByRole('button', { name: '+ 고정비 추가' }).boundingBox()
+ expect(add!.y).toBeGreaterThanOrEqual(item!.y + item!.height)
+})
+
+test('detailed setup back returns to start choices and can enter again', async ({ page }) => {
+ await page.goto('/tests/browser/budget-start.html?screen=detailed')
+ await expect(page.getByRole('region', { name: '고정비 설정' })).toBeVisible()
+ await page.getByRole('button', { name: '뒤로가기', exact: true }).click()
+ await expect(page.getByRole('button', { name: '빠른 시작' })).toBeVisible()
+ await page.getByRole('button', { name: '예산 상세 설정' }).click()
+ await expect(page.getByRole('region', { name: '고정비 설정' })).toBeVisible()
+})
