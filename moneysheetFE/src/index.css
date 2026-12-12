@@ -657,3 +657,11 @@
 .budget-start-welcome { margin-bottom: 40px; }
 .budget-start-welcome img { display: block; width: 224px; max-width: 100%; height: auto; margin: 0 auto 24px; }
 .budget-start-welcome h1 { margin: 0; color: var(--text); font-size: calc(24px + var(--font-size-adjustment, 0px)); line-height: 1.55; font-weight: 700; word-break: keep-all; }
+
+.quick-start-screen { display: grid; place-items: center; padding: 76px 24px; overflow-y: auto; }
+.quick-start-back { position: absolute; left: 16px; top: 16px; color: var(--text); }
+.quick-start-content { width: 100%; max-width: 320px; text-align: center; }
+.quick-start-content h1 { margin: 0 0 32px; font-size: calc(24px + var(--font-size-adjustment, 0px)); line-height: 1.5; word-break: keep-all; }
+.quick-start-amount { display: flex; align-items: baseline; gap: 12px; border-bottom: 2px solid var(--primary); padding-bottom: 12px; }
+.prototype .quick-start-amount input { width: 0; flex: 1; min-width: 0; margin: 0; padding: 12px 4px; border: 0; border-radius: 0; box-shadow: none; background: transparent; color: var(--text); font-size: calc(32px + var(--font-size-adjustment, 0px)); font-weight: 700; text-align: right; }
+.quick-start-amount > span { flex-shrink: 0; font-size: calc(20px + var(--font-size-adjustment, 0px)); }
