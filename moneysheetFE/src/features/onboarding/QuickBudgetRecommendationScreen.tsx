@@ -59,13 +59,12 @@ export default function QuickBudgetRecommendationScreen({ month, target, onBack,
   <button type="button" className="icon-button quick-start-back" aria-label={backLabel ?? (transfer ? "예산 편성으로 돌아가기" : "월 예산 다시 입력")} disabled={saving || moving} onClick={() => { if (transfer) { setTransfer(false); setFailure('') } else onBack() }}><svg viewBox="0 0 24 24" width="24" height="24" className="icon" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
   <div ref={content} className="quick-recommend-content" style={transfer ? { minHeight: contentHeight.current } : undefined}>
    <div className="quick-recommend-editor" hidden={transfer}>
-   <header><h1 ref={heading} tabIndex={-1}>이렇게 편성해 보세요</h1><p className="quick-start-help">입력하신 월 예산에 맞춰<br/>하루 예산을 추천했어요.</p></header>
-   <p className="quick-recommend-edit-hint">하루 동안 소비할 식비와 생활비를 기준으로 정해보세요.</p>
+   <header><h1 ref={heading} tabIndex={-1}>이렇게 편성해 보세요</h1></header>
+   <p className="quick-recommend-edit-hint">하루 동안 소비할 식비와 생활비를 기준으로 편집해보세요.</p>
    <fieldset className="quick-recommend-fields" disabled={saving}>
-    {([['월 ~ 금 하루 예산', 'weekday'], ['토요일 하루 예산', 'saturday'], ['일요일 하루 예산', 'sunday']] as const).map(([label, key]) => <label key={key}><span>{label}<small>{counts[key]}일</small></span><div><MoneyInput aria-label={label} value={amounts[key]} onValueChange={value => { setAmounts(previous => ({ ...previous, [key]: value })); setFailure('') }} required maxLength={14}/><span>원</span></div></label>)}
+    {([['월 ~ 금 하루 예산', 'weekday'], ['토요일 하루 예산', 'saturday'], ['일요일 하루 예산', 'sunday']] as const).map(([label, key]) => <label key={key} data-day={key}><span>{label}</span><div><MoneyInput aria-label={label} value={amounts[key]} onValueChange={value => { setAmounts(previous => ({ ...previous, [key]: value })); setFailure('') }} required maxLength={14}/><span>원</span></div></label>)}
    </fieldset>
    </div>
-   <p className="quick-recommend-edit-hint" hidden={transfer}>직접 하루 예산을 편집해보세요.</p>
    <section className="quick-recommend-summary" aria-label="편성된 예산" aria-live="polite">
     <span hidden={transfer}>편성된 예산</span><strong ref={amountElement}>{totalValid ? won(total!) + '원' : '금액 확인'}</strong>
     {transfer && <h1 ref={heading} tabIndex={-1}>이 편성되었어요!</h1>}
