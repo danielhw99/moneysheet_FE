@@ -43,16 +43,16 @@ for (const theme of ['light', 'dark', 'retro']) {
   await expect(recommendation.getByRole('region', { name: '편성된 예산' })).not.toContainText('금액 확인')
   await expect(recommendation.getByRole('region', { name: '편성된 예산' })).not.toContainText('원원')
   const amountNode = await recommendation.locator('.quick-recommend-summary > strong').elementHandle()
-  const button = recommendation.getByRole('button', { name: '시작하기' })
+  const button = recommendation.getByRole('button', { name: '다음' })
   await button.scrollIntoViewIfNeeded()
   const beforeButton = await button.boundingBox()
   const beforeLayout = await recommendation.evaluate(element => ({ scrollTop: element.scrollTop, scrollHeight: element.scrollHeight, height: element.clientHeight, content: element.querySelector('.quick-recommend-content')!.getBoundingClientRect().toJSON() }))
   await button.click()
   const transfer = page.getByRole('main', { name: '예산 이동 안내' })
   await expect(transfer.getByText('메인 계좌로 옮겨주세요!')).toBeVisible()
-  await expect(transfer.getByRole('button', { name: '시작하기' })).toBeEnabled()
+  await expect(transfer.getByRole('button', { name: '완료' })).toBeEnabled()
   expect(await amountNode!.evaluate(element => element.isConnected)).toBe(true)
-  const afterButton = await transfer.getByRole('button', { name: '시작하기' }).boundingBox()
+  const afterButton = await transfer.getByRole('button', { name: '완료' }).boundingBox()
   const afterLayout = await transfer.evaluate(element => ({ scrollTop: element.scrollTop, scrollHeight: element.scrollHeight, height: element.clientHeight, content: element.querySelector('.quick-recommend-content')!.getBoundingClientRect().toJSON() }))
   expect(Math.abs(afterButton!.y - beforeButton!.y), JSON.stringify({beforeButton, afterButton, beforeLayout, afterLayout})).toBeLessThanOrEqual(1)
   await page.screenshot({ path: `test-results/quick-transfer-${theme}.png` })
@@ -82,9 +82,9 @@ test('confirmed recommendation saves once and opens the minimal guide notice', a
  await page.getByRole('button', { name: '빠른 시작' }).click()
  await page.getByRole('textbox', { name: '월 예산을 적어주세요' }).fill('300000')
  await page.getByRole('button', { name: '다음' }).click()
- await page.getByRole('button', { name: '시작하기' }).click()
+ await page.getByRole('button', { name: '다음' }).click()
  await expect(page.getByRole('main', { name: '예산 이동 안내' })).toBeVisible()
- await page.getByRole('button', { name: '시작하기' }).click()
+ await page.getByRole('button', { name: '완료' }).click()
  await expect(page.getByRole('alertdialog', { name: '준비가 끝났어요' })).toBeVisible()
 })
 
@@ -92,7 +92,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
 test(`amount moves visibly between its previous and final positions (${reducedMotion})`, async ({ page }) => {
  await page.emulateMedia({ reducedMotion })
  await page.goto('/tests/browser/budget-start.html?screen=recommendation')
- await expect(page.getByRole('button', { name: '시작하기' })).toBeVisible()
+ await expect(page.getByRole('button', { name: '다음' })).toBeVisible()
  const sample = await page.evaluate(async () => {
   const amount = document.querySelector<HTMLElement>('.quick-recommend-summary > strong')!
   const button = document.querySelector<HTMLButtonElement>('.quick-start-complete')!
