@@ -725,8 +725,8 @@
 .budget-setup-screen[data-setup-step="0"] .setup-action-buttons { width: 100%; max-width: 320px; margin: 0 auto; }
 
 .budget-setup-screen > .setup-form[hidden] { display: none; }
-.budget-payment-screen { padding: 88px 24px 28px; overflow-y: auto; background: var(--surface); }
-.budget-payment-content { max-width: 360px; margin: 0 auto; }
+.budget-payment-screen { display: flex; flex-direction: column; padding: 72px 24px; overflow-y: auto; background: var(--surface); }
+.budget-payment-content { width: 100%; max-width: 360px; flex-shrink: 0; margin: auto; }
 .budget-payment-content > h1 { font-size: calc(22px + var(--font-size-adjustment, 0px)); line-height: 1.6; text-align: center; font-weight: 600; margin: 0 0 32px; word-break: keep-all; }
 .budget-payment-content > h1:focus { outline: none; }
 .budget-payment-options { display: grid; gap: 14px; border: 0; padding: 0; margin: 0 0 28px; min-width: 0; }
@@ -746,6 +746,5 @@
 
 .quick-recommend-edit-hint { margin: 0 0 14px; color: var(--secondary); font-size: calc(13px + var(--font-size-adjustment, 0px)); line-height: 1.6; text-align: center; word-break: keep-all; }
 
-.budget-start-date-content { padding-top: 32px; }
 .budget-start-date-content .budget-payment-start { margin: 40px 0 16px; }
 .budget-start-date-content > .quick-recommend-summary { margin-top: 32px; }
