@@ -61,9 +61,8 @@ export default function DetailedLivingBudgetFlow(props: Props) {
   <button type="button" className="icon-button quick-start-back" aria-label="뒤로가기" disabled={disabled} onClick={() => setPage('payment')}><svg viewBox="0 0 24 24" width="24" height="24" className="icon" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
   <form onSubmit={onSave} noValidate className="budget-payment-content budget-start-date-content">
    <h1 ref={heading} tabIndex={-1}>언제부터 관리할까요?</h1>
-   <label className="field budget-payment-start"><span>첫 관리 시작일</span><input type="date" aria-label="생활 예산 시작일" aria-describedby="living-budget-start-help" value={startDate} min={month + '-01'} max={localDateValue(new Date())} required disabled={disabled || !startEditable} onChange={event => setStartDate(event.target.value)}/></label>
-   <p id="living-budget-start-help" className="form-help">선택한 날짜부터 예산을 반영해요.<br/>다음 달부터는 1일부터 적용돼요.</p>
-   {preview && <section className="quick-recommend-summary" aria-label="생활 예산 예상 금액"><span>편성된 예산</span><strong>{won(preview.total)}원</strong></section>}
+   <label className="field budget-payment-start"><input type="date" aria-label="생활 예산 시작일" value={startDate} min={month + '-01'} max={localDateValue(new Date())} required disabled={disabled || !startEditable} onChange={event => setStartDate(event.target.value)}/></label>
+   {preview && <section className="quick-recommend-summary" aria-label="생활 예산 예상 금액"><span>편성된 월 예산</span><strong>{won(preview.total)}원</strong></section>}
    {error && <p className="field-error" role="alert">{error}</p>}
    <button type="submit" className="primary-button quick-start-complete" disabled={disabled} aria-busy={saving}>{saving ? '저장 중…' : '완료'}</button>
   </form>
