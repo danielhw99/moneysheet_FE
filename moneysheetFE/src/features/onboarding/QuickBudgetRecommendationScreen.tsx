@@ -1,3 +1,4 @@
+import BudgetCalendarPreview from './BudgetCalendarPreview'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import MoneyInput from '../../components/MoneyInput'
 import { budgetAmount } from '../budget/budgetInput'
@@ -60,6 +61,7 @@ export default function QuickBudgetRecommendationScreen({ month, target, onBack,
   <div ref={content} className="quick-recommend-content" style={transfer ? { minHeight: contentHeight.current } : undefined}>
    <div className="quick-recommend-editor" hidden={transfer}>
    <header><h1 ref={heading} tabIndex={-1}>이렇게 편성해 보세요</h1><p className="quick-start-help">입력하신 월 예산에 맞춰<br/>하루 예산을 추천했어요.</p></header>
+   <BudgetCalendarPreview month={month} amounts={food}/>
    <fieldset className="quick-recommend-fields" disabled={saving}>
     {([['월 ~ 금 하루 예산', 'weekday'], ['토요일 하루 예산', 'saturday'], ['일요일 하루 예산', 'sunday']] as const).map(([label, key]) => <label key={key}><span>{label}<small>{counts[key]}일</small></span><div><MoneyInput aria-label={label} value={amounts[key]} onValueChange={value => { setAmounts(previous => ({ ...previous, [key]: value })); setFailure('') }} required maxLength={14}/><span>원</span></div></label>)}
    </fieldset>
