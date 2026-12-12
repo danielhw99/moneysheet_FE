@@ -11,7 +11,10 @@ export function openPayment() {
 }
 export function openStart() {
  openPayment()
- if (screen.queryByRole('main', { name: '예산 분배 방식' })) fireEvent.click(screen.getByRole('button', { name: '다음' }))
+ if (screen.queryByRole('main', { name: '예산 분배 방식' })) {
+  if (!screen.queryByRole('radio', { checked: true })) fireEvent.click(screen.getByRole('radio', { name: /세 번에 나누어/ }))
+  fireEvent.click(screen.getByRole('button', { name: '다음' }))
+ }
 }
 export function backToDaily() {
  if (screen.queryByRole('main', { name: '첫 관리 시작일' })) fireEvent.click(screen.getByRole('button', { name: '뒤로가기' }))

@@ -28,6 +28,7 @@ export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: 
   const [confirmedItems, setConfirmedItems] = useState<Record<number,string>>({})
   const itemSignature = (item: DraftItem, amount: string) => JSON.stringify([item.name.trim(),item.categoryId,amount.replace(/,/g, "")])
   const [mode,setMode]=useState<FoodPaymentMode>('threeInstallments')
+  const [modeSelected,setModeSelected]=useState(false)
   const [foodStartDate,setFoodStartDate]=useState('')
   const [food, setFood] = useState({ weekday: '', saturday: '', sunday: '' })
   const [error, setError] = useState('')
@@ -162,7 +163,7 @@ export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: 
         </div>
       </fieldset>
     </form>}
-    {draft && step === 1 && <DetailedLivingBudgetFlow month={month} target={target} setTarget={setTarget} food={food} setFood={value => { setError(''); setFood(value) }} mode={mode} setMode={value => { setError(''); setMode(value) }} startDate={foodStartDate} setStartDate={value => { setError(''); setFoodStartDate(value) }} startEditable={draft.foodStartDateEditable} disabled={blocked} saving={saving} error={error} onBack={previous} onSave={event => { void save(event) }}/>}
+    {draft && step === 1 && <DetailedLivingBudgetFlow month={month} target={target} setTarget={setTarget} food={food} setFood={value => { setError(''); setFood(value) }} mode={mode} modeSelected={modeSelected} setMode={value => { setError(''); setMode(value); setModeSelected(true) }} startDate={foodStartDate} setStartDate={value => { setError(''); setFoodStartDate(value) }} startEditable={draft.foodStartDateEditable} disabled={blocked} saving={saving} error={error} onBack={previous} onSave={event => { void save(event) }}/>}
   </div>
 }
 

@@ -14,12 +14,12 @@ import { won } from '../../utils/money'
 type Props = {
  month: string; target: string; setTarget: (value: string) => void;
  food: FoodAmounts; setFood: (value: FoodAmounts) => void;
- mode: FoodPaymentMode; setMode: (mode: FoodPaymentMode) => void;
+ mode: FoodPaymentMode; modeSelected: boolean; setMode: (mode: FoodPaymentMode) => void;
  startDate: string; setStartDate: (value: string) => void; startEditable: boolean;
  disabled: boolean; saving: boolean; error: string; onBack: () => void; onSave: (event: FormEvent) => void;
 }
 export default function DetailedLivingBudgetFlow(props: Props) {
- const { month, target, setTarget, food, setFood, mode, setMode, startDate, setStartDate, startEditable, disabled, saving, error, onBack, onSave } = props
+ const { month, target, setTarget, food, setFood, mode, modeSelected, setMode, startDate, setStartDate, startEditable, disabled, saving, error, onBack, onSave } = props
  const [page, setPage] = useState<'target' | 'daily' | 'payment' | 'start'>('target')
  const previousTarget = useRef(target.replace(/,/g, ''))
  const heading = useRef<HTMLHeadingElement>(null)
@@ -38,13 +38,13 @@ export default function DetailedLivingBudgetFlow(props: Props) {
  if (page === 'daily') return <QuickBudgetRecommendationScreen month={month} target={budgetAmount(target)} values={food} onValuesChange={setFood} showTransferNotice={false} backLabel="뒤로가기" onBack={() => setPage('target')} onComplete={async () => { setPage('payment') }}/>
  if (page === 'payment') return <main className="detail-shell budget-payment-screen" aria-label="예산 분배 방식">
   <button type="button" className="icon-button quick-start-back" aria-label="뒤로가기" disabled={disabled} onClick={() => setPage('daily')}><svg viewBox="0 0 24 24" width="24" height="24" className="icon" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
-  <form onSubmit={event => { event.preventDefault(); if (!disabled) setPage('start') }} noValidate className="budget-payment-content">
+  <form onSubmit={event => { event.preventDefault(); if (!disabled && modeSelected) setPage('start') }} noValidate className="budget-payment-content">
    <h1 ref={heading} tabIndex={-1}>예산을 어떻게 분배할까요?</h1>
    <fieldset className="budget-payment-options" disabled={disabled}><legend className="sr-only">생활 예산 분배 방식</legend>
-    <label data-selected={mode === 'monthStart'}><input type="radio" name="budget-payment-mode" value="monthStart" checked={mode === 'monthStart'} onChange={() => setMode('monthStart')}/><img className="budget-payment-art" src={paymentOnceImage} alt="" width="52" height="52"/><span><strong>월초에 한 번에 생활 예산비를 전부 입금</strong><small>예산을 나누어 입금하지 않고 한 번에 입금해요.</small></span></label>
-    <label data-selected={mode === 'threeInstallments'}><input type="radio" name="budget-payment-mode" value="threeInstallments" checked={mode === 'threeInstallments'} onChange={() => setMode('threeInstallments')}/><img className="budget-payment-art" src={paymentSplitImage} alt="" width="52" height="52"/><span><strong>세 번에 나누어 생활 예산비를 분할 입금</strong><small>1일, 11일, 21일에 예산을 나누어 입금해요.</small></span></label>
+    <label data-selected={modeSelected && mode === 'monthStart'}><input type="radio" name="budget-payment-mode" value="monthStart" checked={modeSelected && mode === 'monthStart'} onChange={() => setMode('monthStart')}/><img className="budget-payment-art" src={paymentOnceImage} alt="" width="52" height="52"/><span><strong>월초에 한 번에 생활 예산비를 전부 입금</strong><small>예산을 나누어 입금하지 않고 한 번에 입금해요.</small></span></label>
+    <label data-selected={modeSelected && mode === 'threeInstallments'}><input type="radio" name="budget-payment-mode" value="threeInstallments" checked={modeSelected && mode === 'threeInstallments'} onChange={() => setMode('threeInstallments')}/><img className="budget-payment-art" src={paymentSplitImage} alt="" width="52" height="52"/><span><strong>세 번에 나누어 생활 예산비를 분할 입금</strong><small>1일, 11일, 21일에 예산을 나누어 입금해요.</small></span></label>
    </fieldset>
-   <button type="submit" className="primary-button quick-start-complete" disabled={disabled}>다음</button>
+   <button type="submit" className="primary-button quick-start-complete" disabled={disabled || !modeSelected}>다음</button>
   </form>
  </main>
  const preview = foodStartPreview(month, startDate, food, mode)
