@@ -22,6 +22,7 @@ export default function DetailedLivingBudgetFlow(props: Props) {
  const { month, target, setTarget, food, setFood, mode, modeSelected, setMode, startDate, setStartDate, startEditable, disabled, saving, error, onBack, onSave } = props
  const [page, setPage] = useState<'target' | 'daily' | 'payment' | 'start' | 'transfer' | 'schedule'>('target')
  const [dateError,setDateError]=useState('')
+ const recommendationHeight=useRef(0)
  const previousTarget = useRef(target.replace(/,/g, ''))
  const heading = useRef<HTMLHeadingElement>(null)
  useEffect(() => { if (page === 'payment' || page === 'start' || page === 'transfer' || page === 'schedule') heading.current?.focus({ preventScroll: true }) }, [page])
@@ -36,7 +37,7 @@ export default function DetailedLivingBudgetFlow(props: Props) {
   setPage('daily')
  }
  if (page === 'target') return <QuickStartBudgetScreen title="한 달 생활 예산을 적어주세요" screenLabel="생활 예산 입력" backLabel="뒤로가기" amount={target} onAmountChange={setTarget} onBack={onBack} onNext={recommend}/>
- if (page === 'daily') return <QuickBudgetRecommendationScreen month={month} target={budgetAmount(target)} values={food} onValuesChange={setFood} showTransferNotice={false} backLabel="뒤로가기" onBack={() => setPage('target')} onComplete={async () => { setPage('payment') }}/>
+ if (page === 'daily') return <QuickBudgetRecommendationScreen month={month} target={budgetAmount(target)} values={food} onValuesChange={setFood} showTransferNotice={false} onAdvanceLayout={height => {recommendationHeight.current=height}} backLabel="뒤로가기" onBack={() => setPage('target')} onComplete={async () => { setPage('payment') }}/>
  if (page === 'payment') return <main className="detail-shell budget-payment-screen" aria-label="예산 분배 방식">
   <button type="button" className="icon-button quick-start-back" aria-label="뒤로가기" disabled={disabled} onClick={() => setPage('daily')}><svg viewBox="0 0 24 24" width="24" height="24" className="icon" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
   <form onSubmit={event => { event.preventDefault(); if (!disabled && modeSelected) { if (mode === 'monthStart') { if (startEditable) setStartDate(month + '-01'); setPage('transfer') } else setPage('start') } }} noValidate className="budget-payment-content">
@@ -51,7 +52,7 @@ export default function DetailedLivingBudgetFlow(props: Props) {
  const preview = foodStartPreview(month, startDate, food, mode)
  if (page === 'transfer') return <main className="detail-shell quick-recommend-screen" aria-label="예산 입금 안내" data-step="transfer">
   <button type="button" className="icon-button quick-start-back" aria-label="뒤로가기" disabled={disabled} onClick={() => setPage('payment')}><svg viewBox="0 0 24 24" width="24" height="24" className="icon" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
-  <form onSubmit={onSave} noValidate className="quick-recommend-content">
+  <form onSubmit={onSave} noValidate className="quick-recommend-content" style={{minHeight:recommendationHeight.current}}>
    <section className="quick-recommend-summary" aria-label="편성된 월 예산"><strong>{preview ? won(preview.total) + '원' : '금액 확인'}</strong><h1 ref={heading} tabIndex={-1}>이 편성되었어요!</h1></section>
    <p className="quick-transfer-message">이번달 사용할 예산을<br/><strong>메인 계좌로 옮겨주세요!</strong></p>
    {error && <p className="field-error" role="alert">{error}</p>}

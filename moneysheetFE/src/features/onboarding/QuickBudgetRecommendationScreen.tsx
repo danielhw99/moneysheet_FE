@@ -6,8 +6,8 @@ import { won } from '../../utils/money'
 import type { FoodAmounts } from '../budget/FoodSettingsFields'
 import { monthDayCounts, monthlyFoodTotal, recommendDailyFood, type DailyFoodAmounts } from './quickBudgetRecommendation'
 
-export default function QuickBudgetRecommendationScreen({ month, target, onBack, onComplete, values, onValuesChange, showTransferNotice = true, backLabel }: {
- month: string; target: number; onBack: () => void; onComplete: (food: DailyFoodAmounts) => Promise<void>; values?: FoodAmounts; onValuesChange?: (value: FoodAmounts) => void; showTransferNotice?: boolean; backLabel?: string;
+export default function QuickBudgetRecommendationScreen({ month, target, onBack, onComplete, values, onValuesChange, showTransferNotice = true, backLabel, onAdvanceLayout }: {
+ month: string; target: number; onBack: () => void; onComplete: (food: DailyFoodAmounts) => Promise<void>; values?: FoodAmounts; onValuesChange?: (value: FoodAmounts) => void; showTransferNotice?: boolean; backLabel?: string; onAdvanceLayout?: (height: number) => void;
 }) {
  const [localAmounts, setLocalAmounts] = useState(() => {
   if (values) return values
@@ -52,7 +52,7 @@ export default function QuickBudgetRecommendationScreen({ month, target, onBack,
  const save = async () => {
   if (working.current || moving || !food || !totalValid) return
   working.current = true; setSaving(true); setFailure('')
-  try { await onComplete(food) } catch (error) { setFailure(errorMessage(error)) }
+  try { onAdvanceLayout?.(content.current?.getBoundingClientRect().height ?? 0); await onComplete(food) } catch (error) { setFailure(errorMessage(error)) }
   finally { working.current = false; setSaving(false) }
  }
  return <main className="detail-shell quick-recommend-screen" aria-label={transfer ? "예산 이동 안내" : "하루 예산 추천"} data-step={transfer ? "transfer" : "recommend"} data-moving={moving}>
