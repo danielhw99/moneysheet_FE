@@ -50,28 +50,10 @@
 
 .guide-account-copy { position:relative; display:flow-root; min-height:150px; }
 .guide-account-manual[data-transfer="true"] .guide-account-role { visibility:hidden; }
-.guide-payment-paths { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; gap:4px; padding:8px 0; }
-.guide-payment-caption { text-align:center; color:var(--secondary); font-size:calc(12px + var(--font-size-adjustment,0px)); }
-.guide-payment-lanes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
-.guide-payment-lane { display:flex; align-items:center; justify-content:center; gap:8px; min-width:0; }
-.guide-payment-lane > svg { color:var(--primary-dark); flex-shrink:0; }
-.guide-payment-lane > div { display:grid; gap:6px; }
-.guide-payment-lane strong { color:var(--text); font-size:calc(13px + var(--font-size-adjustment,0px)); }
-.guide-payment-lane div > span { color:var(--secondary); font-size:calc(11px + var(--font-size-adjustment,0px)); line-height:1.6; }
-.guide-dialog .guide-transfer-note { position:absolute; top:20px; left:0; width:100%; margin:0; }
 
-.guide-payment-paths { display:grid; grid-template-columns:minmax(0,2.3fr) minmax(0,1fr); gap:10px; padding:14px 0; }
-.guide-payment-group { display:grid; grid-template-rows:auto minmax(0,1fr); gap:10px; min-width:0; }
-.guide-payment-caption { display:block; font-weight:600; }
-.guide-payment-lanes { grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:5px; align-items:center; }
-.guide-payment-or { font-size:10px; font-weight:700; color:var(--secondary); }
-.guide-payment-lane { gap:5px; }
-.guide-payment-lane > svg { width:14px; }
-.guide-payment-lane strong { font-size:calc(11px + var(--font-size-adjustment,0px)); line-height:1.6; }
-.guide-payment-lane div > span { font-size:calc(10px + var(--font-size-adjustment,0px)); }
-.guide-fixed-payment { border-left:1px solid var(--divider); padding-left:8px; }
-.guide-fixed-payment .guide-payment-lane > svg { color:var(--secondary); }
 
-.guide-account-manual .guide-payment-paths { grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
-.guide-selected-payment { flex:1; }
-.guide-selected-payment strong { font-size:calc(13px + var(--font-size-adjustment,0px)); }
+
+.guide-payment-action { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; gap:18px; padding:16px; }
+.guide-payment-action > svg { flex:0 0 20px; color:var(--primary-dark); }
+.guide-dialog .guide-payment-action > p { margin:0; color:var(--text); font-size:calc(14px + var(--font-size-adjustment,0px)); line-height:1.8; }
+.guide-payment-record > svg { color:var(--blue); }
