@@ -36,9 +36,9 @@ it('shares the screenshot-based Daily balance manual with detail-page rendering'
  expect(screen.queryByText('실제 잔액을 입력해도 계산 잔액은 바뀌지 않아요.')).not.toBeInTheDocument()
 })
 
-it('shares the Daily free-balance screenshot and within-month carryover explanation',()=>{
+it('shares the Daily free-balance screenshot and spending-state explanation',()=>{
  render(<GuideManualContent page={tutorialPages.find(page=>page.id==='daily-free')!}/>)
  expect(screen.getByRole('img',{name:'Daily 예시 화면에서 오늘 여유비 영역을 빨간 네모로 강조'})).toBeInTheDocument()
- expect(screen.getByRole('region',{name:'오늘 여유비 사용 방법'})).toHaveTextContent('어제 남은 여유비에 오늘 예산을 더하고, 오늘의 입출금 내역을 반영해요.')
- expect(screen.getByText('남은 여유비는 같은 달의 다음 날로 이어져요.')).toBeInTheDocument()
+ expect(screen.getByRole('region',{name:'오늘 여유비 사용 방법'})).toHaveTextContent('여유비는 오늘 생활 예산을 기반으로 계산합니다. 여유비가 적으면 과소비 상태를 의미해요. 여유비를 늘려보세요.')
+ expect(screen.getByRole('heading',{name:'여유비를 통해 소비 상태를 파악하세요.'})).toBeInTheDocument()
 })
