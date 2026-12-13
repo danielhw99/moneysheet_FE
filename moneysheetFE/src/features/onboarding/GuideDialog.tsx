@@ -1,4 +1,3 @@
-import { visibleViewportBounds } from '../../utils/floatingPanel'
 import { useEffect, useRef, useState } from 'react'
 import { useOnboarding } from './OnboardingProvider'
 import { tutorialPages } from './tutorialPages'
@@ -14,11 +13,14 @@ export default function GuideDialog({onFinish}:{onFinish?:()=>void}) {
   if(!open||!element)return
   const frame=element.closest('.phone-frame')
   const position=()=>{
-   const bounds=visibleViewportBounds(frame)
+   const viewport=window.visualViewport,rect=frame?.getBoundingClientRect()
+   const viewportLeft=viewport?.offsetLeft??0,viewportTop=viewport?.offsetTop??0
+   const frameVisible=!!rect&&rect.width>0&&rect.height>0
+   const bounds={left:Math.max(viewportLeft,frameVisible?rect.left:viewportLeft),top:Math.max(viewportTop,frameVisible?rect.top:viewportTop),right:Math.min(viewportLeft+(viewport?.width??window.innerWidth),frameVisible?rect.right:Infinity),bottom:Math.min(viewportTop+(viewport?.height??window.innerHeight),frameVisible?rect.bottom:Infinity)}
    const availableWidth=Math.max(1,bounds.right-bounds.left),availableHeight=Math.max(1,bounds.bottom-bounds.top)
-   const width=Math.min(420,availableWidth),height=Math.min(760,availableHeight)
+   const width=availableWidth,height=availableHeight
    const left=bounds.left+(availableWidth-width)/2,top=bounds.top+(availableHeight-height)/2
-   Object.assign(element.style,{position:'fixed',inset:'auto',left:`${left}px`,top:`${top}px`,width:`${width}px`,height:`${height}px`,maxWidth:`${width}px`,maxHeight:`${height}px`,margin:'0'})
+   Object.assign(element.style,{position:'fixed',inset:'auto',left:`${left}px`,top:`${top}px`,width:`${width}px`,height:`${height}px`,maxWidth:`${width}px`,maxHeight:`${height}px`,margin:'0',border:'0',borderRadius:'0',boxShadow:'none'})
   }
   setIndex(0);position();element.showModal()
   const observer=typeof ResizeObserver==='undefined'?null:new ResizeObserver(position)
@@ -33,7 +35,7 @@ export default function GuideDialog({onFinish}:{onFinish?:()=>void}) {
  const page=tutorialPages[index],last=index===tutorialPages.length-1
  const finish=(completed:boolean)=>{guide.closeGuide(completed);onFinish?.()}
  return <dialog ref={dialog} className="guide-dialog tutorial-dialog" aria-labelledby="guide-title" onCancel={e=>{e.preventDefault();finish(false)}}>
-  <header className="tutorial-header"><span>사용 가이드</span><button className="text-button" onClick={()=>finish(false)}>건너뛰기</button><span className="tutorial-progress" aria-label="진행 상황">{index+1} / {tutorialPages.length}</span></header>
+  <header className="tutorial-header"><span>사용 가이드</span><button className="text-button" onClick={()=>finish(false)}>건너뛰기</button>{tutorialPages.length>1&&<span className="tutorial-progress" aria-label="진행 상황">{index+1} / {tutorialPages.length}</span>}</header>
   <div className="tutorial-body" ref={body}><h2 id="guide-title" ref={heading} tabIndex={-1}>{page.title}</h2><GuideManualContent page={page}/>
   </div>
   <footer className="tutorial-actions">{index>0&&<button className="secondary-button" onClick={()=>setIndex(n=>Math.max(0,n-1))}>이전</button>}
