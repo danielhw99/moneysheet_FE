@@ -36,3 +36,13 @@ it('rejects an out-of-month date without submitting',async()=>{
  fireEvent.change(screen.getByLabelText('생활 예산 시작일'),{target:{value:'2999-12-01'}});finishSetup()
  expect(await screen.findByRole('alert')).toHaveTextContent('생활 예산 시작일');expect(api.setupBudget).not.toHaveBeenCalled()
 })
+
+it('marks only the first installment as a deposit to make today without saving yet',async()=>{
+ const {api}=start();fireEvent.click(await screen.findByRole('button',{name:'다음'}))
+ openStart()
+ fireEvent.click(screen.getByRole('button',{name:'다음'}))
+ expect(screen.getByRole('main',{name:'예산 입금 일정'})).toBeInTheDocument()
+ expect(screen.getAllByText('오늘 입금')).toHaveLength(1)
+ expect(screen.getByText('오늘 입금').closest('li')).toBe(screen.getAllByRole('listitem')[0])
+ expect(api.setupBudget).not.toHaveBeenCalled()
+})

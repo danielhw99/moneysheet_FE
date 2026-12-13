@@ -63,7 +63,7 @@ export default function DetailedLivingBudgetFlow(props: Props) {
   <form onSubmit={onSave} noValidate className="budget-payment-content">
    <h1 ref={heading} tabIndex={-1}>이렇게 입금해 주세요</h1>
    <p className="budget-schedule-help">정해진 날짜에 Main계좌로 옮겨주세요.</p>
-   <ol className="budget-schedule-list" aria-label="날짜별 생활 예산 입금액">{preview.payments.map(payment => <li key={payment.date}><time dateTime={payment.date}>{Number(payment.date.slice(5,7))}월 {Number(payment.date.slice(8))}일</time><strong>{won(payment.amount)}원</strong></li>)}</ol>
+   <ol className="budget-schedule-list" aria-label="날짜별 생활 예산 입금액">{preview.payments.map((payment,index) => <li key={payment.date}><span className="budget-schedule-date"><time dateTime={payment.date}>{Number(payment.date.slice(5,7))}월 {Number(payment.date.slice(8))}일</time>{index===0&&<span className="budget-schedule-today">오늘 입금</span>}</span><strong>{won(payment.amount)}원</strong></li>)}</ol>
    <section className="quick-recommend-summary" aria-label="편성된 월 예산"><span>편성된 월 예산</span><strong>{won(preview.total)}원</strong></section>
    {error && <p className="field-error" role="alert">{error}</p>}
    <button type="submit" className="primary-button quick-start-complete" disabled={disabled} aria-busy={saving}>{saving ? '저장 중…' : '완료'}</button>
