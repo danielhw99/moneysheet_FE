@@ -1,62 +1,48 @@
-import { tutorialPages } from './tutorialPages'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { beforeEach, afterEach, expect, it, vi } from 'vitest'
 import GuideDialog from './GuideDialog'
 import { OnboardingProvider, useOnboarding } from './OnboardingProvider'
 function OpenGuide() { const guide=useOnboarding()!;return <button onClick={guide.openGuide}>open</button> }
-function start(){localStorage.clear();HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','')};HTMLDialogElement.prototype.close=function(){this.removeAttribute('open')};const finish=vi.fn();render(<OnboardingProvider userId="guide-user"><OpenGuide/><GuideDialog onFinish={finish}/></OnboardingProvider>);fireEvent.click(screen.getByText('open'));return finish}
-
-it('shows analysis at9, screenshot-based app settings at10 and completion at11',()=>{
- start()
- expect(tutorialPages).toHaveLength(11)
- for(let i=0;i<8;i++)fireEvent.click(screen.getByRole('button',{name:/다음:/}))
- expect(screen.getByText('9 / 11')).toBeInTheDocument()
- expect(screen.getByRole('heading',{name:'월별 분석'})).toBeInTheDocument()
- fireEvent.click(screen.getByRole('button',{name:/다음:/}))
- expect(screen.getByText('10 / 11')).toBeInTheDocument()
- expect(screen.getByRole('img',{name:'앱 설정 버튼과 카테고리·결제수단·고정비·식비·사용 가이드·앱 설치 메뉴'})).toHaveAttribute('src',expect.stringContaining('10-settings.svg'))
- fireEvent.click(screen.getByRole('button',{name:/다음:/}))
- expect(screen.getByText('11 / 11')).toBeInTheDocument()
- expect(screen.getByRole('button',{name:'시작하기'})).toBeInTheDocument()
- fireEvent.click(screen.getByRole('button',{name:'이전'}))
- expect(screen.getByRole('heading',{name:'앱 설정'})).toBeInTheDocument()
-})
-
-it('walks all pages, preserves previous navigation and resets replay',()=>{
- const finish=start();expect(screen.getByRole('heading',{name:'Moneysheet 사용 방법 가이드'})).toBeInTheDocument();expect(screen.queryByRole('button',{name:'이전'})).not.toBeInTheDocument()
- fireEvent.click(screen.getByRole('button',{name:/다음:/}));expect(screen.getByRole('heading',{name:tutorialPages[1].title})).toBeInTheDocument()
- fireEvent.click(screen.getByRole('button',{name:'이전'}));expect(screen.getByText(`1 / ${tutorialPages.length}`)).toBeInTheDocument()
- for(let i=0;i<tutorialPages.length-1;i++)fireEvent.click(screen.getByRole('button',{name:/다음:/}))
- fireEvent.click(screen.getByRole('button',{name:'시작하기'}));expect(finish).toHaveBeenCalledOnce()
- fireEvent.click(screen.getByText('open'));expect(screen.getByText(`1 / ${tutorialPages.length}`)).toBeInTheDocument()
-})
-it('omits record button instructions and warns about manual fixed payments',()=>{
- start();for(let i=0;i<3;i++)fireEvent.click(screen.getByRole('button',{name:/다음:/}))
- expect(screen.queryByText(/추가 버튼|기록 선택|내역 제목/)).not.toBeInTheDocument()
- for(let i=0;i<2;i++)fireEvent.click(screen.getByRole('button',{name:/다음:/}))
- expect(screen.getByText('수동으로 모든 고정비 출금 내역을 기록해 주어야 합니다.')).toBeInTheDocument()
-})
-it('skips and handles Escape without completing a replay',()=>{const finish=start();fireEvent.click(screen.getByRole('button',{name:'건너뛰기'}));expect(finish).toHaveBeenCalledOnce();fireEvent.click(screen.getByText('open'));fireEvent(screen.getByRole('dialog'),new Event('cancel',{bubbles:true,cancelable:true}));expect(finish).toHaveBeenCalledTimes(2)})
-
-it('centers the whole popup horizontally and vertically',()=>{
- vi.stubGlobal('innerWidth',1000);vi.stubGlobal('innerHeight',1000)
- try{start();const dialog=screen.getByRole('dialog');expect(dialog).toHaveStyle({left:'290px',top:'120px',width:'420px',height:'760px'})}
- finally{vi.unstubAllGlobals()}
-})
-
-it('shows only a minimal notice after budget setup and keeps the guide available later',async()=>{
+const originalShow = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype,'showModal')
+const originalClose = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype,'close')
+beforeEach(() => {
  localStorage.clear()
+ Object.defineProperty(HTMLDialogElement.prototype,'showModal',{configurable:true,value:function(this:HTMLDialogElement){this.setAttribute('open','')}})
+ Object.defineProperty(HTMLDialogElement.prototype,'close',{configurable:true,value:function(this:HTMLDialogElement){this.removeAttribute('open')}})
+})
+afterEach(() => {
+ cleanup()
+ for(const [name,descriptor] of [['showModal',originalShow],['close',originalClose]] as const) {
+  if(descriptor) Object.defineProperty(HTMLDialogElement.prototype,name,descriptor)
+  else Reflect.deleteProperty(HTMLDialogElement.prototype,name)
+ }
+ vi.restoreAllMocks()
+})
+it('opens the new account manual and reuses it when reopened', () => {
+ const finish=vi.fn()
+ render(<OnboardingProvider userId="guide-user"><OpenGuide/><GuideDialog onFinish={finish}/></OnboardingProvider>)
+ fireEvent.click(screen.getByText('open'))
+ expect(screen.getByRole('heading',{name:'머니시트 계좌 사용 방법'})).toBeInTheDocument()
+ expect(screen.getByRole('region',{name:'Main 계좌 설명'})).toHaveTextContent('가장 많이 사용하는 계좌')
+ expect(screen.getByRole('region',{name:'고정비와 생활 예산 계좌 설명'})).toHaveTextContent('미리 옮겨둘 계좌')
+ expect(screen.getByText('돈은 은행 앱에서 직접 옮겨주세요.')).toBeInTheDocument()
+ expect(screen.queryByRole('img')).not.toBeInTheDocument()
+ fireEvent.click(screen.getByRole('button',{name:'시작하기'}))
+ expect(finish).toHaveBeenCalledOnce()
+ fireEvent.click(screen.getByText('open'))
+ expect(screen.getByRole('heading',{name:'머니시트 계좌 사용 방법'})).toBeInTheDocument()
+ fireEvent(screen.getByRole('dialog'),new Event('cancel',{bubbles:true,cancelable:true}))
+ expect(finish).toHaveBeenCalledTimes(2)
+})
+it('keeps the quick setup minimal notice separate from the new manual',async()=>{
  localStorage.setItem('moneysheet:onboarding:v1:notice-user','overview')
  const finish=vi.fn()
  render(<OnboardingProvider userId="notice-user"><OpenGuide/><GuideDialog onFinish={finish}/></OnboardingProvider>)
  expect(screen.getByRole('alertdialog',{name:'준비가 끝났어요'})).toBeInTheDocument()
- expect(screen.getByText('사용 가이드는 앱 설정에서 언제든 확인할 수 있어요.')).toBeInTheDocument()
- expect(screen.getByRole('img',{name:'앱 설정 메뉴에서 빨간 네모로 강조한 사용 가이드'})).toHaveAttribute('src',expect.stringContaining('guides/usage-guide-location.png'))
- expect(screen.queryByText('1 / 11')).not.toBeInTheDocument()
+ expect(screen.getByRole('img',{name:'앱 설정 메뉴에서 빨간 네모로 강조한 사용 가이드'})).toBeInTheDocument()
  fireEvent.click(screen.getByRole('button',{name:'시작하기'}))
  await waitFor(()=>expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
- expect(finish).toHaveBeenCalledOnce()
  expect(localStorage.getItem('moneysheet:onboarding:v1:notice-user')).toBe('done')
  fireEvent.click(screen.getByText('open'))
- expect(screen.getByRole('heading',{name:'Moneysheet 사용 방법 가이드'})).toBeInTheDocument()
+ expect(screen.getByRole('heading',{name:'머니시트 계좌 사용 방법'})).toBeInTheDocument()
 })

@@ -1,0 +1,16 @@
+.guide-account-manual { word-break:keep-all; }
+.guide-dialog .guide-account-intro { margin:0 0 24px; color:var(--secondary); }
+.guide-account-section { margin:0 0 26px; }
+.guide-account-picture { display:flex; align-items:center; gap:12px; position:relative; padding:18px 14px; border:2px solid #d94740; border-radius:12px; background:var(--surface); }
+.guide-account-picture > svg { flex-shrink:0; }
+.guide-account-picture > div { display:grid; gap:6px; min-width:0; }
+.guide-account-picture strong { font-size:calc(16px + var(--font-size-adjustment,0px)); line-height:1.5; }
+.guide-account-picture div > span { color:var(--secondary); font-size:calc(12px + var(--font-size-adjustment,0px)); }
+.guide-account-number { position:absolute; top:-12px; left:12px; display:grid; place-items:center; width:24px; height:24px; border-radius:6px; background:#d94740; color:white; font-weight:700; font-size:14px; }
+.guide-dialog .guide-account-section h3 { margin:14px 0 6px; font-size:calc(15px + var(--font-size-adjustment,0px)); line-height:1.6; }
+.guide-dialog .guide-account-section p { margin:0; color:var(--secondary); }
+.guide-account-section p strong { color:var(--text); }
+.guide-account-transfer { display:grid; justify-items:center; gap:6px; padding:18px 10px; background:var(--surface); border-radius:12px; font-size:calc(12px + var(--font-size-adjustment,0px)); text-align:center; }
+.guide-account-arrow { color:var(--secondary); font-size:20px; }
+.guide-account-transfer > strong { color:var(--primary-dark); }
+.guide-dialog .guide-account-note { margin:12px 0 0; color:var(--secondary); text-align:center; font-size:calc(11px + var(--font-size-adjustment,0px)); }

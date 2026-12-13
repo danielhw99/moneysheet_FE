@@ -219,7 +219,7 @@ for (const theme of ['light', 'dark', 'retro']) {
   await expect(startDate.getByLabel('생활 예산 시작일')).toHaveValue(initialDate)
   await startDate.getByRole('button', { name: '완료' }).click()
   await expect(page.getByRole('dialog')).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Moneysheet 사용 방법 가이드' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '머니시트 계좌 사용 방법' })).toBeVisible()
   await expect(page.getByRole('alertdialog')).toHaveCount(0)
  })
 }
@@ -239,6 +239,6 @@ test('month-start distribution skips date selection and shows the deposit reques
  await page.screenshot({ path: 'test-results/detail-deposit.png' })
  await deposit.getByRole('button', { name: '완료', exact: true }).click()
  await expect(page.getByRole('dialog')).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Moneysheet 사용 방법 가이드' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '머니시트 계좌 사용 방법' })).toBeVisible()
   await expect(page.getByRole('alertdialog')).toHaveCount(0)
 })

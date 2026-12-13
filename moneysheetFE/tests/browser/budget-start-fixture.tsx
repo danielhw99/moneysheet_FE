@@ -24,6 +24,8 @@ localStorage.removeItem(key)
 localStorage.removeItem(key + ':welcome')
 const previewNotice = new URLSearchParams(location.search).get('screen') === 'notice'
 if (previewNotice) localStorage.setItem(key, 'overview')
+const previewGuide = new URLSearchParams(location.search).get('screen') === 'guide'
+if (previewGuide) localStorage.setItem(key, 'tutorial')
 const previewRecommendation = new URLSearchParams(location.search).get('screen') === 'recommendation'
 if (previewRecommendation) localStorage.setItem(key, 'setup')
 if (new URLSearchParams(location.search).get('screen') === 'detailed') { localStorage.setItem(key, 'setup'); localStorage.setItem(key + ':welcome', 'seen') }
@@ -40,7 +42,7 @@ api.setupBudget = async (month, input) => {
 
 function Preview() {
  const guide = useOnboarding()
- const [ready, setReady] = useState(previewNotice)
+ const [ready, setReady] = useState(previewNotice || previewGuide)
  if (new URLSearchParams(location.search).get('screen') === 'menu') return <main className="detail-shell" aria-label="사용 가이드 위치 촬영"><Header title="홈"/><AppSettings openGuide={() => {}} openCategories={() => {}} openPaymentMethods={() => {}} openFixed={() => {}} openFood={() => {}}/></main>
  if (previewRecommendation && !ready) return <QuickBudgetRecommendationScreen month={month} target={300000} onBack={() => location.assign(location.pathname)} onComplete={async food => { await api.setupBudget(month, { items: [], foodStartDate: month + '-01', food: { paymentMode: 'monthStart', ...food } }); guide?.finishSetup(); setReady(true) }}/>
  return <>{ready ? <main className="detail-shell" aria-label="홈 미리보기"/> : <BudgetSetupScreen month={month} onDone={saved => { if (saved) guide?.finishSetup(); setReady(true) }} onCancel={() => location.assign(location.pathname)}/>}<GuideDialog/></>

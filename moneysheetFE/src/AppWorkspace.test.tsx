@@ -78,7 +78,7 @@ it('provides app settings outside MY and reopens the guide from its dropdown',as
  expect(screen.queryByRole('navigation',{name:'업무 메뉴'})).not.toBeInTheDocument()
  await userEvent.click(screen.getByRole('button',{name:'앱 설정'}))
  await userEvent.click(screen.getByRole('button',{name:'사용 가이드'}))
- expect(await screen.findByRole('dialog',{name:'Moneysheet 사용 방법 가이드'})).toBeVisible()
+ expect(await screen.findByRole('dialog',{name:'머니시트 계좌 사용 방법'})).toBeVisible()
  await userEvent.click(screen.getByRole('button',{name:'건너뛰기'}))
  await userEvent.click(screen.getByRole('button',{name:'MY'}))
  expect(screen.queryByRole('button',{name:'앱 설정'})).not.toBeInTheDocument()

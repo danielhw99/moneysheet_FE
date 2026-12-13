@@ -48,7 +48,7 @@ it('keeps app settings accessible before the first budget is configured', async 
  expect(screen.queryByRole('navigation',{name:'업무 메뉴'})).not.toBeInTheDocument()
  await userEvent.click(screen.getByRole('button',{name:'앱 설정'}))
  await userEvent.click(screen.getByRole('button',{name:'사용 가이드'}))
- expect(await screen.findByRole('dialog',{name:'Moneysheet 사용 방법 가이드'})).toBeVisible()
+ expect(await screen.findByRole('dialog',{name:'머니시트 계좌 사용 방법'})).toBeVisible()
  await userEvent.click(screen.getByRole('button',{name:'건너뛰기'}))
  expect(screen.getByRole('button',{name:'다음'})).toBeInTheDocument()
 })
@@ -110,7 +110,7 @@ it('revalidates budgets after successful same-user focus and online checks', asy
 })
 
 async function enterSetup(){
- const button=await screen.findByRole('button',{name:/^(시작하기|다음)$/})
- if(button.textContent==='시작하기')fireEvent.click(button)
+ const button=await screen.findByRole('button',{name:/^(예산 상세 설정|다음)$/})
+ if(button.textContent==='예산 상세 설정')fireEvent.click(button)
  return screen.findByRole('button',{name:'다음'})
 }

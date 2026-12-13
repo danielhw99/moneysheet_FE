@@ -2,7 +2,7 @@ import { visibleViewportBounds } from '../../utils/floatingPanel'
 import { useEffect, useRef, useState } from 'react'
 import { useOnboarding } from './OnboardingProvider'
 import { tutorialPages } from './tutorialPages'
-import TutorialCopy from './TutorialCopy'
+import GuideManualContent from './GuideManualContent'
 import FeedbackDialog from '../../components/FeedbackDialog'
 export default function GuideDialog({onFinish}:{onFinish?:()=>void}) {
  const guide=useOnboarding(),dialog=useRef<HTMLDialogElement>(null)
@@ -33,11 +33,8 @@ export default function GuideDialog({onFinish}:{onFinish?:()=>void}) {
  const page=tutorialPages[index],last=index===tutorialPages.length-1
  const finish=(completed:boolean)=>{guide.closeGuide(completed);onFinish?.()}
  return <dialog ref={dialog} className="guide-dialog tutorial-dialog" aria-labelledby="guide-title" onCancel={e=>{e.preventDefault();finish(false)}}>
-  <header className="tutorial-header"><span>사용 가이드</span>{!last&&<button className="text-button" onClick={()=>finish(false)}>건너뛰기</button>}<span className="tutorial-progress" aria-label="진행 상황">{index+1} / {tutorialPages.length}</span></header>
-  <div className="tutorial-body" ref={body}><h2 id="guide-title" ref={heading} tabIndex={-1}>{page.title}</h2>{page.image ? <>
-   <figure className="tutorial-screenshot tutorial-visual"><img src={import.meta.env.BASE_URL+page.image.src} alt={page.image.alt} width="680" height="800" decoding="async"/></figure>
-   {index===0 || last ? <p className="tutorial-bookend-caption">{last?'이제, 머니시트를 시작해요.':'한 달의 돈 흐름을, 한눈에.'}</p> : <details key={index} className="tutorial-details"><summary>자세한 설명</summary><TutorialCopy page={page}/></details>}
-  </> : <TutorialCopy page={page}/>}
+  <header className="tutorial-header"><span>사용 가이드</span><button className="text-button" onClick={()=>finish(false)}>건너뛰기</button><span className="tutorial-progress" aria-label="진행 상황">{index+1} / {tutorialPages.length}</span></header>
+  <div className="tutorial-body" ref={body}><h2 id="guide-title" ref={heading} tabIndex={-1}>{page.title}</h2><GuideManualContent page={page}/>
   </div>
   <footer className="tutorial-actions">{index>0&&<button className="secondary-button" onClick={()=>setIndex(n=>Math.max(0,n-1))}>이전</button>}
    <button className="primary-button" onClick={()=>last?finish(true):setIndex(n=>Math.min(tutorialPages.length-1,n+1))}>{last?'시작하기':`다음: ${tutorialPages[index+1].title}`}</button>
