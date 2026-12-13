@@ -35,11 +35,11 @@ export default function GuideDialog({onFinish}:{onFinish?:()=>void}) {
  const page=tutorialPages[index],last=index===tutorialPages.length-1
  const finish=(completed:boolean)=>{guide.closeGuide(completed);onFinish?.()}
  return <dialog ref={dialog} className="guide-dialog tutorial-dialog" aria-labelledby="guide-title" onCancel={e=>{e.preventDefault();finish(false)}}>
-  <header className="tutorial-header"><span>사용 가이드</span><button className="text-button" onClick={()=>finish(false)}>건너뛰기</button>{tutorialPages.length>1&&<span className="tutorial-progress" aria-label="진행 상황">{index+1} / {tutorialPages.length}</span>}</header>
-  <div className="tutorial-body" ref={body}><h2 id="guide-title" ref={heading} tabIndex={-1}>{page.title}</h2><GuideManualContent page={page}/>
+  <header className="tutorial-header"><span>사용 가이드</span></header>
+  <div className="tutorial-body" ref={body}><div className="tutorial-page"><h2 id="guide-title" ref={heading} tabIndex={-1}>{page.title}</h2><GuideManualContent page={page}/></div>
   </div>
-  <footer className="tutorial-actions">{index>0&&<button className="secondary-button" onClick={()=>setIndex(n=>Math.max(0,n-1))}>이전</button>}
+  <footer className="tutorial-actions"><span className="tutorial-progress" aria-label="진행 상황">{index+1} / {tutorialPages.length}</span><div className="tutorial-navigation">{index>0&&<button className="secondary-button" onClick={()=>setIndex(n=>Math.max(0,n-1))}>이전</button>}
    <button className="primary-button" onClick={()=>last?finish(true):setIndex(n=>Math.min(tutorialPages.length-1,n+1))}>다음</button>
-  </footer>
+  </div></footer>
  </dialog>
 }
