@@ -63,3 +63,13 @@
 .guide-fixed-examples { display:flex; justify-content:center; gap:28px; }
 .guide-fixed-examples > div { display:flex; align-items:center; gap:6px; font-size:calc(12px + var(--font-size-adjustment,0px)); color:var(--secondary); }
 .guide-fixed-examples svg { flex-shrink:0; }
+
+.guide-daily-balance { min-width:0; word-break:keep-all; }
+.guide-daily-balance figure { margin:0 0 24px; }
+.guide-daily-balance img { display:block; width:100%; height:auto; border:1px solid var(--divider); border-radius:14px; }
+.guide-daily-balance figcaption { margin-top:8px; color:var(--secondary); font-size:calc(11px + var(--font-size-adjustment,0px)); text-align:center; }
+.guide-dialog .guide-daily-balance h3 { margin:0 0 10px; font-size:calc(16px + var(--font-size-adjustment,0px)); font-weight:600; line-height:1.7; }
+.guide-dialog .guide-daily-balance p { margin:0; color:var(--secondary); line-height:1.9; }
+.guide-balance-steps { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:8px; padding:18px 8px; margin-top:20px; background:var(--surface); border-radius:12px; color:var(--text); font-size:calc(12px + var(--font-size-adjustment,0px)); }
+.guide-balance-steps [aria-hidden] { color:var(--secondary); }
+.guide-dialog .guide-daily-balance .guide-balance-note { margin-top:14px; font-size:calc(12px + var(--font-size-adjustment,0px)); }

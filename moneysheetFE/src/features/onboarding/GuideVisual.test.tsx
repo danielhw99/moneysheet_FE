@@ -25,3 +25,11 @@ it('omits skip and keeps Escape dismissal available',()=>{
  fireEvent(screen.getByRole('dialog'),new Event('cancel',{bubbles:true,cancelable:true}))
  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
+
+it('shares the screenshot-based Daily balance manual with detail-page rendering',()=>{
+ const page=tutorialPages.find(page=>page.id==='daily-balance')!
+ render(<GuideManualContent page={page}/>)
+ expect(screen.getByRole('img',{name:'Daily 예시 화면에서 계산 잔액과 실제 잔액 입력 영역을 빨간 네모로 강조'})).toBeInTheDocument()
+ expect(screen.getByRole('region',{name:'계산 잔액 사용 방법'})).toHaveTextContent('은행 앱의 실제 잔액과 비교')
+ expect(screen.getByText('실제 잔액을 입력해도 계산 잔액은 바뀌지 않아요.')).toBeInTheDocument()
+})
