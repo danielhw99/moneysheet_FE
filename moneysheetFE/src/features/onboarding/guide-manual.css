@@ -56,4 +56,10 @@
 .guide-payment-action { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; gap:18px; padding:16px; }
 .guide-payment-action > svg { flex:0 0 20px; color:var(--primary-dark); }
 .guide-dialog .guide-payment-action > p { margin:0; color:var(--text); font-size:calc(14px + var(--font-size-adjustment,0px)); line-height:1.8; }
-.guide-payment-record > svg { color:var(--blue); }
+.guide-payment-record .guide-payment-action > svg { color:var(--blue); }
+
+.guide-payment-record { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; }
+.guide-payment-record .guide-payment-action { position:static; padding:0; }
+.guide-fixed-examples { display:flex; justify-content:center; gap:28px; }
+.guide-fixed-examples > div { display:flex; align-items:center; gap:6px; font-size:calc(12px + var(--font-size-adjustment,0px)); color:var(--secondary); }
+.guide-fixed-examples svg { flex-shrink:0; }

@@ -33,6 +33,8 @@ it('opens the new account manual and reuses it when reopened', () => {
  expect(screen.queryByText('생활 예산 지급')).not.toBeInTheDocument()
  expect(screen.queryByText('고정비 지급')).not.toBeInTheDocument()
  expect(screen.getByRole('region',{name:'고정비 지출 기록'})).toBeVisible()
+ expect(screen.getByLabelText('고정비 예시')).toHaveTextContent('통신비')
+ expect(screen.getByLabelText('고정비 예시')).toHaveTextContent('월세')
  fireEvent.click(screen.getByRole('button',{name:'이전'}))
  expect(screen.getByRole('heading',{name:'머니시트 계좌 사용 방법'})).toBeInTheDocument()
  fireEvent.click(screen.getByRole('button',{name:'다음'}))

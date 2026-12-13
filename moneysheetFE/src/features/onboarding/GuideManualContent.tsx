@@ -35,7 +35,13 @@ export default function GuideManualContent({ page }: { page: TutorialPage }) {
      <h3>고정비와 생활 예산비 관리 계좌</h3>
      <p>고정비와 식비·생활비에 쓸 돈을 이 계좌에 미리 옮겨두세요.</p>
     </div>
-    {transfer && <section className="guide-payment-record guide-payment-action" aria-label="고정비 지출 기록"><PaymentArrow down/><p>고정비 지출 기록</p></section>}
+    {transfer && <section className="guide-payment-record" aria-label="고정비 지출 기록">
+     <div className="guide-payment-action"><PaymentArrow down/><p>고정비 지출 기록</p></div>
+     <div className="guide-fixed-examples" aria-label="고정비 예시">
+      <div><svg viewBox="0 0 48 48" width="36" height="36" fill="none" aria-hidden="true"><rect x="13" y="5" width="22" height="38" rx="5" fill="#9AB8D5"/><rect x="16" y="9" width="16" height="25" rx="2" fill="#E7F1FA"/><path d="M21 38h6" stroke="#5C7D9E" strokeWidth="2" strokeLinecap="round"/><path d="m21 19 3 3 5-6" stroke="#7FA58C" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/></svg><span>통신비</span></div>
+      <div><svg viewBox="0 0 48 48" width="36" height="36" fill="none" aria-hidden="true"><path d="M10 22h28v19H10z" fill="#E8C7A2"/><path d="m5 23 19-17 19 17" fill="#C98B78"/><path d="m5 23 19-17 19 17" stroke="#BA7A66" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/><rect x="20" y="27" width="9" height="14" rx="2" fill="#A78269"/><rect x="12" y="26" width="6" height="7" rx="1" fill="#EAF2F4"/></svg><span>월세</span></div>
+     </div>
+    </section>}
    </div>
   </section>
  </div>
