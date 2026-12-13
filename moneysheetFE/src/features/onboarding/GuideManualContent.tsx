@@ -17,11 +17,11 @@ export default function GuideManualContent({ page }: { page: TutorialPage }) {
   <section className="guide-account-section" aria-label="Main 계좌 설명">
    <div className="guide-account-picture"><span className="guide-account-number">1</span><AccountPicture/><div><strong>Main 계좌</strong><span>매일 사용하는 돈</span></div></div>
    <h3>가장 많이 사용하는 계좌</h3>
-   <p>평소 결제하고 입출금하는 계좌를 <strong>Main 계좌</strong>로 사용해 주세요.</p>
+   <p>평소 결제하고 입출금하는 계좌를 <strong>Main 계좌</strong>로 사용</p>
   </section>
   <section className="guide-account-section" aria-label="고정비와 생활 예산 계좌 설명">
    <div className="guide-account-picture"><span className="guide-account-number">2</span><AccountPicture reserve/><div><strong>고정비·생활 예산 계좌</strong><span>미리 준비해 두는 돈</span></div></div>
-   <h3>고정비와 생활 예산을 미리 옮겨둘 계좌</h3>
+   <h3>고정비와 생활 예산비 관리 계좌</h3>
    <p>고정비와 식비·생활비에 쓸 돈을 이 계좌에 미리 옮겨두세요.</p>
   </section>
 

@@ -10,7 +10,7 @@ it('renders the same new account manual independently for a future detail page',
  const page=tutorialPages.find(page=>page.id==='accounts')!
  render(<GuideManualContent page={page}/>)
  expect(screen.getByRole('region',{name:'Main 계좌 설명'})).toHaveTextContent('가장 많이 사용하는 계좌')
- expect(screen.getByRole('region',{name:'고정비와 생활 예산 계좌 설명'})).toHaveTextContent('고정비와 생활 예산을 미리 옮겨둘 계좌')
+ expect(screen.getByRole('region',{name:'고정비와 생활 예산 계좌 설명'})).toHaveTextContent('고정비와 생활 예산비 관리 계좌')
  expect(screen.queryByLabelText('생활 예산을 Main 계좌로 이동')).not.toBeInTheDocument()
  expect(screen.queryByText('자세한 설명')).not.toBeInTheDocument()
 })

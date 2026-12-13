@@ -24,7 +24,7 @@ it('opens the new account manual and reuses it when reopened', () => {
  fireEvent.click(screen.getByText('open'))
  expect(screen.getByRole('heading',{name:'머니시트 계좌 사용 방법'})).toBeInTheDocument()
  expect(screen.getByRole('region',{name:'Main 계좌 설명'})).toHaveTextContent('가장 많이 사용하는 계좌')
- expect(screen.getByRole('region',{name:'고정비와 생활 예산 계좌 설명'})).toHaveTextContent('미리 옮겨둘 계좌')
+ expect(screen.getByRole('region',{name:'고정비와 생활 예산 계좌 설명'})).toHaveTextContent('고정비와 생활 예산비 관리 계좌')
  expect(screen.queryByText('계좌를 두 가지 역할로 나누어 사용해요.')).not.toBeInTheDocument()
  expect(screen.queryByText('정한 지급일에 생활 예산을 옮겨요')).not.toBeInTheDocument()
  fireEvent.click(screen.getByRole('button',{name:'다음'}))
