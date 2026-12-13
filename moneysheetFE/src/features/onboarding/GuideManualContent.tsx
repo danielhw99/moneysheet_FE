@@ -8,22 +8,36 @@ function AccountPicture({ reserve = false }: { reserve?: boolean }) {
 }
 
 export default function GuideManualContent({ page }: { page: TutorialPage }) {
- if (page.id === 'account-transfer') return <div className="guide-account-manual guide-account-transfer-page">
-  <div className="guide-account-transfer" aria-label="생활 예산을 Main 계좌로 이동"><span>고정비·생활 예산 계좌</span><span className="guide-account-arrow" aria-hidden="true">↓</span><strong>정한 지급일에 생활 예산을 옮겨요</strong><span className="guide-account-arrow" aria-hidden="true">↓</span><span>Main 계좌</span></div>
-  <p className="guide-account-note">돈은 은행 앱에서 직접 옮겨주세요.</p>
- </div>
- if (page.id !== 'accounts') return null
- return <div className="guide-account-manual">
+ const transfer = page.id === 'account-transfer'
+ if (!transfer && page.id !== 'accounts') return null
+ return <div className="guide-account-manual" data-transfer={transfer}>
   <section className="guide-account-section" aria-label="Main 계좌 설명">
    <div className="guide-account-picture"><span className="guide-account-number">1</span><AccountPicture/><div><strong>Main 계좌</strong><span>매일 사용하는 돈</span></div></div>
-   <h3>가장 많이 사용하는 계좌</h3>
-   <p>평소 결제하고 입출금하는 계좌를 <strong>Main 계좌</strong>로 사용</p>
+   <div className="guide-account-copy">
+    <div className="guide-account-role" aria-hidden={transfer}>
+     <h3>가장 많이 사용하는 계좌</h3>
+     <p>평소 결제하고 입출금하는 계좌를 <strong>Main 계좌</strong>로 사용</p>
+    </div>
+    {transfer && <section className="guide-payment-paths" aria-label="생활 예산을 Main 계좌로 이동">
+     <span className="guide-payment-caption">생활 예산</span>
+     <div className="guide-payment-lanes">
+      {[['월 1회 지급', '매월 1일에 전액'], ['월 3회 지급', '1일·11일·21일에 분할']].map(([title, description]) => <div className="guide-payment-lane" key={title}>
+       <svg viewBox="0 0 20 64" width="20" height="64" fill="none" aria-hidden="true"><path d="M10 59V5M3 13l7-8 7 8" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+       <div><strong>{title}</strong><span>{description}</span></div>
+      </div>)}
+     </div>
+    </section>}
+   </div>
   </section>
   <section className="guide-account-section" aria-label="고정비와 생활 예산 계좌 설명">
    <div className="guide-account-picture"><span className="guide-account-number">2</span><AccountPicture reserve/><div><strong>고정비·생활 예산 계좌</strong><span>미리 준비해 두는 돈</span></div></div>
-   <h3>고정비와 생활 예산비 관리 계좌</h3>
-   <p>고정비와 식비·생활비에 쓸 돈을 이 계좌에 미리 옮겨두세요.</p>
+   <div className="guide-account-copy">
+    <div className="guide-account-role" aria-hidden={transfer}>
+     <h3>고정비와 생활 예산비 관리 계좌</h3>
+     <p>고정비와 식비·생활비에 쓸 돈을 이 계좌에 미리 옮겨두세요.</p>
+    </div>
+    {transfer && <p className="guide-account-note guide-transfer-note">돈은 은행 앱에서 직접 옮겨주세요.</p>}
+   </div>
   </section>
-
  </div>
 }
