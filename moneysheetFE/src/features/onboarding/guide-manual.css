@@ -76,11 +76,10 @@
 
 .guide-daily-balance .guide-balance-input-callout { margin:24px 0 0; }
 
-.guide-free-equation { margin-top:24px; padding:20px 14px; border-radius:14px; background:var(--surface); border:1px solid var(--divider); }
-.guide-free-equation-row { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:12px; align-items:center; text-align:center; }
+.guide-free-equation { margin-top:24px; padding:18px 10px; border-radius:14px; background:var(--surface); border:1px solid var(--divider); }
+.guide-free-equation-row { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr); gap:4px; align-items:center; text-align:center; }
 .guide-free-equation-row > div { display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:6px; min-height:90px; }
-.guide-free-equation-row span,.guide-free-equation-result { font-size:calc(12px + var(--font-size-adjustment,0px)); color:var(--text); }
-.guide-free-equation strong { font-size:calc(17px + var(--font-size-adjustment,0px)); white-space:nowrap; }
-.guide-free-equation-row > b { color:var(--secondary); font-size:24px; font-weight:400; }
-.guide-free-equation-result { display:flex; flex-direction:column; align-items:center; gap:6px; margin-top:14px; }
-.guide-free-equation-result strong { color:var(--primary-dark); font-size:calc(24px + var(--font-size-adjustment,0px)); }
+.guide-free-equation-row span,.guide-free-equation-result { font-size:calc(clamp(10px,2.8vw,12px) + var(--font-size-adjustment,0px)); color:var(--text); }
+.guide-free-equation strong { font-size:calc(clamp(11px,3.6vw,16px) + var(--font-size-adjustment,0px)); white-space:nowrap; }
+.guide-free-equation-row > b { color:var(--secondary); font-size:18px; font-weight:400; }
+.guide-free-equation-result strong { color:var(--primary-dark); }
