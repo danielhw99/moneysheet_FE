@@ -32,3 +32,7 @@
 .guide-dialog .guide-account-manual .guide-account-section p { line-height:1.9; }
 .guide-account-manual .guide-account-transfer { background:transparent; border-top:1px solid var(--divider); border-radius:0; padding-top:24px; }
 @media (max-width:360px) { .guide-dialog.tutorial-dialog .tutorial-body { padding-left:20px; padding-right:20px; } .guide-account-manual .guide-account-picture { gap:10px; padding-left:12px; padding-right:12px; } }
+
+.guide-account-transfer-page { padding-top:24px; }
+.guide-account-transfer-page .guide-account-transfer { border-top:0; gap:18px; padding:24px 10px; font-size:calc(15px + var(--font-size-adjustment,0px)); }
+.guide-account-transfer-page .guide-account-arrow { font-size:28px; }

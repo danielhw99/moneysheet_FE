@@ -8,9 +8,12 @@ function AccountPicture({ reserve = false }: { reserve?: boolean }) {
 }
 
 export default function GuideManualContent({ page }: { page: TutorialPage }) {
+ if (page.id === 'account-transfer') return <div className="guide-account-manual guide-account-transfer-page">
+  <div className="guide-account-transfer" aria-label="생활 예산을 Main 계좌로 이동"><span>고정비·생활 예산 계좌</span><span className="guide-account-arrow" aria-hidden="true">↓</span><strong>정한 지급일에 생활 예산을 옮겨요</strong><span className="guide-account-arrow" aria-hidden="true">↓</span><span>Main 계좌</span></div>
+  <p className="guide-account-note">돈은 은행 앱에서 직접 옮겨주세요.</p>
+ </div>
  if (page.id !== 'accounts') return null
  return <div className="guide-account-manual">
-  <p className="guide-account-intro">{page.lead}</p>
   <section className="guide-account-section" aria-label="Main 계좌 설명">
    <div className="guide-account-picture"><span className="guide-account-number">1</span><AccountPicture/><div><strong>Main 계좌</strong><span>매일 사용하는 돈</span></div></div>
    <h3>가장 많이 사용하는 계좌</h3>
@@ -21,7 +24,6 @@ export default function GuideManualContent({ page }: { page: TutorialPage }) {
    <h3>고정비와 생활 예산을 미리 옮겨둘 계좌</h3>
    <p>고정비와 식비·생활비에 쓸 돈을<br/>이 계좌에 미리 옮겨두세요.</p>
   </section>
-  <div className="guide-account-transfer" aria-label="생활 예산을 Main 계좌로 이동"><span>고정비·생활 예산 계좌</span><span className="guide-account-arrow" aria-hidden="true">↓</span><strong>정한 지급일에 생활 예산을 옮겨요</strong><span className="guide-account-arrow" aria-hidden="true">↓</span><span>Main 계좌</span></div>
-  <p className="guide-account-note">돈은 은행 앱에서 직접 옮겨주세요.</p>
+
  </div>
 }
