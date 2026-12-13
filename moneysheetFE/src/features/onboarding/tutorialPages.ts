@@ -7,6 +7,7 @@ export const tutorialPages: readonly TutorialPage[] = [
  {id:'account-transfer-once', paymentMode:'monthStart', title:'생활 예산을 옮겨주세요', lead:'', paragraphs:[]},
  {id:'account-transfer-split', paymentMode:'threeInstallments', title:'생활 예산을 옮겨주세요', lead:'', paragraphs:[]},
  {id:'daily-balance', title:'계산 잔액을 확인해요', lead:'', paragraphs:[]},
+ {id:'daily-free', title:'오늘 여유비를 확인해요', lead:'', paragraphs:[]},
 ]
 
 export function guidePagesFor(paymentMode?: FoodPaymentMode) {

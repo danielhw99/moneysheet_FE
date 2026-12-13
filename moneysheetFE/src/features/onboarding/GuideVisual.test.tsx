@@ -35,3 +35,10 @@ it('shares the screenshot-based Daily balance manual with detail-page rendering'
  expect(screen.getByRole('img',{name:'체크카드 계좌 잔액의 미입력 아래 빨간 밑줄과 화살표로 여기에 기록 가능해요라고 안내'})).toBeInTheDocument()
  expect(screen.queryByText('실제 잔액을 입력해도 계산 잔액은 바뀌지 않아요.')).not.toBeInTheDocument()
 })
+
+it('shares the Daily free-balance screenshot and within-month carryover explanation',()=>{
+ render(<GuideManualContent page={tutorialPages.find(page=>page.id==='daily-free')!}/>)
+ expect(screen.getByRole('img',{name:'Daily 예시 화면에서 오늘 여유비 영역을 빨간 네모로 강조'})).toBeInTheDocument()
+ expect(screen.getByRole('region',{name:'오늘 여유비 사용 방법'})).toHaveTextContent('어제 남은 여유비에 오늘 예산을 더하고, 오늘의 입출금 내역을 반영해요.')
+ expect(screen.getByText('남은 여유비는 같은 달의 다음 날로 이어져요.')).toBeInTheDocument()
+})
