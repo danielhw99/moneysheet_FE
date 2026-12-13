@@ -61,7 +61,7 @@
 .guide-dialog .guide-transfer-note { position:absolute; top:20px; left:0; width:100%; margin:0; }
 
 .guide-payment-paths { display:grid; grid-template-columns:minmax(0,2.3fr) minmax(0,1fr); gap:10px; padding:14px 0; }
-.guide-payment-group { display:flex; flex-direction:column; justify-content:center; gap:10px; min-width:0; }
+.guide-payment-group { display:grid; grid-template-rows:auto minmax(0,1fr); gap:10px; min-width:0; }
 .guide-payment-caption { display:block; font-weight:600; }
 .guide-payment-lanes { grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:5px; align-items:center; }
 .guide-payment-or { font-size:10px; font-weight:700; color:var(--secondary); }
