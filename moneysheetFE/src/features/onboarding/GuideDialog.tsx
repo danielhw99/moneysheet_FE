@@ -1,3 +1,4 @@
+import BudgetCompletionScreen from './BudgetCompletionScreen'
 import { useEffect, useRef, useState } from 'react'
 import { useOnboarding } from './OnboardingProvider'
 import { guidePagesFor } from './tutorialPages'
@@ -31,17 +32,18 @@ export default function GuideDialog({onFinish,paymentMode,paymentLoading=false}:
   window.visualViewport?.addEventListener('resize',position);window.visualViewport?.addEventListener('scroll',position)
   return()=>{observer?.disconnect();window.removeEventListener('resize',position);window.removeEventListener('scroll',position,true);window.visualViewport?.removeEventListener('resize',position);window.visualViewport?.removeEventListener('scroll',position);if(element.open)element.close()}
  },[open])
- useEffect(()=>{if(open){if(body.current)body.current.scrollTop=0;heading.current?.focus({preventScroll:true})}},[index,open])
+ useEffect(()=>{if(open){if(body.current)body.current.scrollTop=0;heading.current?.focus({preventScroll:true})}},[index,open,guide?.stage])
  if(notice && guide) return <FeedbackDialog open mode="alert" title="준비가 끝났어요" description="사용 가이드는 앱 설정에서 언제든 확인할 수 있어요." confirmLabel="시작하기" onClose={() => { guide.closeGuide(true); onFinish?.() }}><figure className="budget-guide-location"><img src={import.meta.env.BASE_URL+'guides/usage-guide-location.png'} alt="앱 설정 메뉴에서 빨간 네모로 강조한 사용 가이드" width="630" height="895"/></figure></FeedbackDialog>
  if(!open||!guide)return null
  const activeIndex=Math.min(index,tutorialPages.length-1),page=tutorialPages[activeIndex],last=activeIndex===tutorialPages.length-1
  const finish=(completed:boolean)=>{guide.closeGuide(completed);onFinish?.()}
  return <dialog ref={dialog} className="guide-dialog tutorial-dialog" aria-labelledby="guide-title" onCancel={e=>{e.preventDefault();finish(false)}}>
+  {guide.stage==='complete'?<BudgetCompletionScreen origin={guide.completionOrigin} onGuide={guide.beginTutorial}/>:<>
   <header className="tutorial-header"><span>사용 가이드</span></header>
   <div className="tutorial-body" ref={body}><div className="tutorial-page"><h2 id="guide-title" ref={heading} tabIndex={-1}>{page.title}</h2><GuideManualContent page={page}/></div>
   </div>
   <footer className="tutorial-actions"><span className="tutorial-progress" aria-label="진행 상황">{activeIndex+1} / {tutorialPages.length}</span><div className="tutorial-navigation">{activeIndex>0&&<button className="secondary-button" onClick={()=>setIndex(Math.max(0,activeIndex-1))}>이전</button>}
    <button className="primary-button" disabled={paymentLoading} onClick={()=>{if(!paymentLoading){if(last)finish(true);else setIndex(activeIndex+1)}}}>다음</button>
-  </div></footer>
+  </div></footer></>}
  </dialog>
 }

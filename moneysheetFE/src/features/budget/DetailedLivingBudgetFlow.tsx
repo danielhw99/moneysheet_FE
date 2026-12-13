@@ -56,7 +56,7 @@ export default function DetailedLivingBudgetFlow(props: Props) {
    <section className="quick-recommend-summary" aria-label="편성된 월 예산"><strong>{preview ? won(preview.total) + '원' : '금액 확인'}</strong><h1 ref={heading} tabIndex={-1}>이 편성되었어요!</h1></section>
    <p className="quick-transfer-message">이번달 사용할 예산을<br/><strong>메인 계좌로 옮겨주세요!</strong></p>
    {error && <p className="field-error" role="alert">{error}</p>}
-   <button type="submit" className="primary-button quick-start-complete" disabled={disabled || !preview} aria-busy={saving}>{saving ? '저장 중…' : '완료'}</button>
+   <button type="submit" className="primary-button quick-start-complete" disabled={disabled || !preview} aria-busy={saving}><span className="budget-complete-label">{saving ? '저장 중…' : '완료'}</span></button>
   </form>
  </main>
  if (page === 'schedule' && preview) return <main className="detail-shell budget-payment-screen" aria-label="예산 입금 일정">
@@ -67,7 +67,7 @@ export default function DetailedLivingBudgetFlow(props: Props) {
    <ol className="budget-schedule-list" aria-label="날짜별 생활 예산 입금액">{preview.payments.map((payment,index) => <li key={payment.date}><span className="budget-schedule-date"><time dateTime={payment.date}>{Number(payment.date.slice(5,7))}월 {Number(payment.date.slice(8))}일</time>{index===0&&<span className="budget-schedule-today">오늘 입금</span>}</span><strong>{won(payment.amount)}원</strong></li>)}</ol>
    <section className="quick-recommend-summary" aria-label="편성된 월 예산"><span>편성된 월 예산</span><strong>{won(preview.total)}원</strong></section>
    {error && <p className="field-error" role="alert">{error}</p>}
-   <button type="submit" className="primary-button quick-start-complete" disabled={disabled} aria-busy={saving}>{saving ? '저장 중…' : '완료'}</button>
+   <button type="submit" className="primary-button quick-start-complete" disabled={disabled} aria-busy={saving}><span className="budget-complete-label">{saving ? '저장 중…' : '완료'}</span></button>
   </form>
  </main>
  return <main className="detail-shell budget-payment-screen" aria-label="첫 관리 시작일">

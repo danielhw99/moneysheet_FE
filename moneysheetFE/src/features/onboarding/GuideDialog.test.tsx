@@ -67,3 +67,13 @@ it('shows only the selected three-installment explanation',()=>{
  expect(screen.queryByText('지정한 생활 예산비를 Main계좌로 옮겨주세요.')).not.toBeInTheDocument()
  expect(screen.getByRole('region',{name:'고정비 지출 기록'})).toBeVisible()
 })
+
+it('restores saved completion without an origin and opens the guide only on request',()=>{
+ localStorage.setItem('moneysheet:onboarding:v1:completed-user','complete')
+ render(<OnboardingProvider userId="completed-user"><GuideDialog paymentMode="monthStart"/></OnboardingProvider>)
+ expect(screen.getByRole('heading',{name:'완료'})).toBeVisible()
+ expect(screen.getByText('모든 준비를 마쳤습니다.')).toBeVisible()
+ expect(screen.queryByRole('heading',{name:'머니시트 계좌 사용 방법'})).not.toBeInTheDocument()
+ fireEvent.click(screen.getByRole('button',{name:'사용 가이드 보기'}))
+ expect(screen.getByRole('heading',{name:'머니시트 계좌 사용 방법'})).toHaveFocus()
+})
