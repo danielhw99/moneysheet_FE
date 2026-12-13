@@ -7,6 +7,10 @@ function AccountPicture({ reserve = false }: { reserve?: boolean }) {
  </svg>
 }
 
+function PaymentArrow() {
+ return <svg viewBox="0 0 20 64" width="20" height="64" fill="none" aria-hidden="true"><path d="M10 59V5M3 13l7-8 7 8" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+}
+
 export default function GuideManualContent({ page }: { page: TutorialPage }) {
  const transfer = page.id === 'account-transfer'
  if (!transfer && page.id !== 'accounts') return null
@@ -18,14 +22,19 @@ export default function GuideManualContent({ page }: { page: TutorialPage }) {
      <h3>가장 많이 사용하는 계좌</h3>
      <p>평소 결제하고 입출금하는 계좌를 <strong>Main 계좌</strong>로 사용</p>
     </div>
-    {transfer && <section className="guide-payment-paths" aria-label="생활 예산을 Main 계좌로 이동">
-     <span className="guide-payment-caption">생활 예산</span>
-     <div className="guide-payment-lanes">
-      {[['월 1회 지급', '매월 1일에 전액'], ['월 3회 지급', '1일·11일·21일에 분할']].map(([title, description]) => <div className="guide-payment-lane" key={title}>
-       <svg viewBox="0 0 20 64" width="20" height="64" fill="none" aria-hidden="true"><path d="M10 59V5M3 13l7-8 7 8" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
-       <div><strong>{title}</strong><span>{description}</span></div>
-      </div>)}
-     </div>
+    {transfer && <section className="guide-payment-paths" aria-label="예산을 Main 계좌로 이동">
+     <section className="guide-payment-group" aria-label="생활 예산 지급 방식">
+      <span className="guide-payment-caption">생활 예산 지급</span>
+      <div className="guide-payment-lanes">
+       <div className="guide-payment-lane"><PaymentArrow/><div><strong>월 1회 지급</strong><span>매월 1일에 전액</span></div></div>
+       <span className="guide-payment-or">OR</span>
+       <div className="guide-payment-lane"><PaymentArrow/><div><strong>월 3회 지급</strong><span>1일·11일·21일에 분할</span></div></div>
+      </div>
+     </section>
+     <section className="guide-payment-group guide-fixed-payment" aria-label="고정비 지급 방식">
+      <span className="guide-payment-caption">고정비 지급</span>
+      <div className="guide-payment-lane"><PaymentArrow/><div><strong>지급할 금액</strong></div></div>
+     </section>
     </section>}
    </div>
   </section>
@@ -36,7 +45,7 @@ export default function GuideManualContent({ page }: { page: TutorialPage }) {
      <h3>고정비와 생활 예산비 관리 계좌</h3>
      <p>고정비와 식비·생활비에 쓸 돈을 이 계좌에 미리 옮겨두세요.</p>
     </div>
-    {transfer && <p className="guide-account-note guide-transfer-note">돈은 은행 앱에서 직접 옮겨주세요.</p>}
+    {transfer && <p className="guide-account-note guide-transfer-note">예산을 직접 Main 계좌로 옮겨주세요.</p>}
    </div>
   </section>
  </div>
