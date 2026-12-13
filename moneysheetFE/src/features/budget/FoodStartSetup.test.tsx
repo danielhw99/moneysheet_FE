@@ -20,6 +20,7 @@ it('preserves selected start through previous navigation and failed save',async(
  openStart()
  expect(screen.getByLabelText('생활 예산 시작일')).toHaveValue(chosen)
  finishSetup();expect(await screen.findByRole('alert')).toHaveTextContent('저장 실패')
+ fireEvent.click(screen.getByRole('button',{name:'뒤로가기'}))
  expect(screen.getByLabelText('생활 예산 시작일')).toHaveValue(chosen)
  expect(api.setupBudget).toHaveBeenCalledWith(month,expect.objectContaining({foodStartDate:chosen,items:[]}))
 })

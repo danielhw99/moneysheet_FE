@@ -217,7 +217,7 @@ it('confirms a fixed item locally and requires confirmation again after changes'
  fireEvent.change(screen.getByLabelText('예산 금액'),{target:{value:'20000'}});expect(screen.getByRole('button',{name:'항목 저장'})).toBeEnabled()
 })
 
-it('links start-date help and displays a missing saved category as unavailable',async()=>{
+it('keeps start-date input accessible without removed help and displays a missing category',async()=>{
  const api=createMockDataAccess()
  api.prepareBudget=vi.fn().mockResolvedValue({month:currentMonth(),status:'draft',copiedFromMonth:null,items:[{id:'91',name:'통신비',amount:10000,categoryId:'999'}],foodStartDate:currentMonth()+'-01',foodStartDateEditable:true,food:{paymentMode:'threeInstallments',weekday:null,saturday:null,sunday:null}})
  api.getCategories=vi.fn().mockResolvedValue([])
@@ -227,7 +227,7 @@ it('links start-date help and displays a missing saved category as unavailable',
  expect(screen.queryByText('카테고리 확인 중…')).not.toBeInTheDocument()
  fireEvent.click(screen.getByRole('button',{name:'다음'}))
     openDaily()
- openStart(); const input=screen.getByLabelText('생활 예산 시작일');expect(input).toHaveAttribute('aria-describedby','living-budget-start-help');expect(document.getElementById('living-budget-start-help')).toBeInTheDocument()
+ openStart(); const input=screen.getByLabelText('생활 예산 시작일');expect(input).not.toHaveAttribute('aria-describedby');expect(document.getElementById('living-budget-start-help')).not.toBeInTheDocument()
 })
 
 mockDialog()

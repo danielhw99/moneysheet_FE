@@ -12,6 +12,7 @@ export function foodStartPreview(month:string,start:string,amounts:FoodAmounts,m
    totals[day<=10?0:day<=20?1:2]+=dow===0?food.sunday:dow===6?food.saturday:food.weekday
   }
   const total=totals.reduce((a,b)=>a+b,0)
-  return {total,first:mode==='monthStart'?total:totals[firstDay<=10?0:firstDay<=20?1:2]}
+  const payments = mode==='monthStart' ? [{date:start,amount:total}] : totals.flatMap((amount,index)=>amount>0?[{date:month+'-'+String(Math.max(firstDay,[1,11,21][index])).padStart(2,'0'),amount}]:[])
+  return {total,first:mode==='monthStart'?total:totals[firstDay<=10?0:firstDay<=20?1:2],payments}
  }catch{return null}
 }
