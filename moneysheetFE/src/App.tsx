@@ -105,7 +105,7 @@ function Screens() {
     {auth.notice && <p className="session-note" role="status">{auth.notice}</p>}
     <div className={`workspace-content ${ownNavigation ? '' : 'with-workspace-nav'}`}>{view}<BottomNav screen={navScreen} go={go} /></div>
     <AppUpdateNotice busy={pending || auth.busy} allowed={!guide?.guideOpen} />
-    <GuideDialog onFinish={() => go('home')} />
+    <GuideDialog paymentMode={!readiness.loading&&!readiness.error?readiness.data?.food.paymentMode:undefined} paymentLoading={readiness.loading} onFinish={() => go('home')} />
   </div></div></BackNavigation>
 }
 

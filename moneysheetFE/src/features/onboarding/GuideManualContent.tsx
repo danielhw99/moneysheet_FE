@@ -12,7 +12,7 @@ function PaymentArrow() {
 }
 
 export default function GuideManualContent({ page }: { page: TutorialPage }) {
- const transfer = page.id === 'account-transfer'
+ const transfer = !!page.paymentMode
  if (!transfer && page.id !== 'accounts') return null
  return <div className="guide-account-manual" data-transfer={transfer}>
   <section className="guide-account-section" aria-label="Main 계좌 설명">
@@ -25,11 +25,10 @@ export default function GuideManualContent({ page }: { page: TutorialPage }) {
     {transfer && <section className="guide-payment-paths" aria-label="예산을 Main 계좌로 이동">
      <section className="guide-payment-group" aria-label="생활 예산 지급 방식">
       <span className="guide-payment-caption">생활 예산 지급</span>
-      <div className="guide-payment-lanes">
-       <div className="guide-payment-lane"><PaymentArrow/><div><strong>월 1회 지급</strong><span>매월 1일에 전액</span></div></div>
-       <span className="guide-payment-or">OR</span>
-       <div className="guide-payment-lane"><PaymentArrow/><div><strong>월 3회 지급</strong><span>1일·11일·21일에 분할</span></div></div>
-      </div>
+      <div className="guide-payment-lane guide-selected-payment"><PaymentArrow/><div>
+       <strong>{page.paymentMode === 'monthStart' ? '월 1회 지급' : '월 3회 지급'}</strong>
+       <span>{page.paymentMode === 'monthStart' ? '매월 1일에 전액' : '1일·11일·21일에 분할'}</span>
+      </div></div>
      </section>
      <section className="guide-payment-group guide-fixed-payment" aria-label="고정비 지급 방식">
       <span className="guide-payment-caption">고정비 지급</span>

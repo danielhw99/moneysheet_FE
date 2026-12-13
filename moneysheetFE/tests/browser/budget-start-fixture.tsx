@@ -29,12 +29,14 @@ if (previewGuide) localStorage.setItem(key, 'tutorial')
 const previewRecommendation = new URLSearchParams(location.search).get('screen') === 'recommendation'
 if (previewRecommendation) localStorage.setItem(key, 'setup')
 if (new URLSearchParams(location.search).get('screen') === 'detailed') { localStorage.setItem(key, 'setup'); localStorage.setItem(key + ':welcome', 'seen') }
+let previewPaymentMode: 'monthStart' | 'threeInstallments' = new URLSearchParams(location.search).get('payment') === 'threeInstallments' ? 'threeInstallments' : 'monthStart'
 const api = createMockDataAccess()
 const month = currentMonth()
 api.prepareBudget = async () => ({ month, status: 'draft', foodStartDateEditable: true, copiedFromMonth: null,
  items: [], foodStartDate: month + '-01', food: { paymentMode: 'threeInstallments', weekday: null, saturday: null, sunday: null } })
 
 api.setupBudget = async (month, input) => {
+ previewPaymentMode = input.food.paymentMode
  const food = { weekday: input.food.weekday!, saturday: input.food.saturday!, sunday: input.food.sunday! }
  const total = monthlyFoodTotal(monthDayCounts(month), food)
  return { month, foodStartDate: input.foodStartDate, items: [], fixedTotal: 0, food: input.food, foodSummary: { total, installments: [total, 0, 0] } }
@@ -45,7 +47,7 @@ function Preview() {
  const [ready, setReady] = useState(previewNotice || previewGuide)
  if (new URLSearchParams(location.search).get('screen') === 'menu') return <main className="detail-shell" aria-label="사용 가이드 위치 촬영"><Header title="홈"/><AppSettings openGuide={() => {}} openCategories={() => {}} openPaymentMethods={() => {}} openFixed={() => {}} openFood={() => {}}/></main>
  if (previewRecommendation && !ready) return <QuickBudgetRecommendationScreen month={month} target={300000} onBack={() => location.assign(location.pathname)} onComplete={async food => { await api.setupBudget(month, { items: [], foodStartDate: month + '-01', food: { paymentMode: 'monthStart', ...food } }); guide?.finishSetup(); setReady(true) }}/>
- return <>{ready ? <main className="detail-shell" aria-label="홈 미리보기"/> : <BudgetSetupScreen month={month} onDone={saved => { if (saved) guide?.finishSetup(); setReady(true) }} onCancel={() => location.assign(location.pathname)}/>}<GuideDialog/></>
+ return <>{ready ? <main className="detail-shell" aria-label="홈 미리보기"/> : <BudgetSetupScreen month={month} onDone={saved => { if (saved) guide?.finishSetup(); setReady(true) }} onCancel={() => location.assign(location.pathname)}/>}<GuideDialog paymentMode={previewPaymentMode}/></>
 }
 
 createRoot(document.getElementById('root')!).render(<StrictMode>
