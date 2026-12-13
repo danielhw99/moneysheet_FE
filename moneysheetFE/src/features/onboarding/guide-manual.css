@@ -73,3 +73,5 @@
 .guide-balance-steps { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:8px; padding:18px 8px; margin-top:20px; background:var(--surface); border-radius:12px; color:var(--text); font-size:calc(12px + var(--font-size-adjustment,0px)); }
 .guide-balance-steps [aria-hidden] { color:var(--secondary); }
 .guide-dialog .guide-daily-balance .guide-balance-note { margin-top:14px; font-size:calc(12px + var(--font-size-adjustment,0px)); }
+
+.guide-daily-balance .guide-balance-input-callout { margin:24px 0 0; }
