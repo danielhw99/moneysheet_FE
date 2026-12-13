@@ -43,3 +43,7 @@
 .tutorial-navigation { display:flex; width:100%; gap:10px; }
 .tutorial-navigation > button { flex:1; min-width:0; }
 .guide-dialog.tutorial-dialog .tutorial-progress { color:var(--secondary); font-size:calc(12px + var(--font-size-adjustment,0px)); }
+
+.guide-dialog.tutorial-dialog .tutorial-page { display:grid; grid-template-rows:minmax(88px,1fr) auto minmax(24px,1fr); min-height:100%; margin:0; }
+.guide-dialog.tutorial-dialog .tutorial-page > h2 { align-self:center; text-align:center; margin:0; padding:12px 0; }
+.guide-dialog.tutorial-dialog .tutorial-page::after { content:""; }
