@@ -95,3 +95,7 @@
 .guide-payment-record .guide-payment-action { position:relative; width:100%; min-height:94px; padding:0 0 28px; }
 .guide-payment-record { justify-content:flex-start; gap:10px; }
 .guide-payment-record .guide-payment-action > p { width:68%; }
+
+.guide-daily-concept-copy { display:grid; }
+.guide-daily-concept-copy > section { grid-area:1 / 1; }
+.guide-daily-concept-copy > section[aria-hidden="true"] { visibility:hidden; }
