@@ -11,6 +11,7 @@ export const tutorialPages: readonly TutorialPage[] = [
  {id:'daily-budget', title:'오늘 생활 예산을 확인해요', lead:'', paragraphs:[]},
  {id:'record-add', title:'내역을 추가해요', lead:'', paragraphs:[]},
  {id:'memo', title:'정산할 돈을 메모해요', lead:'', paragraphs:[]},
+ {id:'fixed-payment', title:'고정비 지급을 기록해요', lead:'', paragraphs:[]},
 ]
 
 export function guidePagesFor(paymentMode?: FoodPaymentMode) {
