@@ -1,5 +1,6 @@
 import { createContext, useCallback, useMemo, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { MoneySheetDataAccess } from './MoneySheetDataAccess'
+import { ApiError } from '../api/httpClient'
 import { createHttpDataAccess } from './http/createHttpDataAccess'
 
 type AccessContext = {
@@ -55,4 +56,18 @@ export function useDataAccess() {
   return value
 }
 
-export const errorMessage = (error: unknown) => error instanceof Error ? error.message : '처리하지 못했어요. 다시 시도해 주세요.'
+// The current API still sends the former budget wording in validation errors.
+const livingBudgetValidationMessages = new Map([
+  ['식비 시작일을 확인해 주세요.', '생활 예산 시작일을 확인해 주세요.'],
+  ['식비 설정을 입력해 주세요.', '생활 예산 설정을 입력해 주세요.'],
+  ['주중 식비를 1원 이상 입력해 주세요.', '주중 하루 예산을 1원 이상 입력해 주세요.'],
+  ['토요일 식비를 1원 이상 입력해 주세요.', '토요일 하루 예산을 1원 이상 입력해 주세요.'],
+  ['일요일 식비를 1원 이상 입력해 주세요.', '일요일 하루 예산을 1원 이상 입력해 주세요.'],
+])
+
+export function errorMessage(error: unknown) {
+  if (!(error instanceof Error)) return '처리하지 못했어요. 다시 시도해 주세요.'
+  if (error instanceof ApiError && error.code === 'VALIDATION')
+    return livingBudgetValidationMessages.get(error.message) ?? error.message
+  return error.message
+}

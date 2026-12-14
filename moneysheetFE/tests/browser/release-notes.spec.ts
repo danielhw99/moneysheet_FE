@@ -14,6 +14,8 @@ test('release notes open through app information, switch versions and return wit
  await page.getByRole('button',{name:'설정',exact:true}).tap()
  await page.getByRole('button',{name:'앱 정보',exact:true}).tap()
  await page.getByRole('button',{name:'패치노트',exact:true}).tap()
+ await expect(page.getByRole('article',{name:'1.12.0 변경사항'})).toContainText('기능별 사용 가이드 목록')
+ await page.getByRole('button',{name:'1.11.0',exact:true}).tap()
  await expect(page.getByRole('article',{name:'1.11.0 변경사항'})).toContainText('로그인 유지 기간')
  await page.getByRole('button',{name:'1.10.0',exact:true}).tap()
  await expect(page.getByRole('article',{name:'1.10.0 변경사항'})).toContainText('가입 완료 후 바로 로그인')

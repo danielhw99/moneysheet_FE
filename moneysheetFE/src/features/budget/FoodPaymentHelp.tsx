@@ -32,7 +32,7 @@ export default function FoodPaymentHelp({mode}:{mode:FoodPaymentMode}) {
   return()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape,true);window.removeEventListener('resize',position);window.removeEventListener('scroll',position,true);window.visualViewport?.removeEventListener('resize',position)}
  },[open])
  return <>
-  <button ref={trigger} className="food-payment-help" type="button" aria-label="식비 입금 방식 안내" aria-describedby={open?id:undefined} aria-expanded={open}
+  <button ref={trigger} className="food-payment-help" type="button" aria-label="예산 지급 방식 안내" aria-describedby={open?id:undefined} aria-expanded={open}
    onMouseEnter={()=>{cancelClose();setOpen(true)}} onFocus={()=>{cancelClose();setOpen(true)}} onClick={()=>{cancelClose();setOpen(true)}}
    onMouseLeave={e=>{if(!(e.relatedTarget instanceof Node)||!popup.current?.contains(e.relatedTarget))delayClose()}}
    onBlur={delayClose}>?</button>

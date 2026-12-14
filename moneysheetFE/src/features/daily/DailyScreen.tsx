@@ -106,11 +106,11 @@ export default function Daily({ go, date, changeDate, openRecord, openPatchNotes
         <section className="budget-pair">
           <div><span>오늘 여유비</span><strong>{summaryBlocked ? '—' : `${won(summary.freeBalance)}원`}</strong></div>
           {foodSettings.loading
-            ? <div><span role="status">식비 설정 확인 중…</span></div>
-            : foodSettings.error ? <div><span>식비 설정 확인 실패</span></div>
-            : foodSettings.data && <div><span>오늘 식비 예산</span><strong>{summaryBlocked ? '—' : `${won(summary.foodBudget)}원`}</strong></div>}
+            ? <div><span role="status">생활 예산 설정 확인 중…</span></div>
+            : foodSettings.error ? <div><span>생활 예산 설정 확인 실패</span></div>
+            : foodSettings.data && <div><span>오늘 생활 예산</span><strong>{summaryBlocked ? '—' : `${won(summary.foodBudget)}원`}</strong></div>}
         </section>
-        {!summaryBlocked&&date<summary.foodStartDate&&<p className="form-help">식비 시작일({summary.foodStartDate}) 이전이라 오늘 식비는 0원이에요. 내역·메모·실제 잔액은 기록할 수 있어요.</p>}
+        {!summaryBlocked&&date<summary.foodStartDate&&<p className="form-help">생활 예산 시작일({summary.foodStartDate}) 이전이라 오늘 생활 예산은 0원이에요. 내역·메모·실제 잔액은 기록할 수 있어요.</p>}
         <div className="split-panels">
           <MiniList title="내역" tone="transactions" onOpen={() => go('transactions')} addLabel="내역 추가" addDisabled={summaryBlocked || pending} onAdd={() => open('transactions', 'new')}
             summary={<span className="panel-heading-total"><span>총 금액</span><strong data-testid="daily-transactions-total" className={!summaryBlocked && transactionsNet !== 0 ? (transactionsNet > 0 ? 'amount-income' : 'amount-expense') : undefined}>{summaryBlocked ? '—' : signedWon(transactionsNet)}</strong></span>}>
