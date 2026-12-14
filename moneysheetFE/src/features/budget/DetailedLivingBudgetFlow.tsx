@@ -22,7 +22,7 @@ export default function DetailedLivingBudgetFlow(props: Props) {
  const { month, target, setTarget, food, setFood, mode, modeSelected, setMode, startDate, setStartDate, startEditable, disabled, saving, error, onBack, onSave } = props
  const [page, setPage] = useState<'target' | 'daily' | 'payment' | 'start' | 'transfer' | 'schedule'>('target')
  const [dateError,setDateError]=useState('')
- const [reminderChoice,setReminderChoice]=useState<'allow' | 'later' | null>(null)
+ const [reminderAllowed,setReminderAllowed]=useState(false)
  const recommendationHeight=useRef(0)
  const previousTarget = useRef(target.replace(/,/g, ''))
  const heading = useRef<HTMLHeadingElement>(null)
@@ -70,10 +70,7 @@ export default function DetailedLivingBudgetFlow(props: Props) {
    <section className="budget-reminder-choice" aria-labelledby="budget-reminder-title">
     <h2 id="budget-reminder-title">입금 날짜에 알림을 드려도 괜찮을까요?</h2>
     <p>알림 기능은 준비 중이에요.</p>
-    <div role="group" aria-label="입금일 알림 허용 여부">
-     <button type="button" className="secondary-button" aria-pressed={reminderChoice === 'later'} disabled={disabled} onClick={() => setReminderChoice('later')}>나중에</button>
-     <button type="button" className="secondary-button" aria-pressed={reminderChoice === 'allow'} disabled={disabled} onClick={() => setReminderChoice('allow')}>알림 허용</button>
-    </div>
+    <label className="budget-reminder-checkbox"><input type="checkbox" checked={reminderAllowed} disabled={disabled} onChange={event => setReminderAllowed(event.target.checked)}/><span>입금일 알림 허용</span></label>
    </section>
    <section className="quick-recommend-summary" aria-label="편성된 월 예산"><span>편성된 월 예산</span><strong>{won(preview.total)}원</strong></section>
    {error && <p className="field-error" role="alert">{error}</p>}
