@@ -16,6 +16,8 @@ export const tutorialPages: readonly TutorialPage[] = [
  {id:'monthly-basic', title:'기본지출을 관리해요', lead:'', paragraphs:[]},
  {id:'monthly-extra', title:'그 외 지출을 기록해요', lead:'', paragraphs:[]},
  {id:'monthly-income', title:'수입을 기록해요', lead:'', paragraphs:[]},
+ {id:'monthly-status', title:'이번 달 현황을 확인해요', lead:'', paragraphs:[]},
+ {id:'monthly-analysis', title:'월별 분석을 확인해요', lead:'', paragraphs:[]},
 ]
 
 export function guidePagesFor(paymentMode?: FoodPaymentMode) {

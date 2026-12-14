@@ -5,11 +5,14 @@ import { guidePagesFor } from './tutorialPages'
 import type { FoodPaymentMode } from '../../data/models'
 import GuideManualContent from './GuideManualContent'
 import FeedbackDialog from '../../components/FeedbackDialog'
+import GuideManual from './GuideManual'
 export default function GuideDialog({onFinish,paymentMode,paymentLoading=false}:{onFinish?:()=>void;paymentMode?:FoodPaymentMode;paymentLoading?:boolean}) {
  const tutorialPages=guidePagesFor(paymentMode)
  const guide=useOnboarding(),dialog=useRef<HTMLDialogElement>(null)
  const [index,setIndex]=useState(0),body=useRef<HTMLDivElement>(null),heading=useRef<HTMLHeadingElement>(null)
- const notice=guide?.stage==='overview'
+ const manualBack=useRef<(() => boolean) | null>(null)
+ const manual=!!guide?.manualOpen
+ const notice=guide?.stage==='overview' && !manual
  const open=!!guide?.guideOpen && !notice
  useEffect(()=>{
   const element=dialog.current
@@ -36,9 +39,9 @@ export default function GuideDialog({onFinish,paymentMode,paymentLoading=false}:
  if(notice && guide) return <FeedbackDialog open mode="alert" title="준비가 끝났어요" description="사용 가이드는 앱 설정에서 언제든 확인할 수 있어요." confirmLabel="시작하기" onClose={() => { guide.closeGuide(true); onFinish?.() }}><figure className="budget-guide-location"><img src={import.meta.env.BASE_URL+'guides/usage-guide-location.png'} alt="앱 설정 메뉴에서 빨간 네모로 강조한 사용 가이드" width="630" height="895"/></figure></FeedbackDialog>
  if(!open||!guide)return null
  const activeIndex=Math.min(index,tutorialPages.length-1),page=tutorialPages[activeIndex],last=activeIndex===tutorialPages.length-1
- const finish=(completed:boolean)=>{guide.closeGuide(completed);onFinish?.()}
- return <dialog ref={dialog} className="guide-dialog tutorial-dialog" aria-labelledby="guide-title" onCancel={e=>{e.preventDefault();finish(false)}}>
-  {guide.stage==='complete'?<BudgetCompletionScreen origin={guide.completionOrigin} onGuide={guide.beginTutorial}/>:<>
+ const finish=(completed:boolean)=>{guide.closeGuide(completed);if(!manual)onFinish?.()}
+ return <dialog ref={dialog} className="guide-dialog tutorial-dialog" aria-labelledby="guide-title" onCancel={e=>{e.preventDefault();if(manual && manualBack.current?.())return;finish(false)}}>
+  {manual ? <GuideManual pages={tutorialPages} onClose={()=>finish(false)} backAction={manualBack}/> : guide.stage==='complete'?<BudgetCompletionScreen origin={guide.completionOrigin} onGuide={guide.beginTutorial}/>:<>
   <header className="tutorial-header"><span>사용 가이드</span></header>
   <div className="tutorial-body" ref={body}><div className="tutorial-page"><h2 id="guide-title" ref={heading} tabIndex={-1}>{page.title}</h2><GuideManualContent page={page}/></div>
   </div>

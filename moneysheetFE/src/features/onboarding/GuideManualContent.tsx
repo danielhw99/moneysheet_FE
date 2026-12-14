@@ -31,6 +31,8 @@ export default function GuideManualContent({ page }: { page: TutorialPage }) {
  if(page.id==='monthly-basic')return <MonthlyGuide kind="basic"/>
  if(page.id==='monthly-extra')return <MonthlyGuide kind="extra"/>
  if(page.id==='monthly-income')return <MonthlyGuide kind="income"/>
+ if(page.id==='monthly-status')return <MonthlyGuide kind="status"/>
+ if(page.id==='monthly-analysis')return <MonthlyGuide kind="analysis"/>
  const transfer = !!page.paymentMode
  if (!transfer && page.id !== 'accounts') return null
  return <div className="guide-account-manual" data-transfer={transfer}>

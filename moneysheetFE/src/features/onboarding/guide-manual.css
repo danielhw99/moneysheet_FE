@@ -114,3 +114,11 @@
 .guide-monthly-copy { display:grid; }
 .guide-monthly-copy > section { grid-area:1 / 1; }
 .guide-monthly-copy > section[aria-hidden="true"] { visibility:hidden; }
+
+.guide-topic-list { display:grid; gap:22px; width:100%; }
+.guide-dialog .guide-topic-list h3 { margin:0 0 8px; color:var(--secondary); font-size:calc(14px + var(--font-size-adjustment,0px)); }
+.guide-topic-list ul { list-style:none; padding:0; margin:0; border:1px solid var(--divider); border-radius:16px; overflow:hidden; background:var(--surface); }
+.guide-topic-list li + li { border-top:1px solid var(--divider); }
+.guide-topic-list button { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; min-height:48px; padding:10px 14px; color:var(--text); text-align:left; }
+.guide-topic-list button .icon { flex-shrink:0; color:var(--secondary); }
+.guide-topic-list button:focus-visible { outline:2px solid var(--primary-dark); outline-offset:-3px; }

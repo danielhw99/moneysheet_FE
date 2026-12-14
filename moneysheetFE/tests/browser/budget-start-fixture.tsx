@@ -15,6 +15,7 @@ import { OnboardingProvider, useOnboarding } from '../../src/features/onboarding
 import { currentMonth } from '../../src/utils/date'
 import { initializeTheme } from '../../src/theme/theme'
 import { initializeFontSize } from '../../src/theme/fontSize'
+import '../../src/features/analysis/analysis.css'
 import '../../src/index.css'
 import '../../src/styles/visual-theme.css'
 import '../../src/theme/theme.css'
@@ -28,6 +29,7 @@ localStorage.removeItem(key + ':welcome')
 const previewNotice = new URLSearchParams(location.search).get('screen') === 'notice'
 if (previewNotice) localStorage.setItem(key, 'overview')
 const previewGuide = new URLSearchParams(location.search).get('screen') === 'guide'
+const previewManual = new URLSearchParams(location.search).get('screen') === 'manual'
 if (previewGuide) localStorage.setItem(key, 'tutorial')
 const previewComplete = new URLSearchParams(location.search).get('screen') === 'complete'
 if (previewComplete) localStorage.setItem(key, 'complete')
@@ -69,6 +71,7 @@ api.setupBudget = async (month, input) => {
 function Preview() {
  const guide = useOnboarding()
  const [ready, setReady] = useState(previewNotice || previewGuide || previewComplete)
+ if (previewManual) return <><main className="detail-shell" aria-label="홈 미리보기"><Header title="홈"/><AppSettings openGuide={() => guide?.openManual()}/></main><GuideDialog paymentMode={previewPaymentMode}/></>
  if (new URLSearchParams(location.search).get('screen') === 'monthly-capture') return <Monthly month={month} go={() => {}} changeMonth={() => {}} showNavigation={false}/>
  if (new URLSearchParams(location.search).get('screen') === 'daily-capture') return <InstallPromptProvider><Daily date={month+'-14'} go={() => {}}/></InstallPromptProvider>
  if (new URLSearchParams(location.search).get('screen') === 'menu') return <main className="detail-shell" aria-label="사용 가이드 위치 촬영"><Header title="홈"/><AppSettings openGuide={() => {}} openCategories={() => {}} openPaymentMethods={() => {}} openFixed={() => {}} openFood={() => {}}/></main>
