@@ -11,13 +11,13 @@ export const initialPaymentMethods: PaymentMethod[] = [
 
 export const initialCategories: Category[] = [
   ...[['housing', '주거'], ['phone', '통신'], ['subscription', '구독'], ['insurance', '보험'], ['allowance', '여유비']].map(([id, name]) => ({ id, name, scope: 'fixedBudget' as const })),
-  ...[['livingBudget', '식비'], ['living', '생활'], ['transport', '교통']].map(([id, name]) => ({ id, name, scope: 'mainTransaction' as const, direction: 'expense' as const })),
+  ...[['food', '식비'], ['living', '생활'], ['transport', '교통']].map(([id, name]) => ({ id, name, scope: 'mainTransaction' as const, direction: 'expense' as const })),
   ...[['pocket', '용돈'], ['resale', '중고거래'], ['other', '기타']].map(([id, name]) => ({ id, name, scope: 'mainTransaction' as const, direction: 'income' as const })),
 ]
 export const initialRecords = (month: string): RecordStore => {
   const record = (id: string, title: string, amount: number, categoryId: string | null = null, date = '2026-10-02'): MoneyRecord => ({ id, date, time: '10:30', title, amount: Math.abs(amount), direction: amount > 0 ? 'income' : 'expense', categoryId, completedOn: null })
   return {
-    transactions: [record('salad', '점심 · 샐러드', -11000, 'livingBudget'), record('store', '편의점', -4500, 'living'), record('resale', '중고거래 입금', 20000, 'resale')],
+    transactions: [record('salad', '점심 · 샐러드', -11000, 'food'), record('store', '편의점', -4500, 'living'), record('resale', '중고거래 입금', 20000, 'resale')],
     memos: [record('friends', '친구 정산', -45000), record('youtube', '유튜브 보전금', -14900), record('gift', '아빠 용돈', 50000)],
     'fixed-pay': [
       { ...record('rent-payment', '월세', 600000, null, month + '-02'), direction: 'expense', budgetItemId: 'rent' },
