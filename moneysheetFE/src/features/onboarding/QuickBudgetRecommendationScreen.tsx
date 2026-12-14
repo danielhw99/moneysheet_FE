@@ -6,8 +6,8 @@ import { won } from '../../utils/money'
 import type { FoodAmounts } from '../budget/FoodSettingsFields'
 import { monthDayCounts, monthlyFoodTotal, recommendDailyFood, type DailyFoodAmounts } from './quickBudgetRecommendation'
 
-export default function QuickBudgetRecommendationScreen({ month, target, onBack, onComplete, values, onValuesChange, showTransferNotice = true, backLabel, onAdvanceLayout }: {
- month: string; target: number; onBack: () => void; onComplete: (food: DailyFoodAmounts) => Promise<void>; values?: FoodAmounts; onValuesChange?: (value: FoodAmounts) => void; showTransferNotice?: boolean; backLabel?: string; onAdvanceLayout?: (height: number) => void;
+export default function QuickBudgetRecommendationScreen({ month, target, onBack, onComplete, values, onValuesChange, showTransferNotice = true, enforceMonthlyLimit = true, backLabel, onAdvanceLayout }: {
+ month: string; target: number; onBack: () => void; onComplete: (food: DailyFoodAmounts) => Promise<void>; values?: FoodAmounts; onValuesChange?: (value: FoodAmounts) => void; showTransferNotice?: boolean; enforceMonthlyLimit?: boolean; backLabel?: string; onAdvanceLayout?: (height: number) => void;
 }) {
  const [localAmounts, setLocalAmounts] = useState(() => {
   if (values) return values
@@ -27,7 +27,7 @@ export default function QuickBudgetRecommendationScreen({ month, target, onBack,
  let food: DailyFoodAmounts | null = null
  try { food = { weekday: budgetAmount(amounts.weekday), saturday: budgetAmount(amounts.saturday), sunday: budgetAmount(amounts.sunday) } } catch { /* Keep edits visible until valid. */ }
  const total = food ? monthlyFoodTotal(counts, food) : null
- const totalValid = total !== null && total <= 9999999999
+ const totalValid = total !== null && (!enforceMonthlyLimit || total <= 9999999999)
  useLayoutEffect(() => {
   if (!transfer || !amountElement.current || !previousAmount.current) return
   heading.current?.focus({ preventScroll: true })
@@ -71,7 +71,7 @@ export default function QuickBudgetRecommendationScreen({ month, target, onBack,
    </section>
    {transfer && <p className="quick-transfer-message">이번달 사용할 예산을<br/><strong>메인 계좌로 옮겨주세요!</strong></p>}
    {failure && <p className="field-error" role="alert">{failure}</p>}
-   {!totalValid && <p className="field-error" role="status">하루 예산은 1원 이상, 월 합계는 9,999,999,999원 이하로 입력해 주세요.</p>}
+   {!totalValid && <p className="field-error" role="status">{enforceMonthlyLimit ? '하루 예산은 1원 이상, 월 합계는 9,999,999,999원 이하로 입력해 주세요.' : '하루 예산을 1원 이상 9,999,999,999원 이하로 입력해 주세요.'}</p>}
    <button ref={startButton} style={transfer ? { position: 'absolute', top: buttonTop.current, left: 0, width: '100%', margin: 0 } : undefined} className="primary-button quick-start-complete" type="button" disabled={saving || moving || !totalValid} aria-busy={saving} onClick={() => { if (transfer || !showTransferNotice) void save(); else showTransfer() }}>{saving ? '저장 중…' : transfer ? '완료' : '다음'}</button>
   </div>
  </main>

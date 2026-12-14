@@ -6,8 +6,9 @@ import type { FoodPaymentMode } from '../../data/models'
 import GuideManualContent from './GuideManualContent'
 import FeedbackDialog from '../../components/FeedbackDialog'
 import GuideManual from './GuideManual'
-export default function GuideDialog({onFinish,paymentMode,paymentLoading=false}:{onFinish?:()=>void;paymentMode?:FoodPaymentMode;paymentLoading?:boolean}) {
- const tutorialPages=guidePagesFor(paymentMode)
+import QueryStatus from '../../components/QueryStatus'
+export default function GuideDialog({onFinish,paymentMode,paymentLoading=false,paymentError='',onPaymentRetry}:{onFinish?:()=>void;paymentMode?:FoodPaymentMode;paymentLoading?:boolean;paymentError?:string;onPaymentRetry?:()=>void}) {
+ const tutorialPages=paymentError ? [] : guidePagesFor(paymentMode)
  const guide=useOnboarding(),dialog=useRef<HTMLDialogElement>(null)
  const [index,setIndex]=useState(0),body=useRef<HTMLDivElement>(null),heading=useRef<HTMLHeadingElement>(null)
  const manualBack=useRef<(() => boolean) | null>(null)
@@ -41,7 +42,7 @@ export default function GuideDialog({onFinish,paymentMode,paymentLoading=false}:
  const activeIndex=Math.min(index,tutorialPages.length-1),page=tutorialPages[activeIndex],last=activeIndex===tutorialPages.length-1
  const finish=(completed:boolean)=>{guide.closeGuide(completed);if(!manual)onFinish?.()}
  return <dialog ref={dialog} className="guide-dialog tutorial-dialog" aria-labelledby="guide-title" onCancel={e=>{e.preventDefault();if(manual && manualBack.current?.())return;finish(false)}}>
-  {manual ? <GuideManual pages={tutorialPages} onClose={()=>finish(false)} backAction={manualBack}/> : guide.stage==='complete'?<BudgetCompletionScreen origin={guide.completionOrigin} onGuide={guide.beginTutorial}/>:<>
+  {paymentError ? <><header className="tutorial-header"><h2 id="guide-title">사용 가이드</h2></header><div className="tutorial-body"><QueryStatus loading={paymentLoading} error={paymentError} retry={() => onPaymentRetry?.()}/></div><footer className="tutorial-actions"><button className="secondary-button" onClick={()=>finish(false)}>닫기</button></footer></> : manual ? <GuideManual pages={tutorialPages} onClose={()=>finish(false)} backAction={manualBack}/> : guide.stage==='complete'?<BudgetCompletionScreen origin={guide.completionOrigin} onGuide={guide.beginTutorial}/>:<>
   <header className="tutorial-header"><span>사용 가이드</span></header>
   <div className="tutorial-body" ref={body}><div className="tutorial-page" data-finish={page.id === 'finish'}><h2 id="guide-title" ref={heading} tabIndex={-1}>{page.title}</h2><GuideManualContent page={page}/></div>
   </div>

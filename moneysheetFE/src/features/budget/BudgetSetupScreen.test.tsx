@@ -257,18 +257,21 @@ it('saves only confirmed quick-start food, preserves edits after failure and ret
  expect(api.setupBudget).toHaveBeenLastCalledWith(currentMonth(),{items:[],foodStartDate:currentMonth()+'-01',food:{paymentMode:'monthStart',weekday:10000,saturday:10000,sunday:10000}})
 })
 
-it('explains the original full-month amount only when the selected start date reduces the first budget',async()=>{
+it('uses the next month calendar for the notice when the selected start date reduces the first budget',async()=>{
+ vi.useFakeTimers({toFake:['Date']})
+ vi.setSystemTime(new Date('2026-12-14T12:00:00'))
+ try {
  const api=createMockDataAccess()
  api.prepareBudget=vi.fn().mockResolvedValue({month:'2026-12',status:'draft',copiedFromMonth:null,items:[],foodStartDate:'2026-12-01',foodStartDateEditable:true,food:{paymentMode:'threeInstallments',weekday:10000,saturday:10000,sunday:10000}})
  render(<DataProvider implementation={api}><BudgetSetupScreen month="2026-12" onDone={vi.fn()} onCancel={vi.fn()}/></DataProvider>)
  fireEvent.click(await screen.findByRole('button',{name:'다음'}))
  openDaily()
- for(const name of ['월 ~ 금 하루 예산','토요일 하루 예산','일요일 하루 예산'])fireEvent.change(screen.getByLabelText(name),{target:{value:'10000'}})
+ for(const [name,value] of [['월 ~ 금 하루 예산','10000'],['토요일 하루 예산','20000'],['일요일 하루 예산','30000']])fireEvent.change(screen.getByLabelText(name),{target:{value}})
  openStart()
  expect(screen.queryByText(/다음달 부터는/)).not.toBeInTheDocument()
  fireEvent.change(screen.getByLabelText('생활 예산 시작일'),{target:{value:'2026-12-14'}})
- expect(screen.getByRole('region',{name:'생활 예산 예상 금액'})).toHaveTextContent('180,000원')
- expect(screen.getByText('다음달 부터는 310,000원만큼 책정됩니다.')).toBeVisible()
+ expect(screen.getByRole('region',{name:'생활 예산 예상 금액'})).toHaveTextContent('240,000원')
+ expect(screen.getByText('다음달 부터는 460,000원만큼 책정됩니다.')).toBeVisible()
  fireEvent.change(screen.getByLabelText('생활 예산 시작일'),{target:{value:'2026-12-01'}})
  expect(screen.queryByText(/다음달 부터는/)).not.toBeInTheDocument()
  fireEvent.click(screen.getByRole('button',{name:'다음'}))
@@ -282,4 +285,5 @@ it('explains the original full-month amount only when the selected start date re
  expect(reminder).not.toBeChecked()
  expect(screen.getByRole('button',{name:'완료'})).toBeEnabled()
 
+ } finally { vi.useRealTimers() }
 })

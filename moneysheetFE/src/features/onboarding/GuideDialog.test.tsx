@@ -105,7 +105,7 @@ it('shows only the selected three-installment explanation',()=>{
  localStorage.setItem('moneysheet:onboarding:v1:split-user','tutorial')
  render(<OnboardingProvider userId="split-user"><GuideDialog paymentMode="threeInstallments"/></OnboardingProvider>)
  fireEvent.click(screen.getByRole('button',{name:'다음'}))
- expect(screen.getByText('1일·11일·21일에 해당 기간의 생활 예산을 Main 계좌로 옮겨 주세요.')).toBeVisible()
+ expect(screen.getByText('매월 1일·11일·21일에 해당 기간의 생활 예산을 Main 계좌로 옮겨 주세요. 첫 관리 월에는 설정한 시작일에 해당 회차 금액부터 옮겨 주세요.')).toBeVisible()
  expect(screen.queryByText('지정한 생활 예산을 Main 계좌로 옮겨 주세요.')).not.toBeInTheDocument()
  expect(screen.getByRole('region',{name:'고정비 지출 기록'})).toBeVisible()
 })
@@ -136,4 +136,18 @@ it('opens the settings manual without changing onboarding progress or navigating
  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
  expect(localStorage.getItem(key)).toBe('setup')
  expect(finish).not.toHaveBeenCalled()
+})
+
+it('retries a failed payment lookup before showing the selected transfer guide', () => {
+ const retry = vi.fn()
+ const view = (failure: string) => <OnboardingProvider userId="payment-retry"><OpenGuide/><GuideDialog paymentError={failure} onPaymentRetry={retry} paymentMode={failure ? undefined : 'threeInstallments'}/></OnboardingProvider>
+ const rendered = render(view('예산 조회 실패'))
+ fireEvent.click(screen.getByText('open'))
+ expect(screen.getByRole('alert')).toHaveTextContent('예산 조회 실패')
+ expect(screen.queryByRole('button',{name:'다음'})).not.toBeInTheDocument()
+ fireEvent.click(screen.getByRole('button',{name:'다시 불러오기'}))
+ expect(retry).toHaveBeenCalledOnce()
+ rendered.rerender(view(''))
+ fireEvent.click(screen.getByRole('button',{name:'다음'}))
+ expect(screen.getByText(/첫 관리 월에는 설정한 시작일/)).toBeVisible()
 })

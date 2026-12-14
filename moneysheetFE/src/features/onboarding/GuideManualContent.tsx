@@ -50,7 +50,7 @@ export default function GuideManualContent({ page }: { page: TutorialPage }) {
     </div>
     {transfer && <section className="guide-payment-paths guide-payment-action" aria-label="예산을 Main 계좌로 이동">
      <PaymentArrow/>
-     <p>{page.paymentMode === 'monthStart' ? '지정한 생활 예산을 Main 계좌로 옮겨 주세요.' : '1일·11일·21일에 해당 기간의 생활 예산을 Main 계좌로 옮겨 주세요.'}</p>
+     <p>{page.paymentMode === 'monthStart' ? '지정한 생활 예산을 Main 계좌로 옮겨 주세요.' : '매월 1일·11일·21일에 해당 기간의 생활 예산을 Main 계좌로 옮겨 주세요. 첫 관리 월에는 설정한 시작일에 해당 회차 금액부터 옮겨 주세요.'}</p>
     </section>}
    </div>
   </section>
