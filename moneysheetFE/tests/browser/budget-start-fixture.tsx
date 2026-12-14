@@ -1,4 +1,3 @@
-import BasicBudget from '../../src/features/budget/BasicBudgetScreen'
 import Daily from '../../src/features/daily/DailyScreen'
 import { InstallPromptProvider } from '../../src/pwa/AutoInstallPrompt'
 import { StrictMode, useState } from 'react'
@@ -59,9 +58,7 @@ api.setupBudget = async (month, input) => {
 
 function Preview() {
  const guide = useOnboarding()
- const [budgetLocked, setBudgetLocked] = useState(true)
  const [ready, setReady] = useState(previewNotice || previewGuide || previewComplete)
- if (new URLSearchParams(location.search).get('screen') === 'fixed-budget-capture') return <BasicBudget go={() => {}} month={month} locked={budgetLocked} setLocked={setBudgetLocked}/>
  if (new URLSearchParams(location.search).get('screen') === 'daily-capture') return <InstallPromptProvider><Daily date={month+'-14'} go={() => {}}/></InstallPromptProvider>
  if (new URLSearchParams(location.search).get('screen') === 'menu') return <main className="detail-shell" aria-label="사용 가이드 위치 촬영"><Header title="홈"/><AppSettings openGuide={() => {}} openCategories={() => {}} openPaymentMethods={() => {}} openFixed={() => {}} openFood={() => {}}/></main>
  if (previewRecommendation && !ready) return <QuickBudgetRecommendationScreen month={month} target={300000} onBack={() => location.assign(location.pathname)} onComplete={async food => { await api.setupBudget(month, { items: [], foodStartDate: month + '-01', food: { paymentMode: 'monthStart', ...food } }); guide?.finishSetup(); setReady(true) }}/>
