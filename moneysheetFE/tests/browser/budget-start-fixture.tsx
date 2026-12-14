@@ -1,4 +1,5 @@
 import Daily from '../../src/features/daily/DailyScreen'
+import Monthly from '../../src/features/monthly/MonthlyScreen'
 import { InstallPromptProvider } from '../../src/pwa/AutoInstallPrompt'
 import { StrictMode, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -36,6 +37,15 @@ if (new URLSearchParams(location.search).get('screen') === 'detailed') { localSt
 let previewPaymentMode: 'monthStart' | 'threeInstallments' = new URLSearchParams(location.search).get('payment') === 'threeInstallments' ? 'threeInstallments' : 'monthStart'
 const api = createMockDataAccess()
 const month = currentMonth()
+if (new URLSearchParams(location.search).get('screen') === 'monthly-capture') {
+ const getMonthly = api.getMonthly
+ api.getMonthly = async requestedMonth => {
+  const summary = await getMonthly(requestedMonth)
+  const income = 2500000, extra = 180000
+  const totalExpense = summary.basicTotal + extra
+  return { ...summary, income, extra, totalExpense, net: income - totalExpense }
+ }
+}
 // Fictional friend-settlement scene, only for the local guide capture.
 if (new URLSearchParams(location.search).get('example') === 'settlement') {
  const originalDaily = api.getDaily
@@ -59,6 +69,7 @@ api.setupBudget = async (month, input) => {
 function Preview() {
  const guide = useOnboarding()
  const [ready, setReady] = useState(previewNotice || previewGuide || previewComplete)
+ if (new URLSearchParams(location.search).get('screen') === 'monthly-capture') return <Monthly month={month} go={() => {}} changeMonth={() => {}} showNavigation={false}/>
  if (new URLSearchParams(location.search).get('screen') === 'daily-capture') return <InstallPromptProvider><Daily date={month+'-14'} go={() => {}}/></InstallPromptProvider>
  if (new URLSearchParams(location.search).get('screen') === 'menu') return <main className="detail-shell" aria-label="사용 가이드 위치 촬영"><Header title="홈"/><AppSettings openGuide={() => {}} openCategories={() => {}} openPaymentMethods={() => {}} openFixed={() => {}} openFood={() => {}}/></main>
  if (previewRecommendation && !ready) return <QuickBudgetRecommendationScreen month={month} target={300000} onBack={() => location.assign(location.pathname)} onComplete={async food => { await api.setupBudget(month, { items: [], foodStartDate: month + '-01', food: { paymentMode: 'monthStart', ...food } }); guide?.finishSetup(); setReady(true) }}/>

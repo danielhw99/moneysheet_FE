@@ -12,6 +12,10 @@ export const tutorialPages: readonly TutorialPage[] = [
  {id:'record-add', title:'내역을 추가해요', lead:'', paragraphs:[]},
  {id:'memo', title:'정산할 돈을 메모해요', lead:'', paragraphs:[]},
  {id:'fixed-payment', title:'고정비 지급을 기록해요', lead:'', paragraphs:[]},
+ {id:'monthly', title:'Monthly를 확인해요', lead:'', paragraphs:[]},
+ {id:'monthly-basic', title:'기본지출을 관리해요', lead:'', paragraphs:[]},
+ {id:'monthly-extra', title:'그 외 지출을 기록해요', lead:'', paragraphs:[]},
+ {id:'monthly-income', title:'수입을 기록해요', lead:'', paragraphs:[]},
 ]
 
 export function guidePagesFor(paymentMode?: FoodPaymentMode) {

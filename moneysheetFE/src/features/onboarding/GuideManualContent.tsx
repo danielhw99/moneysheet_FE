@@ -1,3 +1,4 @@
+import MonthlyGuide from './MonthlyGuide'
 import FixedPaymentGuide from './FixedPaymentGuide'
 import MemoGuide from './MemoGuide'
 import RecordAddGuide from './RecordAddGuide'
@@ -26,6 +27,10 @@ export default function GuideManualContent({ page }: { page: TutorialPage }) {
  if(page.id==='record-add')return <RecordAddGuide/>
  if(page.id==='memo')return <MemoGuide/>
  if(page.id==='fixed-payment')return <FixedPaymentGuide/>
+ if(page.id==='monthly')return <MonthlyGuide kind="overview"/>
+ if(page.id==='monthly-basic')return <MonthlyGuide kind="basic"/>
+ if(page.id==='monthly-extra')return <MonthlyGuide kind="extra"/>
+ if(page.id==='monthly-income')return <MonthlyGuide kind="income"/>
  const transfer = !!page.paymentMode
  if (!transfer && page.id !== 'accounts') return null
  return <div className="guide-account-manual" data-transfer={transfer}>

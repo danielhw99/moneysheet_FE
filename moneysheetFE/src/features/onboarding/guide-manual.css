@@ -109,3 +109,8 @@
 .guide-memo-completion { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:8px; margin-top:24px; }
 .guide-memo-completion figure { margin:0; }
 .guide-memo-completion > span { color:var(--secondary); }
+
+.guide-monthly figure { max-width:210px; margin-inline:auto; margin-bottom:16px; }
+.guide-monthly-copy { display:grid; }
+.guide-monthly-copy > section { grid-area:1 / 1; }
+.guide-monthly-copy > section[aria-hidden="true"] { visibility:hidden; }
