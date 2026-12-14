@@ -2,23 +2,23 @@ import { useState } from 'react'
 import { useUnsavedChanges } from '../../navigation/BackNavigation'
 import QuickStartBudgetScreen from './QuickStartBudgetScreen'
 import QuickBudgetRecommendationScreen from './QuickBudgetRecommendationScreen'
-import type { FoodAmounts } from '../budget/FoodSettingsFields'
-import { recommendDailyFood, type DailyFoodAmounts } from './quickBudgetRecommendation'
+import type { LivingBudgetAmounts } from '../budget/LivingBudgetSettingsFields'
+import { recommendDailyLivingBudget, type DailyLivingBudgetAmounts } from './quickBudgetRecommendation'
 import { useTheme } from '../../theme/theme'
 
-export default function BudgetStartScreen({ month, onDetailedSetup, onQuickComplete }: { month: string; onDetailedSetup: () => void; onQuickComplete: (food: DailyFoodAmounts) => Promise<void> }) {
+export default function BudgetStartScreen({ month, onDetailedSetup, onQuickComplete }: { month: string; onDetailedSetup: () => void; onQuickComplete: (livingBudget: DailyLivingBudgetAmounts) => Promise<void> }) {
  const theme = useTheme()
  const [quickStart, setQuickStart] = useState(false)
  const [amount, setAmount] = useState('')
  useUnsavedChanges(amount !== '')
  const [target, setTarget] = useState<number | null>(null)
- const [editedFood, setEditedFood] = useState<FoodAmounts>()
+ const [editedLivingBudget, setEditedLivingBudget] = useState<LivingBudgetAmounts>()
  const [recommendedTarget, setRecommendedTarget] = useState<number | null>(null)
- if (quickStart && target !== null) return <QuickBudgetRecommendationScreen month={month} target={target} values={editedFood} onValuesChange={setEditedFood} onBack={() => setTarget(null)} onComplete={onQuickComplete}/>
+ if (quickStart && target !== null) return <QuickBudgetRecommendationScreen month={month} target={target} values={editedLivingBudget} onValuesChange={setEditedLivingBudget} onBack={() => setTarget(null)} onComplete={onQuickComplete}/>
  if (quickStart) return <QuickStartBudgetScreen amount={amount} onAmountChange={setAmount} onBack={() => setQuickStart(false)} onNext={value => {
   if (value !== recommendedTarget) {
-   const food = recommendDailyFood(month, value)
-   setEditedFood({weekday:String(food.weekday),saturday:String(food.saturday),sunday:String(food.sunday)})
+   const livingBudget = recommendDailyLivingBudget(month, value)
+   setEditedLivingBudget({weekday:String(livingBudget.weekday),saturday:String(livingBudget.saturday),sunday:String(livingBudget.sunday)})
    setRecommendedTarget(value)
   }
   setTarget(value)

@@ -5,7 +5,7 @@ import { DataProvider } from '../../data/DataProvider'
 import { createMockDataAccess } from '../../data/mock/createMockDataAccess'
 import MonthlyAnalysisScreen from './MonthlyAnalysisScreen'
 const m='2026-12'
-const summary={month:m,foodStartDate:m+'-01',income:1000,extra:100,fixedBudget:200,foodBudget:300,basicTotal:500,totalExpense:600,net:400}
+const summary={month:m,livingBudgetStartDate:m+'-01',income:1000,extra:100,fixedBudget:200,livingBudgetAmount:300,basicTotal:500,totalExpense:600,net:400}
 const overview={month:m,budgetSummary:summary,paymentUsage:{transactionExpense:50,fixedPaid:70,total:120,rows:[{id:'1',name:'현금',amount:120}]}}
 function setup(month=m,items:readonly {month:string;status:'ready'|'draft'}[]=[{month:m,status:'ready'},{month:'2026-11',status:'ready'}]){
  const api=createMockDataAccess(),changeMonth=vi.fn()

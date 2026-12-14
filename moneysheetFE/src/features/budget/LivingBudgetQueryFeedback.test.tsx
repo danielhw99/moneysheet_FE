@@ -8,7 +8,7 @@ import { currentMonth } from '../../utils/date'
 import type { BudgetSummary } from '../../data/MoneySheetDataAccess'
 
 describe.each(['daily','monthly'])('%s 생활 예산 조회 피드백',kind=>{
- it('distinguishes loading/failure and hides stale food data before retrying successfully',async()=>{
+ it('distinguishes loading/failure and hides stale livingBudget data before retrying successfully',async()=>{
   const month=currentMonth(),api=createMockDataAccess(),budget=await api.getBudget(month)
   let resolve!:(value:BudgetSummary)=>void,reject!:(reason:Error)=>void
   const load=vi.spyOn(api,'getBudget').mockImplementation(()=>new Promise((done,fail)=>{resolve=done;reject=fail}))
@@ -27,7 +27,7 @@ describe.each(['daily','monthly'])('%s 생활 예산 조회 피드백',kind=>{
   expect(screen.queryByText(label)).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('button',{name:'다시 불러오기'}))
   await waitFor(()=>expect(load).toHaveBeenCalledTimes(3))
-  await act(async()=>resolve({...budget,foodStartDate:new Date().toLocaleDateString('sv-SE').slice(0,7)+'-01',food:{...budget.food}}))
+  await act(async()=>resolve({...budget,livingBudgetStartDate:new Date().toLocaleDateString('sv-SE').slice(0,7)+'-01',livingBudget:{...budget.livingBudget}}))
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   expect(screen.getByText(label)).toBeInTheDocument()
  })

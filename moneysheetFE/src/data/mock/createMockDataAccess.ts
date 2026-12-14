@@ -1,8 +1,8 @@
 import { createMockAnalysis } from './analysis'
 import { DataAccessError, type MoneySheetDataAccess, type RecordWrite } from '../MoneySheetDataAccess'
 import type { BudgetItem, BudgetItemInput, Category, MonthlyBudget, MoneyRecord, PaymentMethod } from '../models'
-import { initialBudget, initialCategories, initialPaymentMethods, initialRecords, initialFoodBudget, demoProfile } from './fixtures'
-import { validDate, validateRecord, daysInMonth, foodThrough } from './rules'
+import { initialBudget, initialCategories, initialPaymentMethods, initialRecords, initialLivingBudget, demoProfile } from './fixtures'
+import { validDate, validateRecord, daysInMonth, livingBudgetThrough } from './rules'
 import { budgetSummary, dailySummary, monthlySummary, recordsSummary, homeSummary } from './queries'
 
 const clone = <T,>(value: T): T => structuredClone(value)
@@ -35,9 +35,9 @@ export function createMockDataAccess(options: { today?: () => string; createId?:
   const balanceChecks = new Map<string, { date: string; actualBalance: number | null; locked: boolean }>()
   const getBudget = (month: string): MonthlyBudget => {
     requireMonth(month)
-    return budgets[month] ??= { month, foodStartDate:month+'-01', fixed: initialBudget().fixed.map(item => ({ ...item,
+    return budgets[month] ??= { month, livingBudgetStartDate:month+'-01', fixed: initialBudget().fixed.map(item => ({ ...item,
       categoryId: categories.some(category => category.id === item.categoryId) ? item.categoryId : null,
-    })), food: clone(initialFoodBudget) }
+    })), livingBudget: clone(initialLivingBudget) }
   }
   const editableBudget = (month: string) => {
     requireMonth(month)
@@ -55,7 +55,7 @@ export function createMockDataAccess(options: { today?: () => string; createId?:
     if (!Number.isSafeInteger(input.amount) || input.amount < 0) fail('예산은 0 이상의 원 단위 정수로 입력해 주세요.')
     const paid = records['fixed-pay'].filter(item => item.budgetItemId === id && item.date.slice(0, 7) === budget.month).reduce((sum, item) => sum + item.amount, 0)
     if (input.amount < paid) fail('이미 지급한 금액보다 작게 예산을 설정할 수 없어요.')
-    const total = budget.fixed.filter(item => item.id !== id).reduce((sum, item) => sum + item.amount, input.amount) + foodThrough(budget.month, daysInMonth(budget.month), budget.food)
+    const total = budget.fixed.filter(item => item.id !== id).reduce((sum, item) => sum + item.amount, input.amount) + livingBudgetThrough(budget.month, daysInMonth(budget.month), budget.livingBudget)
     if (!Number.isSafeInteger(total)) fail('예산 합계를 정확하게 계산할 수 없어요.')
   }
   const validateWrite = (request: RecordWrite, id?: string) => {
@@ -99,14 +99,14 @@ export function createMockDataAccess(options: { today?: () => string; createId?:
     async prepareBudget() { throw new Error('예산 준비는 실제 API에서만 제공됩니다.') },
     async setupBudget() { throw new Error('초기 설정은 실제 API에서만 제공됩니다.') },
     async getBudget(month) { return clone(budgetSummary(getBudget(month), records)) },
-    async updateFoodBudget(month, input) {
+    async updateLivingBudget(month, input) {
       const budget = editableBudget(month)
       if(!['threeInstallments','monthStart'].includes(input.paymentMode)) fail('생활 예산 설정을 확인해 주세요.')
       if([input.weekday,input.saturday,input.sunday].some(value=>value===null||!Number.isSafeInteger(value)||value<1||value>9999999999)) fail('생활 예산 금액을 입력해 주세요.')
-      const food = {...input}
-      const total = foodThrough(month, daysInMonth(month), food,budget.foodStartDate) + budget.fixed.reduce((sum, item) => sum + item.amount, 0)
+      const livingBudget = {...input}
+      const total = livingBudgetThrough(month, daysInMonth(month), livingBudget,budget.livingBudgetStartDate) + budget.fixed.reduce((sum, item) => sum + item.amount, 0)
       if (!Number.isSafeInteger(total)) fail('월 예산 합계를 정확하게 계산할 수 없어요.')
-      budget.food = food
+      budget.livingBudget = livingBudget
       return clone(budgetSummary(budget, records))
     },
     async createBudgetItem(month, input) {

@@ -14,7 +14,7 @@ const monthlySections = [
 
 export default function Monthly({ go, month, changeMonth, showNavigation = true }: { go: (s: Screen) => void; month: string; showNavigation?: boolean; changeMonth: (offset: number) => void }) {
   const query = useDataQuery(`monthly:${month}`, api => api.getMonthly(month))
-  const budgetQuery = useDataQuery(`monthly-food:${month}`, api => api.getBudget(month))
+  const budgetQuery = useDataQuery(`monthly-livingBudget:${month}`, api => api.getBudget(month))
   const data = query.data
   const { basicTotal = 0, totalExpense = 0, net = 0, income = 0, extra = 0 } = data ?? {}
   return (

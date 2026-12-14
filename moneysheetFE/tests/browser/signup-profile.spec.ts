@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test'
 test('signup profile completes one account, uploads its photo with fresh CSRF and enters the app',async({page})=>{
  let signupWrites=0,photos=0,csrf=0,signupCsrf='',avatarCsrf='',signedIn=false
  const profile={id:'777',email:'person@example.com',nickname:'Person'}
- await page.route('http://127.0.0.1:18444/api/v1/**',route=>{
+ await page.route('http://127.0.0.1:18444/api/v{1,2}/**',route=>{
   const request=route.request(),path=new URL(request.url()).pathname
   if(path==='/api/v1/auth/csrf')return route.fulfill({json:{token:'token-'+(++csrf),headerName:'X-CSRF-TOKEN'}})
   if(path==='/api/v1/auth/google/status')return route.fulfill({json:{enabled:false,status:'idle',email:null,emailVerificationRequired:false}})

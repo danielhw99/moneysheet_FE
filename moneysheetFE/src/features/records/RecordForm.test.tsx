@@ -12,11 +12,11 @@ mockDialog()
 
 const sampleBudget = (items: BudgetSummary['items']): BudgetSummary => ({
   month: '2026-11',
-  foodStartDate: '2026-11-01',
+  livingBudgetStartDate: '2026-11-01',
   items,
-  food: { paymentMode: 'threeInstallments', weekday: 10000, saturday: 10000, sunday: 10000 },
+  livingBudget: { paymentMode: 'threeInstallments', weekday: 10000, saturday: 10000, sunday: 10000 },
   fixedTotal: items.reduce((sum, item) => sum + item.amount, 0),
-  foodSummary: { total: 300000, installments: [100000, 100000, 100000] },
+  livingBudgetSummary: { total: 300000, installments: [100000, 100000, 100000] },
 })
 
 function renderFixedForm(budget: BudgetSummary, item?: Readonly<MoneyRecord>, refreshing = false) {

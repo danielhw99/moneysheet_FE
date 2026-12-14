@@ -20,7 +20,7 @@ export type Screen =
   | 'service-terms'
   | 'app-version'
   | 'patch-notes'
-  | 'food-settings'
+  | 'living-budget-settings'
   | 'categories'
   | 'fixed-categories'
   | 'transaction-categories'

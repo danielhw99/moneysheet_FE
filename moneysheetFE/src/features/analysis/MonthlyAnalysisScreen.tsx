@@ -51,7 +51,7 @@ function Overview({month}:{month:string}) {
     <div className="analysis-net"><dt>순증감</dt><dd>{data.budgetSummary.net>0?'+':''}{won(data.budgetSummary.net)}원</dd></div>
    </dl><dl className="analysis-totals analysis-composition">
     <div><dt>고정비 예산</dt><dd>{won(data.budgetSummary.fixedBudget)}원</dd></div>
-    <div><dt>생활 예산</dt><dd>{won(data.budgetSummary.foodBudget)}원</dd></div>
+    <div><dt>생활 예산</dt><dd>{won(data.budgetSummary.livingBudgetAmount)}원</dd></div>
     <div><dt>그 외 지출</dt><dd>{won(data.budgetSummary.extra)}원</dd></div>
    </dl>
   </section>

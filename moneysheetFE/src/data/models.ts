@@ -13,9 +13,9 @@ export type RecordStore = Record<ListKind, MoneyRecord[]>
 
 // Source entities exclude editable UI locks and calculated payment totals.
 export type BudgetItem = { id: string; name: string; categoryId: string | null; amount: number }
-export type FoodPaymentMode = 'threeInstallments' | 'monthStart'
-export type FoodBudget = { paymentMode: FoodPaymentMode; weekday: number | null; saturday: number | null; sunday: number | null }
-export type MonthlyBudget = { month: string; foodStartDate: string; fixed: BudgetItem[]; food: FoodBudget }
+export type LivingBudgetPaymentMode = 'threeInstallments' | 'monthStart'
+export type LivingBudget = { paymentMode: LivingBudgetPaymentMode; weekday: number | null; saturday: number | null; sunday: number | null }
+export type MonthlyBudget = { month: string; livingBudgetStartDate: string; fixed: BudgetItem[]; livingBudget: LivingBudget }
 export type BudgetItemInput = Omit<BudgetItem, 'id'>
 export type CategoryInput = Pick<Category, 'name' | 'scope' | 'direction'>
 export type UserProfile = { id: string; email: string; nickname: string; avatarUrl?: string | null }

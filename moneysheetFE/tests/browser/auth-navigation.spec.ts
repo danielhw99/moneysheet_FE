@@ -3,7 +3,7 @@ import {financeResponse,profile} from '../../src/test/financeFixtures'
 test('email login keeps fields across the preparation dialog and sends rememberMe once',async({page})=>{
  let authenticated=false,writes=0,body:Record<string,unknown>|undefined
  await page.addInitScript(()=>{localStorage.setItem('moneysheet:onboarding:v1:1','done');localStorage.setItem('moneysheet:onboarding:v1:1:welcome','seen')})
- await page.route('http://127.0.0.1:18444/api/v1/**',async route=>{
+ await page.route('http://127.0.0.1:18444/api/v{1,2}/**',async route=>{
   const p=new URL(route.request().url()).pathname
   if(p==='/api/v1/auth/google/status')return route.fulfill({json:{enabled:true,status:'idle',email:null,emailVerificationRequired:false}})
   if(p==='/api/v1/auth/login'){writes++;body=route.request().postDataJSON();authenticated=true;return route.fulfill({json:profile})}
@@ -19,7 +19,7 @@ test('email login keeps fields across the preparation dialog and sends rememberM
 })
 test('back from the Google profile cancels its server flow before returning to start',async({page})=>{
  let cancelled=false,cancels=0
- await page.route('http://127.0.0.1:18444/api/v1/**',async route=>{
+ await page.route('http://127.0.0.1:18444/api/v{1,2}/**',async route=>{
   const p=new URL(route.request().url()).pathname
   if(p==='/api/v1/auth/google/status')return route.fulfill({json:{enabled:true,status:cancelled?'idle':'signup_required',email:cancelled?null:'google@example.com',emailVerificationRequired:false,name:'Google User'}})
   if(p==='/api/v1/auth/google/cancel'){cancels++;cancelled=true;return route.fulfill({status:204})}
@@ -30,7 +30,7 @@ test('back from the Google profile cancels its server flow before returning to s
 })
 test('account rows keep Google unlink inside a password-confirmed dialog',async({page})=>{
  await page.addInitScript(()=>{localStorage.setItem('moneysheet:onboarding:v1:1','done');localStorage.setItem('moneysheet:onboarding:v1:1:welcome','seen')})
- await page.route('http://127.0.0.1:18444/api/v1/**',async route=>{
+ await page.route('http://127.0.0.1:18444/api/v{1,2}/**',async route=>{
   const p=new URL(route.request().url()).pathname
   if(p==='/api/v1/auth/google/status')return route.fulfill({json:{enabled:true,status:'idle',email:null,emailVerificationRequired:false}})
   if(p==='/api/v1/me/authentication-methods')return route.fulfill({json:{passwordEnabled:true,googleLinked:true,googleEmail:'google@example.com'}})

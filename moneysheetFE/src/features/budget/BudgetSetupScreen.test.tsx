@@ -13,9 +13,9 @@ import { currentMonth } from '../../utils/date'
 import BudgetSetupScreen from './BudgetSetupScreen'
 
 describe('budget preparation', () => {
-  it('automatically prepares and keeps food input when setup fails', async () => {
+  it('automatically prepares and keeps livingBudget input when setup fails', async () => {
     const api = createMockDataAccess()
-    api.prepareBudget = vi.fn().mockResolvedValue({ month: currentMonth(), status: 'draft',foodStartDateEditable:true, copiedFromMonth: null, items: [], foodStartDate:new Date().toLocaleDateString('sv-SE').slice(0,7)+'-01',food: { paymentMode: 'threeInstallments', weekday: null, saturday: null, sunday: null } })
+    api.prepareBudget = vi.fn().mockResolvedValue({ month: currentMonth(), status: 'draft',livingBudgetStartDateEditable:true, copiedFromMonth: null, items: [], livingBudgetStartDate:new Date().toLocaleDateString('sv-SE').slice(0,7)+'-01',livingBudget: { paymentMode: 'threeInstallments', weekday: null, saturday: null, sunday: null } })
     api.setupBudget = vi.fn().mockRejectedValue(new Error('저장 실패'))
     render(<DataProvider implementation={api}><BudgetSetupScreen month={currentMonth()} onDone={vi.fn()} onCancel={vi.fn()} /></DataProvider>)
     expect(screen.queryByRole('button', { name: '예산 초안 불러오기' })).not.toBeInTheDocument()
@@ -28,11 +28,11 @@ describe('budget preparation', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('저장 실패')
     backToDaily()
     expect(screen.getByLabelText('월 ~ 금 하루 예산')).toHaveValue('11,000')
-    expect(api.setupBudget).toHaveBeenCalledWith(currentMonth(), { items: [], foodStartDate:new Date().toLocaleDateString('sv-SE').slice(0,7)+'-01',food: { paymentMode: 'threeInstallments', weekday: 11000, saturday: 11000, sunday: 11000 } })
+    expect(api.setupBudget).toHaveBeenCalledWith(currentMonth(), { items: [], livingBudgetStartDate:new Date().toLocaleDateString('sv-SE').slice(0,7)+'-01',livingBudget: { paymentMode: 'threeInstallments', weekday: 11000, saturday: 11000, sunday: 11000 } })
   })
-  it('saves required food with no fixed items', async () => {
+  it('saves required livingBudget with no fixed items', async () => {
     const api=createMockDataAccess(),done=vi.fn()
-    api.prepareBudget=vi.fn().mockResolvedValue({month:currentMonth(),status:'draft',foodStartDateEditable:true,copiedFromMonth:null,items:[],foodStartDate:new Date().toLocaleDateString('sv-SE').slice(0,7)+'-01',food:{paymentMode:'threeInstallments',weekday:null,saturday:null,sunday:null}})
+    api.prepareBudget=vi.fn().mockResolvedValue({month:currentMonth(),status:'draft',livingBudgetStartDateEditable:true,copiedFromMonth:null,items:[],livingBudgetStartDate:new Date().toLocaleDateString('sv-SE').slice(0,7)+'-01',livingBudget:{paymentMode:'threeInstallments',weekday:null,saturday:null,sunday:null}})
     api.setupBudget=vi.fn().mockResolvedValue({})
     render(<DataProvider implementation={api}><BudgetSetupScreen month={currentMonth()} onDone={done} onCancel={vi.fn()}/></DataProvider>)
     fireEvent.click(await screen.findByRole('button',{name:'다음'}))
@@ -41,7 +41,7 @@ describe('budget preparation', () => {
     expect(screen.getByLabelText('월 ~ 금 하루 예산')).toBeRequired()
     finishSetup()
     await waitFor(()=>expect(done).toHaveBeenCalledWith(true))
-    expect(api.setupBudget).toHaveBeenCalledWith(currentMonth(),{items:[],foodStartDate:new Date().toLocaleDateString('sv-SE').slice(0,7)+'-01',food:{paymentMode:'threeInstallments',weekday:11000,saturday:11000,sunday:11000}})
+    expect(api.setupBudget).toHaveBeenCalledWith(currentMonth(),{items:[],livingBudgetStartDate:new Date().toLocaleDateString('sv-SE').slice(0,7)+'-01',livingBudget:{paymentMode:'threeInstallments',weekday:11000,saturday:11000,sunday:11000}})
   })
   it('shows the initial category lookup and keeps loaded choices during refresh', async () => {
     const api = createMockDataAccess()
@@ -49,9 +49,9 @@ describe('budget preparation', () => {
     let resolveInitial!: (value: Awaited<ReturnType<MoneySheetDataAccess['getCategories']>>) => void
     let resolveRefresh!: (value: Awaited<ReturnType<MoneySheetDataAccess['getCategories']>>) => void
     api.prepareBudget = vi.fn().mockResolvedValue({
-      month: currentMonth(), status: 'draft',foodStartDateEditable:true, copiedFromMonth: null,
+      month: currentMonth(), status: 'draft',livingBudgetStartDateEditable:true, copiedFromMonth: null,
       items: [{ id: null, name: 'Rent', categoryId: null, amount: 100 }],
-      foodStartDate:new Date().toLocaleDateString('sv-SE').slice(0,7)+'-01',food: { paymentMode: 'threeInstallments', weekday: 11000, saturday: 11000, sunday: 11000 },
+      livingBudgetStartDate:new Date().toLocaleDateString('sv-SE').slice(0,7)+'-01',livingBudget: { paymentMode: 'threeInstallments', weekday: 11000, saturday: 11000, sunday: 11000 },
     })
     api.getCategories = vi.fn<MoneySheetDataAccess['getCategories']>()
       .mockImplementationOnce(() => new Promise(resolve => { resolveInitial = resolve }))
@@ -84,7 +84,7 @@ describe('budget preparation', () => {
   })
   it('prepares once under StrictMode and only retries after an explicit retry', async () => {
     const api = createMockDataAccess()
-    api.prepareBudget = vi.fn().mockRejectedValueOnce(new Error('연결 실패')).mockResolvedValue({ month: currentMonth(), status: 'draft',foodStartDateEditable:true, copiedFromMonth: null, items: [], foodStartDate:new Date().toLocaleDateString('sv-SE').slice(0,7)+'-01',food: { paymentMode: 'threeInstallments', weekday: null, saturday: null, sunday: null } })
+    api.prepareBudget = vi.fn().mockRejectedValueOnce(new Error('연결 실패')).mockResolvedValue({ month: currentMonth(), status: 'draft',livingBudgetStartDateEditable:true, copiedFromMonth: null, items: [], livingBudgetStartDate:new Date().toLocaleDateString('sv-SE').slice(0,7)+'-01',livingBudget: { paymentMode: 'threeInstallments', weekday: null, saturday: null, sunday: null } })
     render(<StrictMode><DataProvider implementation={api}><BudgetSetupScreen month={currentMonth()} onDone={vi.fn()} onCancel={vi.fn()} /></DataProvider></StrictMode>)
     expect(await screen.findByRole('alert')).toHaveTextContent('연결 실패')
     expect(api.prepareBudget).toHaveBeenCalledTimes(1)
@@ -94,7 +94,7 @@ describe('budget preparation', () => {
   })
   it('preserves copied item IDs and does not finalize a prepared draft', async () => {
     const api = createMockDataAccess()
-    api.prepareBudget = vi.fn().mockResolvedValue({ month: currentMonth(), status: 'draft',foodStartDateEditable:true, copiedFromMonth: '2026-10', items: [{ id: '51', name: '월세', categoryId: 'housing', amount: 100 }], foodStartDate:new Date().toLocaleDateString('sv-SE').slice(0,7)+'-01',food: { paymentMode: 'threeInstallments', weekday: 1, saturday: 2, sunday: 3 } })
+    api.prepareBudget = vi.fn().mockResolvedValue({ month: currentMonth(), status: 'draft',livingBudgetStartDateEditable:true, copiedFromMonth: '2026-10', items: [{ id: '51', name: '월세', categoryId: 'housing', amount: 100 }], livingBudgetStartDate:new Date().toLocaleDateString('sv-SE').slice(0,7)+'-01',livingBudget: { paymentMode: 'threeInstallments', weekday: 1, saturday: 2, sunday: 3 } })
     api.setupBudget = vi.fn().mockResolvedValue({})
     render(<DataProvider implementation={api}><BudgetSetupScreen month={currentMonth()} onDone={vi.fn()} onCancel={vi.fn()} /></DataProvider>)
     expect(await screen.findByLabelText('항목명')).toHaveValue('월세')
@@ -105,17 +105,17 @@ describe('budget preparation', () => {
     await waitFor(() => expect(api.setupBudget).toHaveBeenCalledWith(currentMonth(), expect.objectContaining({ items: [{ id: '51', name: '월세', categoryId: 'housing', amount: 100 }] })))
   })
   it('returns to the saved budget when prepare observes READY', async () => {
-    const api = createMockDataAccess(); api.prepareBudget = vi.fn().mockResolvedValue({ status: 'ready',foodStartDateEditable:false })
+    const api = createMockDataAccess(); api.prepareBudget = vi.fn().mockResolvedValue({ status: 'ready',livingBudgetStartDateEditable:false })
     const done = vi.fn()
     render(<DataProvider implementation={api}><BudgetSetupScreen month={currentMonth()} onDone={done} onCancel={vi.fn()} /></DataProvider>)
     await waitFor(() => expect(done).toHaveBeenCalledWith(false))
     expect(screen.queryByLabelText('월 ~ 금 하루 예산')).not.toBeInTheDocument()
   })
 
-  it('moving between detailed pages never finalizes the budget or loses food input', async () => {
+  it('moving between detailed pages never finalizes the budget or loses livingBudget input', async () => {
     localStorage.clear()
     const api = createMockDataAccess()
-    api.prepareBudget = vi.fn().mockResolvedValue({ month: currentMonth(), status: 'draft',foodStartDateEditable:true, copiedFromMonth: null, items: [], foodStartDate:new Date().toLocaleDateString('sv-SE').slice(0,7)+'-01',food: { paymentMode: 'threeInstallments', weekday: null, saturday: null, sunday: null } })
+    api.prepareBudget = vi.fn().mockResolvedValue({ month: currentMonth(), status: 'draft',livingBudgetStartDateEditable:true, copiedFromMonth: null, items: [], livingBudgetStartDate:new Date().toLocaleDateString('sv-SE').slice(0,7)+'-01',livingBudget: { paymentMode: 'threeInstallments', weekday: null, saturday: null, sunday: null } })
     api.setupBudget = vi.fn().mockRejectedValue(new Error('실패'))
     const done = vi.fn()
     function State() { return <output data-testid="tutorial-state">{useOnboarding()?.stage}</output> }
@@ -158,7 +158,7 @@ describe('budget preparation', () => {
 
   it('rejects missing target and zero daily amounts without calling setup', async () => {
     const api = createMockDataAccess()
-    api.prepareBudget = vi.fn().mockResolvedValue({ month: currentMonth(), status: 'draft', foodStartDateEditable:true, copiedFromMonth:null, items:[], foodStartDate:currentMonth()+'-01', food:{paymentMode:'threeInstallments',weekday:null,saturday:null,sunday:null} })
+    api.prepareBudget = vi.fn().mockResolvedValue({ month: currentMonth(), status: 'draft', livingBudgetStartDateEditable:true, copiedFromMonth:null, items:[], livingBudgetStartDate:currentMonth()+'-01', livingBudget:{paymentMode:'threeInstallments',weekday:null,saturday:null,sunday:null} })
     api.setupBudget = vi.fn()
     render(<DataProvider implementation={api}><BudgetSetupScreen month={currentMonth()} onDone={vi.fn()} onCancel={vi.fn()}/></DataProvider>)
     fireEvent.click(await screen.findByRole('button',{name:'다음'}))
@@ -177,13 +177,13 @@ describe('budget preparation', () => {
     const rendered = render(<DataProvider implementation={api}><BudgetSetupScreen month={currentMonth()} onDone={done} onCancel={vi.fn()} /></DataProvider>)
     await waitFor(() => expect(api.prepareBudget).toHaveBeenCalledOnce())
     rendered.unmount()
-    await act(async () => { resolve({ month: currentMonth(), status: 'ready',foodStartDateEditable:false, copiedFromMonth: null, items: [], foodStartDate:new Date().toLocaleDateString('sv-SE').slice(0,7)+'-01',food: { paymentMode: 'threeInstallments', weekday: 1, saturday: 1, sunday: 1 } }) })
+    await act(async () => { resolve({ month: currentMonth(), status: 'ready',livingBudgetStartDateEditable:false, copiedFromMonth: null, items: [], livingBudgetStartDate:new Date().toLocaleDateString('sv-SE').slice(0,7)+'-01',livingBudget: { paymentMode: 'threeInstallments', weekday: 1, saturday: 1, sunday: 1 } }) })
     expect(done).not.toHaveBeenCalled()
   })
 
   it('announces saving and prevents duplicate submits until a delayed save fails', async () => {
     const api = createMockDataAccess()
-    api.prepareBudget = vi.fn().mockResolvedValue({ month: currentMonth(), status: 'draft',foodStartDateEditable:true, copiedFromMonth: null, items: [], foodStartDate:new Date().toLocaleDateString('sv-SE').slice(0,7)+'-01',food: { paymentMode: 'threeInstallments', weekday: 11000, saturday: 11000, sunday: 11000 } })
+    api.prepareBudget = vi.fn().mockResolvedValue({ month: currentMonth(), status: 'draft',livingBudgetStartDateEditable:true, copiedFromMonth: null, items: [], livingBudgetStartDate:new Date().toLocaleDateString('sv-SE').slice(0,7)+'-01',livingBudget: { paymentMode: 'threeInstallments', weekday: 11000, saturday: 11000, sunday: 11000 } })
     let reject!: (error: Error) => void
     api.setupBudget = vi.fn(() => new Promise<Awaited<ReturnType<typeof api.setupBudget>>>((_resolve, fail) => { reject = fail }))
     render(<DataProvider implementation={api}><BudgetSetupScreen month={currentMonth()} onDone={vi.fn()} onCancel={vi.fn()} /></DataProvider>)
@@ -205,7 +205,7 @@ describe('budget preparation', () => {
 
 it('confirms a fixed item locally and requires confirmation again after changes',async()=>{
  const api=createMockDataAccess()
- api.prepareBudget=vi.fn().mockResolvedValue({month:currentMonth(),status:'draft',copiedFromMonth:null,items:[],foodStartDate:currentMonth()+'-01',foodStartDateEditable:true,food:{paymentMode:'threeInstallments',weekday:null,saturday:null,sunday:null}})
+ api.prepareBudget=vi.fn().mockResolvedValue({month:currentMonth(),status:'draft',copiedFromMonth:null,items:[],livingBudgetStartDate:currentMonth()+'-01',livingBudgetStartDateEditable:true,livingBudget:{paymentMode:'threeInstallments',weekday:null,saturday:null,sunday:null}})
  const setup=vi.spyOn(api,'setupBudget')
  render(<DataProvider implementation={api}><BudgetSetupScreen month={currentMonth()} onDone={vi.fn()} onCancel={vi.fn()}/></DataProvider>)
  fireEvent.click(await screen.findByRole('button',{name:/고정비 추가/}))
@@ -219,7 +219,7 @@ it('confirms a fixed item locally and requires confirmation again after changes'
 
 it('keeps start-date input accessible without removed help and displays a missing category',async()=>{
  const api=createMockDataAccess()
- api.prepareBudget=vi.fn().mockResolvedValue({month:currentMonth(),status:'draft',copiedFromMonth:null,items:[{id:'91',name:'통신비',amount:10000,categoryId:'999'}],foodStartDate:currentMonth()+'-01',foodStartDateEditable:true,food:{paymentMode:'threeInstallments',weekday:null,saturday:null,sunday:null}})
+ api.prepareBudget=vi.fn().mockResolvedValue({month:currentMonth(),status:'draft',copiedFromMonth:null,items:[{id:'91',name:'통신비',amount:10000,categoryId:'999'}],livingBudgetStartDate:currentMonth()+'-01',livingBudgetStartDateEditable:true,livingBudget:{paymentMode:'threeInstallments',weekday:null,saturday:null,sunday:null}})
  api.getCategories=vi.fn().mockResolvedValue([])
  render(<DataProvider implementation={api}><BudgetSetupScreen month={currentMonth()} onDone={vi.fn()} onCancel={vi.fn()}/></DataProvider>)
  fireEvent.click(await screen.findByRole('button',{name:'항목 저장'}))
@@ -232,9 +232,9 @@ it('keeps start-date input accessible without removed help and displays a missin
 
 mockDialog()
 
-it('saves only confirmed quick-start food, preserves edits after failure and retries',async()=>{
+it('saves only confirmed quick-start livingBudget, preserves edits after failure and retries',async()=>{
  const api=createMockDataAccess(),done=vi.fn()
- api.prepareBudget=vi.fn().mockResolvedValue({month:currentMonth(),status:'draft',copiedFromMonth:null,items:[],foodStartDate:currentMonth()+'-01',foodStartDateEditable:true,food:{paymentMode:'threeInstallments',weekday:null,saturday:null,sunday:null}})
+ api.prepareBudget=vi.fn().mockResolvedValue({month:currentMonth(),status:'draft',copiedFromMonth:null,items:[],livingBudgetStartDate:currentMonth()+'-01',livingBudgetStartDateEditable:true,livingBudget:{paymentMode:'threeInstallments',weekday:null,saturday:null,sunday:null}})
  api.setupBudget=vi.fn().mockRejectedValueOnce(new Error('저장 실패')).mockResolvedValue({})
  render(<OnboardingProvider userId="quick-save-test"><DataProvider implementation={api}><BudgetSetupScreen month={currentMonth()} onDone={done} onCancel={vi.fn()}/></DataProvider></OnboardingProvider>)
  fireEvent.click(await screen.findByRole('button',{name:'빠른 시작'}))
@@ -254,7 +254,7 @@ it('saves only confirmed quick-start food, preserves edits after failure and ret
  fireEvent.click(screen.getByRole('button',{name:'완료'}))
  await waitFor(()=>expect(done).toHaveBeenCalledWith(true))
  expect(api.setupBudget).toHaveBeenCalledTimes(2)
- expect(api.setupBudget).toHaveBeenLastCalledWith(currentMonth(),{items:[],foodStartDate:currentMonth()+'-01',food:{paymentMode:'monthStart',weekday:10000,saturday:10000,sunday:10000}})
+ expect(api.setupBudget).toHaveBeenLastCalledWith(currentMonth(),{items:[],livingBudgetStartDate:currentMonth()+'-01',livingBudget:{paymentMode:'monthStart',weekday:10000,saturday:10000,sunday:10000}})
 })
 
 it('uses the next month calendar for the notice when the selected start date reduces the first budget',async()=>{
@@ -262,7 +262,7 @@ it('uses the next month calendar for the notice when the selected start date red
  vi.setSystemTime(new Date('2026-12-14T12:00:00'))
  try {
  const api=createMockDataAccess()
- api.prepareBudget=vi.fn().mockResolvedValue({month:'2026-12',status:'draft',copiedFromMonth:null,items:[],foodStartDate:'2026-12-01',foodStartDateEditable:true,food:{paymentMode:'threeInstallments',weekday:10000,saturday:10000,sunday:10000}})
+ api.prepareBudget=vi.fn().mockResolvedValue({month:'2026-12',status:'draft',copiedFromMonth:null,items:[],livingBudgetStartDate:'2026-12-01',livingBudgetStartDateEditable:true,livingBudget:{paymentMode:'threeInstallments',weekday:10000,saturday:10000,sunday:10000}})
  render(<DataProvider implementation={api}><BudgetSetupScreen month="2026-12" onDone={vi.fn()} onCancel={vi.fn()}/></DataProvider>)
  fireEvent.click(await screen.findByRole('button',{name:'다음'}))
  openDaily()

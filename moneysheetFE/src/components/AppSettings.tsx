@@ -3,7 +3,7 @@ import Icon from './Icon'
 import { useConfirmNavigation } from '../navigation/BackNavigation'
 import { INSTALL_LABEL, INSTALL_WAITING_LABEL, useInstallAction } from '../pwa/AutoInstallPrompt'
 
-export default function AppSettings({ openGuide, openCategories, openPaymentMethods, openFood, openFixed, disabled = false }: { openGuide: () => void; openCategories?: () => void; openPaymentMethods?: () => void; openFood?: () => void; openFixed?: () => void; disabled?: boolean }) {
+export default function AppSettings({ openGuide, openCategories, openPaymentMethods, openLivingBudget, openFixed, disabled = false }: { openGuide: () => void; openCategories?: () => void; openPaymentMethods?: () => void; openLivingBudget?: () => void; openFixed?: () => void; disabled?: boolean }) {
  const confirmNavigation = useConfirmNavigation()
  const [open, setOpen] = useState(false)
  const installation=useInstallAction()
@@ -30,7 +30,7 @@ export default function AppSettings({ openGuide, openCategories, openPaymentMeth
    <button type="button" disabled={disabled || !openCategories} onClick={() => { if (disabled || !openCategories) return; setOpen(false); trigger.current?.focus(); openCategories() }}>카테고리 관리</button>
    {openPaymentMethods && <button type="button" disabled={disabled} onClick={() => { if (disabled) return; confirmNavigation(() => { setOpen(false); trigger.current?.focus(); openPaymentMethods() }) }}>결제수단 관리</button>}
    {openFixed && <button type="button" disabled={disabled} onClick={()=>{if(disabled)return;setOpen(false);trigger.current?.focus();openFixed()}}>고정비 설정</button>}
-   {openFood && <button type="button" disabled={disabled} onClick={()=>{if(disabled)return;setOpen(false);trigger.current?.focus();openFood()}}>생활 예산 설정</button>}
+   {openLivingBudget && <button type="button" disabled={disabled} onClick={()=>{if(disabled)return;setOpen(false);trigger.current?.focus();openLivingBudget()}}>생활 예산 설정</button>}
    <button type="button" disabled={disabled} onClick={() => { if (disabled) return; setOpen(false); trigger.current?.focus(); openGuide() }}>사용 가이드</button>
    <button type="button" hidden={installation.installed} disabled={disabled||installation.installing||waiting} onClick={() => { if (disabled||installation.installing||waiting) return; setOpen(false); trigger.current?.focus(); void installation.install() }}>{waiting?INSTALL_WAITING_LABEL:INSTALL_LABEL}</button>
   </nav>}

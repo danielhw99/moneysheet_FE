@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test'
 import {financeResponse,profile} from '../../src/test/financeFixtures'
 test('Google entry follows only the backend authorization path',async({page})=>{
- await page.route('http://127.0.0.1:18444/api/v1/**',async route=>{
+ await page.route('http://127.0.0.1:18444/api/v{1,2}/**',async route=>{
   const path=new URL(route.request().url()).pathname
   if(path==='/api/v1/me'||path==='/api/v1/auth/session')return route.fulfill({status:401,json:{code:'UNAUTHENTICATED',message:'Login required',fieldErrors:[]}})
   if(path==='/api/v1/auth/google/status')return route.fulfill({json:{enabled:true,status:'idle',email:null,emailVerificationRequired:false}})
@@ -19,7 +19,7 @@ test('Google signup accepts explicit consent and age and keeps theme layouts wit
  const photoDataUrl=await page.evaluate(()=>{const canvas=document.createElement('canvas');canvas.width=4;canvas.height=4;return canvas.toDataURL('image/jpeg')})
  let authenticated=false,submitted:Record<string,unknown>|undefined
  await page.addInitScript(id=>localStorage.setItem(`moneysheet:onboarding:v1:${id}`,'done'),profile.id)
- await page.route('http://127.0.0.1:18444/api/v1/**',async route=>{
+ await page.route('http://127.0.0.1:18444/api/v{1,2}/**',async route=>{
   const path=new URL(route.request().url()).pathname
   if((path==='/api/v1/me'||path==='/api/v1/auth/session')&&!authenticated)return route.fulfill({status:401,json:{code:'UNAUTHENTICATED',message:'Login required',fieldErrors:[]}})
   if(path==='/api/v1/auth/google/status')return route.fulfill({json:{enabled:true,status:'signup_required',email:'person@gmail.com',emailVerificationRequired:false,name:'Suggested Name',hasPhoto:true,photoDataUrl}})

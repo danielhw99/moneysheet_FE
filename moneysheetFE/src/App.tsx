@@ -14,7 +14,7 @@ import My from './features/account/MyScreen'
 import ProfileSettingsScreen from './features/account/ProfileSettingsScreen'
 import ProfilePhotoScreen from './features/account/ProfilePhotoScreen'
 import SimpleSettings from './features/account/SettingsScreen'
-import FoodSettingsScreen from './features/budget/FoodSettingsScreen'
+import LivingBudgetSettingsScreen from './features/budget/LivingBudgetSettingsScreen'
 import BasicBudget from './features/budget/BasicBudgetScreen'
 import { localDateValue } from './utils/date'
 import { DataProvider, useDataAccess } from './data/DataProvider'
@@ -65,14 +65,14 @@ function Screens() {
   }
   const setupNotice = <><p className="notice">이 월에는 완료된 예산이 없어요. 이번 달 예산을 먼저 설정해 주세요.</p><button className="primary-button" onClick={() => { changeDate(localDateValue(new Date())); go('basic') }}>이번 달 예산 설정</button></>
   const basic = <BasicBudget key={month} go={go} month={month} locked={budgetLocks[month] ?? true} setLocked={locked => setBudgetLocks(previous => ({ ...previous, [month]: locked }))} />
-  const business = !['my','account','profile','profile-photo','settings','display-settings','service-terms','app-version','patch-notes','food-settings','categories','fixed-categories','transaction-categories','payment-methods','analysis'].includes(screen)
+  const business = !['my','account','profile','profile-photo','settings','display-settings','service-terms','app-version','patch-notes','living-budget-settings','categories','fixed-categories','transaction-categories','payment-methods','analysis'].includes(screen)
   let view: React.ReactNode, ownNavigation = false
   if (screen === 'my') { view = <My go={go} showNavigation={false} reserveNavigationSpace />; ownNavigation = true }
   else if (screen === 'account' || screen === 'settings' || screen === 'display-settings' || screen === 'service-terms' || screen === 'app-version') view = <SimpleSettings type={screen} go={go} busy={pending || auth.busy} />
   else if (screen === 'patch-notes') view = <PatchNotesScreen key={patchVersion ?? 'latest'} initialVersion={patchVersion} onBack={()=>go(patchOrigin)}/>
   else if (screen === 'profile') view = <ProfileSettingsScreen go={go}/>
   else if (screen === 'profile-photo') view = <ProfilePhotoScreen go={go}/>
-  else if (screen === 'food-settings') view = <FoodSettingsScreen key={month} month={month} go={go}/>
+  else if (screen === 'living-budget-settings') view = <LivingBudgetSettingsScreen key={month} month={month} go={go}/>
   else if (screen === 'categories') view = <CategorySettingsScreen go={go} />
   else if (screen === 'fixed-categories' || screen === 'transaction-categories') view = <CategoryManagement key={screen} scope={screen === 'fixed-categories' ? 'fixedBudget' : 'mainTransaction'} go={go} />
   else if (screen === 'payment-methods') view = <PaymentMethodManagement go={go} />
@@ -98,14 +98,14 @@ function Screens() {
   const navScreen = guide?.guideOpen ? 'monthly'
     : screen==='patch-notes' ? (['home','daily','monthly'].includes(patchOrigin)?patchOrigin:'my')
     : ['my', 'profile', 'profile-photo', 'account', 'settings', 'display-settings', 'service-terms', 'app-version', 'patch-notes'].includes(screen) ? 'my'
-    : ['basic', 'income', 'extra', 'categories', 'fixed-categories', 'transaction-categories', 'payment-methods', 'food-settings', 'analysis'].includes(screen) ? 'monthly'
+    : ['basic', 'income', 'extra', 'categories', 'fixed-categories', 'transaction-categories', 'payment-methods', 'living-budget-settings', 'analysis'].includes(screen) ? 'monthly'
     : ['transactions', 'memos', 'fixed-pay'].includes(screen) ? 'daily' : screen
   return <BackNavigation root={screen === 'home'} busy={pending || auth.busy} onHome={() => go('home')}><div className="prototype"><div className="phone-frame signed-in-frame">
-    {screen !== 'my' && <AppSettings key={screen} disabled={pending || auth.busy} openGuide={() => guide?.openManual()} openCategories={() => go('categories')} openPaymentMethods={() => go('payment-methods')} openFood={() => go('food-settings')} openFixed={() => go('basic')} />}
+    {screen !== 'my' && <AppSettings key={screen} disabled={pending || auth.busy} openGuide={() => guide?.openManual()} openCategories={() => go('categories')} openPaymentMethods={() => go('payment-methods')} openLivingBudget={() => go('living-budget-settings')} openFixed={() => go('basic')} />}
     {auth.notice && <p className="session-note" role="status">{auth.notice}</p>}
     <div className={`workspace-content ${ownNavigation ? '' : 'with-workspace-nav'}`}>{view}<BottomNav screen={navScreen} go={go} /></div>
     <AppUpdateNotice busy={pending || auth.busy} allowed={!guide?.guideOpen} />
-    <GuideDialog paymentMode={!readiness.loading&&!readiness.error?readiness.data?.food.paymentMode:undefined} paymentLoading={readiness.loading} paymentError={readiness.error} onPaymentRetry={readiness.retry} onFinish={() => go('home')} />
+    <GuideDialog paymentMode={!readiness.loading&&!readiness.error?readiness.data?.livingBudget.paymentMode:undefined} paymentLoading={readiness.loading} paymentError={readiness.error} onPaymentRetry={readiness.retry} onFinish={() => go('home')} />
   </div></div></BackNavigation>
 }
 

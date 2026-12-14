@@ -197,7 +197,7 @@
 .notice { margin: 0 14px 10px; padding: 9px 11px; border-radius: var(--radius-sm); background: var(--surface); color: var(--secondary); font-size: calc(10px + var(--font-size-adjustment, 0px)); }
 .budget-columns { height: 618px; padding: 0 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .budget-column { min-width: 0; border: 1px solid var(--divider); border-radius: var(--radius-md); overflow: hidden; display: grid; grid-template-rows: 62px 1fr 42px; }
-.food-column { grid-template-rows: 62px 1fr; }
+.living-budget-column { grid-template-rows: 62px 1fr; }
 .column-head { padding: 10px; background: var(--surface); display: flex; flex-direction: column; gap: 4px; }
 .column-head b { font-size: calc(13px + var(--font-size-adjustment, 0px)); }.column-head span { font-size: calc(10px + var(--font-size-adjustment, 0px)); color: var(--secondary); }
 .column-head strong { color: var(--text); font: 600 calc(11px + var(--font-size-adjustment, 0px)) 'Inter', sans-serif; float: right; }
@@ -420,9 +420,9 @@
 .budget-setup-screen .setup-panel[hidden] { display: none; }
 .budget-setup-screen .setup-panel-head { position: sticky; top: 0; z-index: 1; background: var(--background); padding-bottom: 8px; }
 .budget-setup-screen .setup-item-list { overflow: visible; flex: none; }
-.budget-setup-screen .setup-food { overflow: visible; }
-.budget-setup-screen .setup-food > h2 { font-size: calc(16px + var(--font-size-adjustment, 0px)); margin: 0; }
-.budget-setup-screen .food-settings-fields > h2 { display: none; }
+.budget-setup-screen .setup-livingBudget { overflow: visible; }
+.budget-setup-screen .setup-livingBudget > h2 { font-size: calc(16px + var(--font-size-adjustment, 0px)); margin: 0; }
+.budget-setup-screen .living-budget-settings-fields > h2 { display: none; }
 .budget-setup-screen .setup-guide { margin: 0 0 12px; padding: 12px; }
 .budget-setup-screen .setup-error { max-height: 76px; overflow-y: auto; overflow-wrap: anywhere; margin: 0; }
 .setup-action-buttons { display: flex; gap: 10px; }
@@ -441,7 +441,7 @@
 .setup-actions .primary-button { width: 100%; }
 .fixed-budget-head { height: auto; min-height: 116px; flex-wrap: wrap; align-content: center; gap: 8px; }
 .budget-column:has(.fixed-budget-head) { grid-template-rows: auto minmax(0, 1fr) 42px; }
-.setup-food .field { min-width: 0; }
+.setup-livingBudget .field { min-width: 0; }
 .setup-panel .form-help { margin: 0; line-height: 1.6; }
 .setup-panel input { min-width: 0; width: 100%; }
 @media (max-width: 360px) {
@@ -507,22 +507,22 @@
 .category-management-content > .primary-button { width: 100%; }
 .category-action-error { margin-top: 12px; }
 
-.food-settings-fields { min-width: 0; }
-.food-settings-options { border: 0; padding: 0; margin: 16px 0; min-width: 0; }
-.food-settings-options:disabled { opacity: .45; }
-.food-settings-options:disabled input, .food-settings-options:disabled select { cursor: not-allowed; }
-.food-use-toggle { display:flex; align-items:center; justify-content:space-between; gap:16px; margin:16px 0; font-weight:600; }
-.food-use-toggle input { appearance:none; width:44px; height:26px; border-radius:20px; background:var(--subtle-ink, #a8aea9); position:relative; flex-shrink:0; cursor:pointer; }
-.food-use-toggle input::after { content:''; position:absolute; width:20px; height:20px; top:3px; left:3px; border-radius:50%; background:var(--background); }
-.food-use-toggle input:checked { background:var(--primary, #218454); }
-.food-use-toggle input:checked::after { left:21px; }
-.food-use-toggle input:focus-visible { outline:2px solid var(--text); outline-offset:3px; }
-.food-settings-form { overflow-y:auto; }
-.budget-columns.without-food { grid-template-columns: minmax(0,1fr); }
-.setup-food { overflow-y: auto; }
-.setup-food .food-settings-fields { flex-shrink: 0; }
-.food-settings-fields h2 { font-size: calc(16px + var(--font-size-adjustment, 0px)); margin: 0 0 12px; }
-.food-settings-options .field { margin-top: 12px; }
+.living-budget-settings-fields { min-width: 0; }
+.living-budget-settings-options { border: 0; padding: 0; margin: 16px 0; min-width: 0; }
+.living-budget-settings-options:disabled { opacity: .45; }
+.living-budget-settings-options:disabled input, .living-budget-settings-options:disabled select { cursor: not-allowed; }
+.living-budget-use-toggle { display:flex; align-items:center; justify-content:space-between; gap:16px; margin:16px 0; font-weight:600; }
+.living-budget-use-toggle input { appearance:none; width:44px; height:26px; border-radius:20px; background:var(--subtle-ink, #a8aea9); position:relative; flex-shrink:0; cursor:pointer; }
+.living-budget-use-toggle input::after { content:''; position:absolute; width:20px; height:20px; top:3px; left:3px; border-radius:50%; background:var(--background); }
+.living-budget-use-toggle input:checked { background:var(--primary, #218454); }
+.living-budget-use-toggle input:checked::after { left:21px; }
+.living-budget-use-toggle input:focus-visible { outline:2px solid var(--text); outline-offset:3px; }
+.living-budget-settings-form { overflow-y:auto; }
+.budget-columns.without-livingBudget { grid-template-columns: minmax(0,1fr); }
+.setup-livingBudget { overflow-y: auto; }
+.setup-livingBudget .living-budget-settings-fields { flex-shrink: 0; }
+.living-budget-settings-fields h2 { font-size: calc(16px + var(--font-size-adjustment, 0px)); margin: 0 0 12px; }
+.living-budget-settings-options .field { margin-top: 12px; }
 
 /* Common screen layout: query states stay in their owning content. */
 .balance-card > .helper { min-height: 3em; }
@@ -601,23 +601,23 @@
 
 .budget-setup-screen .add-budget { display: block; width: fit-content; max-width: 100%; min-height: 44px; padding-inline: 24px; margin: 12px auto 0; align-self: center; }
 
-.food-settings-fields .food-settings-options > .form-help { margin-block: 12px; }
+.living-budget-settings-fields .living-budget-settings-options > .form-help { margin-block: 12px; }
 
 .tutorial-dialog .tutorial-header .text-button { width: auto; flex: 0 0 auto; min-width: 44px; min-height: 44px; padding: 8px 12px; margin: 0; white-space: nowrap; }
 
-.food-payment-notice { display: flex; align-items: center; gap: 4px; }
-.food-payment-notice > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.food-payment-help { position: relative; flex: 0 0 44px; padding: 0; display: inline-grid; place-items: center; width: 44px; height: 44px; border: 0; background: transparent; color: var(--primary-dark); font-weight: 700; cursor: pointer; }
-.food-payment-help:focus-visible { outline: 2px solid var(--primary-dark); border-radius: 50%; }
-.food-payment-tooltip { position: fixed; z-index: 100; box-sizing: border-box; padding: 14px 16px; border: 1px solid var(--divider); border-radius: 16px; background: var(--background); color: var(--text); box-shadow: 0 6px 24px var(--elevation-shadow, #19322426); font-size: calc(12px + var(--font-size-adjustment, 0px)); line-height: 1.7; overflow-y: auto; overflow-wrap: anywhere; }
-.food-payment-tooltip p { margin: 10px 0 0; }
+.living-budget-payment-notice { display: flex; align-items: center; gap: 4px; }
+.living-budget-payment-notice > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.living-budget-payment-help { position: relative; flex: 0 0 44px; padding: 0; display: inline-grid; place-items: center; width: 44px; height: 44px; border: 0; background: transparent; color: var(--primary-dark); font-weight: 700; cursor: pointer; }
+.living-budget-payment-help:focus-visible { outline: 2px solid var(--primary-dark); border-radius: 50%; }
+.living-budget-payment-tooltip { position: fixed; z-index: 100; box-sizing: border-box; padding: 14px 16px; border: 1px solid var(--divider); border-radius: 16px; background: var(--background); color: var(--text); box-shadow: 0 6px 24px var(--elevation-shadow, #19322426); font-size: calc(12px + var(--font-size-adjustment, 0px)); line-height: 1.7; overflow-y: auto; overflow-wrap: anywhere; }
+.living-budget-payment-tooltip p { margin: 10px 0 0; }
 
-.food-payment-help::before { content: ""; position: absolute; width: 24px; height: 24px; border: 1px solid var(--line, #b7cfc1); border-radius: 50%; pointer-events: none; }
-.food-payment-help:hover { background: var(--tint, #e7f2eb); border-radius: 50%; }
+.living-budget-payment-help::before { content: ""; position: absolute; width: 24px; height: 24px; border: 1px solid var(--line, #b7cfc1); border-radius: 50%; pointer-events: none; }
+.living-budget-payment-help:hover { background: var(--tint, #e7f2eb); border-radius: 50%; }
 
-.food-payment-instructions { margin-top: 20px; padding: 16px; background: var(--surface); border: 1px solid var(--divider); border-radius: var(--radius-md); color: var(--secondary); font-size: calc(12px + var(--font-size-adjustment, 0px)); line-height: 1.7; }
-.food-payment-instructions > b { color: var(--text); }
-.food-payment-instructions p { margin: 10px 0 0; }
+.living-budget-payment-instructions { margin-top: 20px; padding: 16px; background: var(--surface); border: 1px solid var(--divider); border-radius: var(--radius-md); color: var(--secondary); font-size: calc(12px + var(--font-size-adjustment, 0px)); line-height: 1.7; }
+.living-budget-payment-instructions > b { color: var(--text); }
+.living-budget-payment-instructions p { margin: 10px 0 0; }
 
 /* Native modal shares the app theme and leaves the signup form mounted. */
 .legal-dialog { width: min(620px, calc(100vw - 24px - var(--safe-area-left, 0px) - var(--safe-area-right, 0px))); max-height: calc(100dvh - 32px - var(--safe-area-top, 0px) - var(--safe-area-bottom, 0px)); margin: auto; padding: 0; border: 1px solid var(--divider); border-radius: var(--radius-lg); background: var(--background); color: var(--text); overflow: hidden; }

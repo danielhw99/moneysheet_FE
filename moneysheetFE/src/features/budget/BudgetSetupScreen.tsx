@@ -2,17 +2,17 @@ import { useDataQuery } from '../../data/useDataQuery'
 import { useUnsavedChanges } from '../../navigation/BackNavigation'
 import { useOnboarding } from '../onboarding/OnboardingProvider'
 import BudgetStartScreen from '../onboarding/BudgetStartScreen'
-import type { DailyFoodAmounts } from '../onboarding/quickBudgetRecommendation'
+import type { DailyLivingBudgetAmounts } from '../onboarding/quickBudgetRecommendation'
 import { useEffect, useRef, useState } from 'react'
 import QueryStatus from '../../components/QueryStatus'
 import Header from '../../components/Header'
 import DetailedLivingBudgetFlow from './DetailedLivingBudgetFlow'
-import type { FoodPaymentMode } from '../../data/models'
+import type { LivingBudgetPaymentMode } from '../../data/models'
 import MoneyInput from '../../components/MoneyInput'
 import CategoryPicker from '../../components/CategoryPicker'
 import { errorMessage, useDataAccess } from '../../data/DataProvider'
 import type { BudgetPreparation, DraftItem } from '../../data/budgetApi'
-import { foodStartPreview } from './foodStartPreview'
+import { livingBudgetStartPreview } from './livingBudgetStartPreview'
 import { won } from '../../utils/money'
 import { validDate,localDateValue } from '../../utils/date'
 import { currentMonth } from '../../utils/date'
@@ -27,10 +27,10 @@ export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: 
   const [rows, setRows] = useState<Row[]>([])
   const [confirmedItems, setConfirmedItems] = useState<Record<number,string>>({})
   const itemSignature = (item: DraftItem, amount: string) => JSON.stringify([item.name.trim(),item.categoryId,amount.replace(/,/g, "")])
-  const [mode,setMode]=useState<FoodPaymentMode>('threeInstallments')
+  const [mode,setMode]=useState<LivingBudgetPaymentMode>('threeInstallments')
   const [modeSelected,setModeSelected]=useState(false)
-  const [foodStartDate,setFoodStartDate]=useState('')
-  const [food, setFood] = useState({ weekday: '', saturday: '', sunday: '' })
+  const [livingBudgetStartDate,setLivingBudgetStartDate]=useState('')
+  const [livingBudget, setLivingBudget] = useState({ weekday: '', saturday: '', sunday: '' })
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const [target, setTarget] = useState('')
@@ -59,12 +59,12 @@ export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: 
       beginSetup?.(value.copiedFromMonth !== null)
       setDraft(value)
       setStep(0)
-      setMode(value.food.paymentMode)
-      setFoodStartDate(value.foodStartDate)
+      setMode(value.livingBudget.paymentMode)
+      setLivingBudgetStartDate(value.livingBudgetStartDate)
       setRows(value.items.map(item => ({ key: sequence.current++, item, amount: item.amount === null ? '' : String(item.amount) })))
-      const initialPreview = foodStartPreview(month, value.foodStartDate, { weekday: value.food.weekday === null ? '' : String(value.food.weekday), saturday: value.food.saturday === null ? '' : String(value.food.saturday), sunday: value.food.sunday === null ? '' : String(value.food.sunday) }, value.food.paymentMode)
+      const initialPreview = livingBudgetStartPreview(month, value.livingBudgetStartDate, { weekday: value.livingBudget.weekday === null ? '' : String(value.livingBudget.weekday), saturday: value.livingBudget.saturday === null ? '' : String(value.livingBudget.saturday), sunday: value.livingBudget.sunday === null ? '' : String(value.livingBudget.sunday) }, value.livingBudget.paymentMode)
       setTarget(initialPreview ? initialPreview.total.toLocaleString('ko-KR') : '')
-      setFood({ weekday: value.food.weekday === null ? '' : String(value.food.weekday), saturday: value.food.saturday === null ? '' : String(value.food.saturday), sunday: value.food.sunday === null ? '' : String(value.food.sunday) })
+      setLivingBudget({ weekday: value.livingBudget.weekday === null ? '' : String(value.livingBudget.weekday), saturday: value.livingBudget.saturday === null ? '' : String(value.livingBudget.saturday), sunday: value.livingBudget.sunday === null ? '' : String(value.livingBudget.sunday) })
     }).catch(error => { if (active) setError(errorMessage(error)) })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
@@ -79,7 +79,7 @@ export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: 
     try { return { ...item, name: item.name.trim(), amount: budgetAmount(amount) } }
     catch (error) { throw new Error(`고정비 ${index + 1}: ${errorMessage(error)}`) }
   })
-  useUnsavedChanges(!!draft && (mode !== draft.food.paymentMode || foodStartDate !== draft.foodStartDate || JSON.stringify(rows.map(row => ({name:row.item.name,categoryId:row.item.categoryId,amount:row.amount.replace(/,/g, '')}))) !== JSON.stringify(draft.items.map(item => ({name:item.name,categoryId:item.categoryId,amount:item.amount === null ? '' : String(item.amount)}))) || (['weekday','saturday','sunday'] as const).some(key => food[key].replace(/,/g, '') !== (draft.food[key] === null ? '' : String(draft.food[key])))))
+  useUnsavedChanges(!!draft && (mode !== draft.livingBudget.paymentMode || livingBudgetStartDate !== draft.livingBudgetStartDate || JSON.stringify(rows.map(row => ({name:row.item.name,categoryId:row.item.categoryId,amount:row.amount.replace(/,/g, '')}))) !== JSON.stringify(draft.items.map(item => ({name:item.name,categoryId:item.categoryId,amount:item.amount === null ? '' : String(item.amount)}))) || (['weekday','saturday','sunday'] as const).some(key => livingBudget[key].replace(/,/g, '') !== (draft.livingBudget[key] === null ? '' : String(draft.livingBudget[key])))))
   const blocked = pending || saving || loading || readOnly
   const advance = () => {
     if (blocked || !draft || working.current) return
@@ -96,9 +96,9 @@ export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: 
     try {
       let items: ReturnType<typeof fixedItems>
       try { items = fixedItems() } catch (error) { setStep(0); throw error }
-      if(!validDate(foodStartDate)||foodStartDate.slice(0,7)!==month||foodStartDate>localDateValue(new Date())||(!draft.foodStartDateEditable&&foodStartDate!==draft.foodStartDate))throw new Error('생활 예산 시작일을 확인해 주세요.')
+      if(!validDate(livingBudgetStartDate)||livingBudgetStartDate.slice(0,7)!==month||livingBudgetStartDate>localDateValue(new Date())||(!draft.livingBudgetStartDateEditable&&livingBudgetStartDate!==draft.livingBudgetStartDate))throw new Error('생활 예산 시작일을 확인해 주세요.')
       working.current = true; setSaving(true)
-      await mutate(api => api.setupBudget(month, { items, foodStartDate,food: {paymentMode:mode,weekday:budgetAmount(food.weekday),saturday:budgetAmount(food.saturday),sunday:budgetAmount(food.sunday)} }))
+      await mutate(api => api.setupBudget(month, { items, livingBudgetStartDate,livingBudget: {paymentMode:mode,weekday:budgetAmount(livingBudget.weekday),saturday:budgetAmount(livingBudget.saturday),sunday:budgetAmount(livingBudget.sunday)} }))
       guide?.finishSetup(true,origin)
       onDone(true)
     } catch (error) { setError(errorMessage(error)) }
@@ -116,11 +116,11 @@ export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: 
     } catch (error) { setError(errorMessage(error)) }
   }
   const change = (key: number, patch: Partial<DraftItem>) => { setError(''); setRows(previous => previous.map(row => row.key === key ? { ...row, item: { ...row.item, ...patch } } : row)) }
-  const saveQuick = async (food: DailyFoodAmounts) => {
+  const saveQuick = async (livingBudget: DailyLivingBudgetAmounts) => {
     if (blocked || !draft || working.current) throw new Error('잠시 후 다시 시도해 주세요.')
     working.current = true; setSaving(true)
     try {
-      await mutate(api => api.setupBudget(month, { items: [], foodStartDate: month + '-01', food: { paymentMode: 'monthStart', ...food } }))
+      await mutate(api => api.setupBudget(month, { items: [], livingBudgetStartDate: month + '-01', livingBudget: { paymentMode: 'monthStart', ...livingBudget } }))
       onDone(true)
     } finally { working.current = false; setSaving(false) }
   }
@@ -165,7 +165,7 @@ export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: 
         </div>
       </fieldset>
     </form>}
-    {draft && step === 1 && <DetailedLivingBudgetFlow month={month} target={target} setTarget={setTarget} food={food} setFood={value => { setError(''); setFood(value) }} mode={mode} modeSelected={modeSelected} setMode={value => { setError(''); setMode(value); setModeSelected(true) }} startDate={foodStartDate} setStartDate={value => { setError(''); setFoodStartDate(value) }} startEditable={draft.foodStartDateEditable} disabled={blocked} saving={saving} error={error} onBack={previous} onSave={event => { void save(event) }}/>}
+    {draft && step === 1 && <DetailedLivingBudgetFlow month={month} target={target} setTarget={setTarget} livingBudget={livingBudget} setLivingBudget={value => { setError(''); setLivingBudget(value) }} mode={mode} modeSelected={modeSelected} setMode={value => { setError(''); setMode(value); setModeSelected(true) }} startDate={livingBudgetStartDate} setStartDate={value => { setError(''); setLivingBudgetStartDate(value) }} startEditable={draft.livingBudgetStartDateEditable} disabled={blocked} saving={saving} error={error} onBack={previous} onSave={event => { void save(event) }}/>}
   </div>
 }
 

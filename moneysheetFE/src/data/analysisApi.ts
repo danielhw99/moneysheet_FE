@@ -27,7 +27,7 @@ export function createAnalysisApi(client: HttpClient = httpClient): AnalysisData
    const budgetSummary=readMonthlySummary(d.budgetSummary,selected),p=object(d.paymentUsage),rows=groups(p.rows)
    const transactionExpense=positiveTotal(p.transactionExpense),fixedPaid=positiveTotal(p.fixedPaid),sum=positiveTotal(p.total)
    same(sum,total(rows));same(sum,positiveTotal(transactionExpense+fixedPaid))
-   same(BigInt(budgetSummary.basicTotal),BigInt(budgetSummary.fixedBudget)+BigInt(budgetSummary.foodBudget))
+   same(BigInt(budgetSummary.basicTotal),BigInt(budgetSummary.fixedBudget)+BigInt(budgetSummary.livingBudgetAmount))
    same(BigInt(budgetSummary.totalExpense),BigInt(budgetSummary.basicTotal)+BigInt(budgetSummary.extra))
    same(BigInt(budgetSummary.net),BigInt(budgetSummary.income)-BigInt(budgetSummary.totalExpense))
    return {month:selected,budgetSummary,paymentUsage:{transactionExpense,fixedPaid,total:sum,rows}}

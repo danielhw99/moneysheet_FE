@@ -1,10 +1,10 @@
-import FoodPaymentInstructions from './FoodPaymentInstructions'
+import LivingBudgetPaymentInstructions from './LivingBudgetPaymentInstructions'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
-import type { FoodPaymentMode } from '../../data/models'
+import type { LivingBudgetPaymentMode } from '../../data/models'
 import { visibleViewportBounds } from '../../utils/floatingPanel'
 
-export default function FoodPaymentHelp({mode}:{mode:FoodPaymentMode}) {
+export default function LivingBudgetPaymentHelp({mode}:{mode:LivingBudgetPaymentMode}) {
  const [open,setOpen]=useState(false),[style,setStyle]=useState<CSSProperties>({})
  const closeTimer=useRef<ReturnType<typeof setTimeout>|null>(null),hoveringPopup=useRef(false)
  const cancelClose=()=>{if(closeTimer.current!==null){clearTimeout(closeTimer.current);closeTimer.current=null}}
@@ -32,14 +32,14 @@ export default function FoodPaymentHelp({mode}:{mode:FoodPaymentMode}) {
   return()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape,true);window.removeEventListener('resize',position);window.removeEventListener('scroll',position,true);window.visualViewport?.removeEventListener('resize',position)}
  },[open])
  return <>
-  <button ref={trigger} className="food-payment-help" type="button" aria-label="예산 지급 방식 안내" aria-describedby={open?id:undefined} aria-expanded={open}
+  <button ref={trigger} className="living-budget-payment-help" type="button" aria-label="예산 지급 방식 안내" aria-describedby={open?id:undefined} aria-expanded={open}
    onMouseEnter={()=>{cancelClose();setOpen(true)}} onFocus={()=>{cancelClose();setOpen(true)}} onClick={()=>{cancelClose();setOpen(true)}}
    onMouseLeave={e=>{if(!(e.relatedTarget instanceof Node)||!popup.current?.contains(e.relatedTarget))delayClose()}}
    onBlur={delayClose}>?</button>
-  {open&&createPortal(<div ref={popup} id={id} className="food-payment-tooltip" role="tooltip" style={style}
+  {open&&createPortal(<div ref={popup} id={id} className="living-budget-payment-tooltip" role="tooltip" style={style}
    onMouseEnter={()=>{hoveringPopup.current=true;cancelClose()}}
    onMouseLeave={e=>{hoveringPopup.current=false;if(!(e.relatedTarget instanceof Node)||!trigger.current?.contains(e.relatedTarget))delayClose()}}>
-   <FoodPaymentInstructions mode={mode}/>
+   <LivingBudgetPaymentInstructions mode={mode}/>
   </div>,document.body)}
  </>
 }

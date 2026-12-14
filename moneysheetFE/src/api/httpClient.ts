@@ -26,7 +26,8 @@ export function createHttpClient({ fetcher = (...args) => fetch(...args), timeou
       if (body !== undefined && !multipart) headers.set('Content-Type', 'application/json')
       if (csrf) headers.set(csrf.headerName, csrf.token)
       if (requestKey !== undefined) headers.set('Idempotency-Key', requestKey)
-      const response = await fetcher('/api/v1' + path, {
+      const contract = /^\/(?:summaries\/|analysis\/|months\/[^/]+\/(?:budget(?:$|[-/?])|living-budget(?:$|[/?])|analysis(?:$|[/?])))/.test(path) ? '/api/v2' : '/api/v1'
+      const response = await fetcher(contract + path, {
         method, headers, credentials: 'same-origin', signal: controller.signal,
         body: body === undefined ? undefined : multipart ? body : JSON.stringify(body),
       })
