@@ -271,4 +271,13 @@ it('explains the original full-month amount only when the selected start date re
  expect(screen.getByText('다음달 부터는 310,000원만큼 책정됩니다.')).toBeVisible()
  fireEvent.change(screen.getByLabelText('생활 예산 시작일'),{target:{value:'2026-12-01'}})
  expect(screen.queryByText(/다음달 부터는/)).not.toBeInTheDocument()
+ fireEvent.click(screen.getByRole('button',{name:'다음'}))
+ expect(screen.getByRole('heading',{name:'입금 날짜에 알림을 드려도 괜찮을까요?'})).toBeVisible()
+ expect(screen.getByText('알림 기능은 준비 중이에요.')).toBeVisible()
+ fireEvent.click(screen.getByRole('button',{name:'알림 허용'}))
+ expect(screen.getByRole('button',{name:'알림 허용'})).toHaveAttribute('aria-pressed','true')
+ fireEvent.click(screen.getByRole('button',{name:'나중에'}))
+ expect(screen.getByRole('button',{name:'알림 허용'})).toHaveAttribute('aria-pressed','false')
+ expect(screen.getByRole('button',{name:'완료'})).toBeEnabled()
+
 })

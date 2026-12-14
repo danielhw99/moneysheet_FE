@@ -759,3 +759,10 @@
 .budget-schedule-today { padding:4px 8px; border-radius:6px; background:var(--primary-soft); color:var(--primary-dark); font-size:calc(11px + var(--font-size-adjustment,0px)); font-weight:600; }
 
 .budget-start-date-content .budget-next-month-help { margin:10px 0 0; color:var(--secondary); font-size:calc(12px + var(--font-size-adjustment,0px)); font-weight:400; line-height:1.7; }
+
+.budget-reminder-choice { margin:28px 0; padding:20px 0; border-top:1px solid var(--divider); border-bottom:1px solid var(--divider); }
+.budget-reminder-choice h2 { margin:0 0 8px; color:var(--text); font-size:calc(15px + var(--font-size-adjustment,0px)); font-weight:600; line-height:1.7; word-break:keep-all; }
+.budget-reminder-choice p { margin:0 0 16px; color:var(--secondary); font-size:calc(12px + var(--font-size-adjustment,0px)); }
+.budget-reminder-choice [role="group"] { display:flex; gap:10px; }
+.budget-reminder-choice button { flex:1; min-width:0; }
+.budget-reminder-choice button[aria-pressed="true"] { background:var(--surface); border-color:var(--primary-dark); color:var(--text); font-weight:700; }

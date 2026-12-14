@@ -22,6 +22,7 @@ export default function DetailedLivingBudgetFlow(props: Props) {
  const { month, target, setTarget, food, setFood, mode, modeSelected, setMode, startDate, setStartDate, startEditable, disabled, saving, error, onBack, onSave } = props
  const [page, setPage] = useState<'target' | 'daily' | 'payment' | 'start' | 'transfer' | 'schedule'>('target')
  const [dateError,setDateError]=useState('')
+ const [reminderChoice,setReminderChoice]=useState<'allow' | 'later' | null>(null)
  const recommendationHeight=useRef(0)
  const previousTarget = useRef(target.replace(/,/g, ''))
  const heading = useRef<HTMLHeadingElement>(null)
@@ -64,8 +65,16 @@ export default function DetailedLivingBudgetFlow(props: Props) {
   <button type="button" className="icon-button quick-start-back" aria-label="뒤로가기" disabled={disabled} onClick={() => setPage('start')}><svg viewBox="0 0 24 24" width="24" height="24" className="icon" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
   <form onSubmit={onSave} noValidate className="budget-payment-content">
    <h1 ref={heading} tabIndex={-1}>이렇게 입금해 주세요</h1>
-   <p className="budget-schedule-help">정해진 날짜에 Main계좌로 옮겨주세요.</p>
+   <p className="budget-schedule-help">1일·11일·21일에 나누어 입금해요.<br/>이번 달은 아래 일정대로 Main계좌로 옮겨주세요.</p>
    <ol className="budget-schedule-list" aria-label="날짜별 생활 예산 입금액">{preview.payments.map((payment,index) => <li key={payment.date}><span className="budget-schedule-date"><time dateTime={payment.date}>{Number(payment.date.slice(5,7))}월 {Number(payment.date.slice(8))}일</time>{index===0&&<span className="budget-schedule-today">오늘 입금</span>}</span><strong>{won(payment.amount)}원</strong></li>)}</ol>
+   <section className="budget-reminder-choice" aria-labelledby="budget-reminder-title">
+    <h2 id="budget-reminder-title">입금 날짜에 알림을 드려도 괜찮을까요?</h2>
+    <p>알림 기능은 준비 중이에요.</p>
+    <div role="group" aria-label="입금일 알림 허용 여부">
+     <button type="button" className="secondary-button" aria-pressed={reminderChoice === 'later'} disabled={disabled} onClick={() => setReminderChoice('later')}>나중에</button>
+     <button type="button" className="secondary-button" aria-pressed={reminderChoice === 'allow'} disabled={disabled} onClick={() => setReminderChoice('allow')}>알림 허용</button>
+    </div>
+   </section>
    <section className="quick-recommend-summary" aria-label="편성된 월 예산"><span>편성된 월 예산</span><strong>{won(preview.total)}원</strong></section>
    {error && <p className="field-error" role="alert">{error}</p>}
    <button type="submit" className="primary-button quick-start-complete" disabled={disabled} aria-busy={saving}><span className="budget-complete-label">{saving ? '저장 중…' : '완료'}</span></button>
