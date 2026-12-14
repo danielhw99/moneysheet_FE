@@ -61,6 +61,7 @@ it('shares the record-add guide with the annotated Daily action',()=>{
 it('explains friend settlement without duplicating the repayment as transaction income',()=>{
  render(<GuideManualContent page={tutorialPages.find(page=>page.id==='memo')!}/>)
  expect(screen.getByRole('img',{name:'친구 식사비 정산 10,000원이 적힌 Daily 메모 섹션 전체를 빨간 네모로 강조'})).toBeInTheDocument()
- expect(screen.getByRole('region',{name:'친구 정산 메모 사용 방법'})).toHaveTextContent('내 몫 10,000원은 내역에, 친구 몫 10,000원은 지출 메모에 적어주세요.')
- expect(screen.getByText('메모는 Main 잔액만 조정해요. 정산금을 받으면 체크해 완료하고, 내역에 입금으로 중복 기록하지 마세요.')).toBeVisible()
+ expect(screen.getByRole('heading',{name:'들어오지 않은 정산금을 메모해요.'})).toBeVisible()
+ expect(screen.getByRole('region',{name:'친구 정산 메모 사용 방법'})).toHaveTextContent('정산 받아야할 10,000원을 잊기 전 메모에 적어두세요.')
+ expect(screen.getByText('메모는 여유비에 반영되지 않습니다. 정산 받았다면 체크박스를 클릭하여 해제할 수 있습니다.')).toBeVisible()
 })
