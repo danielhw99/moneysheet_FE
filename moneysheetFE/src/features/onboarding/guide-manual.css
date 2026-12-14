@@ -105,3 +105,7 @@
 .guide-free-equation-row strong { display:grid; align-items:center; height:30px; line-height:1; font-weight:500; }
 .guide-free-equation-row [data-emphasized="true"] strong { font-size:calc(clamp(12px,4.1vw,18px) + var(--font-size-adjustment,0px)); font-weight:800; }
 .guide-free-equation-row [data-emphasized="true"] > span { font-weight:800; }
+
+.guide-memo-completion { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:8px; margin-top:24px; }
+.guide-memo-completion figure { margin:0; }
+.guide-memo-completion > span { color:var(--secondary); }
