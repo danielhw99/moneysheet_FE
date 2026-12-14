@@ -43,10 +43,10 @@ export default function GuideDialog({onFinish,paymentMode,paymentLoading=false}:
  return <dialog ref={dialog} className="guide-dialog tutorial-dialog" aria-labelledby="guide-title" onCancel={e=>{e.preventDefault();if(manual && manualBack.current?.())return;finish(false)}}>
   {manual ? <GuideManual pages={tutorialPages} onClose={()=>finish(false)} backAction={manualBack}/> : guide.stage==='complete'?<BudgetCompletionScreen origin={guide.completionOrigin} onGuide={guide.beginTutorial}/>:<>
   <header className="tutorial-header"><span>사용 가이드</span></header>
-  <div className="tutorial-body" ref={body}><div className="tutorial-page"><h2 id="guide-title" ref={heading} tabIndex={-1}>{page.title}</h2><GuideManualContent page={page}/></div>
+  <div className="tutorial-body" ref={body}><div className="tutorial-page" data-finish={page.id === 'finish'}><h2 id="guide-title" ref={heading} tabIndex={-1}>{page.title}</h2><GuideManualContent page={page}/></div>
   </div>
   <footer className="tutorial-actions"><span className="tutorial-progress" aria-label="진행 상황">{activeIndex+1} / {tutorialPages.length}</span><div className="tutorial-navigation">{activeIndex>0&&<button className="secondary-button" onClick={()=>setIndex(Math.max(0,activeIndex-1))}>이전</button>}
-   <button className="primary-button" disabled={paymentLoading} onClick={()=>{if(!paymentLoading){if(last)finish(true);else setIndex(activeIndex+1)}}}>다음</button>
+   <button className="primary-button" disabled={paymentLoading} onClick={()=>{if(!paymentLoading){if(last)finish(true);else setIndex(activeIndex+1)}}}>{last ? '시작하기' : '다음'}</button>
   </div></footer></>}
  </dialog>
 }

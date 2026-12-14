@@ -5,7 +5,7 @@ import type { TutorialPage } from './tutorialPages'
 
 const groups = [
   { title: '계좌와 예산', matches: (id: string) => id.startsWith('account') },
-  { title: 'Daily', matches: (id: string) => !id.startsWith('account') && !id.startsWith('monthly') },
+  { title: 'Daily', matches: (id: string) => !id.startsWith('account') && !id.startsWith('monthly') && id !== 'finish' },
   { title: 'Monthly', matches: (id: string) => id.startsWith('monthly') },
 ]
 

@@ -21,6 +21,11 @@ function PaymentArrow({ down = false }: { down?: boolean }) {
 }
 
 export default function GuideManualContent({ page }: { page: TutorialPage }) {
+ if (page.id === 'finish') return <div className="guide-finish">
+  <span className="guide-finish-mark" aria-hidden="true">✓</span>
+  <p>앱설정에서 언제든 다시 확인하세요</p>
+  <span className="guide-finish-path">앱 설정 <span aria-hidden="true">›</span> 사용 가이드</span>
+ </div>
  if(page.id==='daily-balance')return <DailyBalanceGuide/>
  if(page.id==='daily-free')return <DailyFreeGuide/>
  if(page.id==='daily-budget')return <DailyBudgetGuide/>
