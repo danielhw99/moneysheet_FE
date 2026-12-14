@@ -57,3 +57,10 @@ it('shares the record-add guide with the annotated Daily action',()=>{
  expect(screen.getByRole('heading',{name:'지출과 입금을 기록해 보세요.'})).toBeVisible()
  expect(screen.getByRole('region',{name:'내역 추가 방법'})).toHaveTextContent('카테고리와 결제수단·입금 방법을 선택한 뒤 저장하면, 해당 날짜의 내역에 표시돼요.')
 })
+
+it('explains friend settlement without duplicating the repayment as transaction income',()=>{
+ render(<GuideManualContent page={tutorialPages.find(page=>page.id==='memo')!}/>)
+ expect(screen.getByRole('img',{name:'친구 식사비 정산 10,000원이 적힌 Daily 메모 섹션 전체를 빨간 네모로 강조'})).toBeInTheDocument()
+ expect(screen.getByRole('region',{name:'친구 정산 메모 사용 방법'})).toHaveTextContent('내 몫 10,000원은 내역에, 친구 몫 10,000원은 지출 메모에 적어주세요.')
+ expect(screen.getByText('메모는 Main 잔액만 조정해요. 정산금을 받으면 체크해 완료하고, 내역에 입금으로 중복 기록하지 마세요.')).toBeVisible()
+})

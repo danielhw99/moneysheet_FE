@@ -36,6 +36,16 @@ if (new URLSearchParams(location.search).get('screen') === 'detailed') { localSt
 let previewPaymentMode: 'monthStart' | 'threeInstallments' = new URLSearchParams(location.search).get('payment') === 'threeInstallments' ? 'threeInstallments' : 'monthStart'
 const api = createMockDataAccess()
 const month = currentMonth()
+// Fictional friend-settlement scene, only for the local guide capture.
+if (new URLSearchParams(location.search).get('example') === 'settlement') {
+ const originalDaily = api.getDaily
+ const input = {date:month+'-14',time:'12:00',amount:10000,direction:'expense' as const,categoryId:null,completedOn:null}
+ const ready = Promise.all([
+  api.createRecord({kind:'transactions',managementMonth:month,input:{...input,title:'친구와 식사 · 내 몫',paymentMethodId:'2'}}),
+  api.createRecord({kind:'memos',managementMonth:month,input:{...input,title:'친구 식사비 정산',paymentMethodId:null}}),
+ ])
+ api.getDaily = async date => { await ready; return originalDaily(date) }
+}
 api.prepareBudget = async () => ({ month, status: 'draft', foodStartDateEditable: true, copiedFromMonth: null,
  items: [], foodStartDate: month + '-01', food: { paymentMode: 'threeInstallments', weekday: null, saturday: null, sunday: null } })
 
