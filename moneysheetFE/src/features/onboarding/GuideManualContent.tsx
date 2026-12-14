@@ -1,3 +1,4 @@
+import DailyBudgetGuide from './DailyBudgetGuide'
 import DailyFreeGuide from './DailyFreeGuide'
 import DailyBalanceGuide from './DailyBalanceGuide'
 import type { TutorialPage } from './tutorialPages'
@@ -16,6 +17,7 @@ function PaymentArrow({ down = false }: { down?: boolean }) {
 export default function GuideManualContent({ page }: { page: TutorialPage }) {
  if(page.id==='daily-balance')return <DailyBalanceGuide/>
  if(page.id==='daily-free')return <DailyFreeGuide/>
+ if(page.id==='daily-budget')return <DailyBudgetGuide/>
  const transfer = !!page.paymentMode
  if (!transfer && page.id !== 'accounts') return null
  return <div className="guide-account-manual" data-transfer={transfer}>

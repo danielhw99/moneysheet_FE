@@ -83,3 +83,5 @@
 .guide-free-equation strong { font-size:calc(clamp(11px,3.6vw,16px) + var(--font-size-adjustment,0px)); white-space:nowrap; }
 .guide-free-equation-row > b { color:var(--secondary); font-size:18px; font-weight:400; }
 .guide-free-equation-result strong { color:var(--primary-dark); }
+
+.guide-dialog .guide-daily-balance .guide-budget-note { margin-top:14px; }
