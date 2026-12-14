@@ -50,3 +50,10 @@ it('shares the daily budget guide with the revised explanation',()=>{
  expect(screen.getByRole('heading',{name:'정해둔 하루 생활 예산을 보여줍니다.'})).toBeVisible()
  expect(screen.getByText('생활 예산을 미리 Main에 입금 해두어, 내가 정해둔 소비량으로 여유비를 계산합니다.')).toBeInTheDocument()
 })
+
+it('shares the record-add guide with the annotated Daily action',()=>{
+ render(<GuideManualContent page={tutorialPages.find(page=>page.id==='record-add')!}/>)
+ expect(screen.getByRole('img',{name:'Daily 내역 섹션 오른쪽 아래의 내역 추가 버튼을 빨간 네모로 강조'})).toBeInTheDocument()
+ expect(screen.getByRole('heading',{name:'지출과 입금을 기록해 보세요.'})).toBeVisible()
+ expect(screen.getByRole('region',{name:'내역 추가 방법'})).toHaveTextContent('카테고리와 결제수단·입금 방법을 선택한 뒤 저장하면, 해당 날짜의 내역에 표시돼요.')
+})

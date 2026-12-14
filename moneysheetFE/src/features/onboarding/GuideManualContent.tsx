@@ -1,3 +1,4 @@
+import RecordAddGuide from './RecordAddGuide'
 import DailyBudgetGuide from './DailyBudgetGuide'
 import DailyFreeGuide from './DailyFreeGuide'
 import DailyBalanceGuide from './DailyBalanceGuide'
@@ -20,6 +21,7 @@ export default function GuideManualContent({ page }: { page: TutorialPage }) {
  if(page.id==='daily-balance')return <DailyBalanceGuide/>
  if(page.id==='daily-free')return <DailyFreeGuide/>
  if(page.id==='daily-budget')return <DailyBudgetGuide/>
+ if(page.id==='record-add')return <RecordAddGuide/>
  const transfer = !!page.paymentMode
  if (!transfer && page.id !== 'accounts') return null
  return <div className="guide-account-manual" data-transfer={transfer}>
