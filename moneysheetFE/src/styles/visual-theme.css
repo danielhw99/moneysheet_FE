@@ -100,7 +100,7 @@
 .category-management-row { align-items: flex-start; }
 .category-management-row > div { flex-wrap: wrap; justify-content: flex-end; }
 .category-direction-tabs > button[aria-selected="true"] { background: var(--primary-soft); color: var(--primary-dark); }
-.food-settings-options:disabled { opacity: .55; }
+.living-budget-settings-options:disabled { opacity: .55; }
 .feedback-dialog, .guide-dialog, .month-picker-dialog { box-shadow: 0 16px 48px var(--elevation-shadow, rgb(20 38 28 / 16%)); }
 .feedback-dialog::backdrop, .guide-dialog::backdrop { background: rgb(20 32 26 / 34%); }
 .app-settings-dropdown, .home-quick-options, .time-picker-panel { box-shadow: 0 10px 30px var(--elevation-shadow, rgb(25 50 36 / 13%)); }

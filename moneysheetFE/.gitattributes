@@ -159,3 +159,7 @@ public/promotions/*.webp -filter -diff -merge -text
 public/fonts/google/*.woff2 -filter -diff -merge -text
 public/fonts/google/*-OFL.txt text eol=lf whitespace=-blank-at-eol
 src/fonts/self-hosted.css text eol=lf
+
+# Guide images are runtime assets, including in release checkouts without LFS.
+src/assets/guides/*.png -filter -diff -merge -text
+public/guides/usage-guide-location.png -filter -diff -merge -text

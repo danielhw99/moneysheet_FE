@@ -2,12 +2,12 @@ import BudgetCompletionScreen from './BudgetCompletionScreen'
 import { useEffect, useRef, useState } from 'react'
 import { useOnboarding } from './OnboardingProvider'
 import { guidePagesFor } from './tutorialPages'
-import type { FoodPaymentMode } from '../../data/models'
+import type { LivingBudgetPaymentMode } from '../../data/models'
 import GuideManualContent from './GuideManualContent'
 import FeedbackDialog from '../../components/FeedbackDialog'
 import GuideManual from './GuideManual'
 import QueryStatus from '../../components/QueryStatus'
-export default function GuideDialog({onFinish,paymentMode,paymentLoading=false,paymentError='',onPaymentRetry}:{onFinish?:()=>void;paymentMode?:FoodPaymentMode;paymentLoading?:boolean;paymentError?:string;onPaymentRetry?:()=>void}) {
+export default function GuideDialog({onFinish,paymentMode,paymentLoading=false,paymentError='',onPaymentRetry}:{onFinish?:()=>void;paymentMode?:LivingBudgetPaymentMode;paymentLoading?:boolean;paymentError?:string;onPaymentRetry?:()=>void}) {
  const tutorialPages=paymentError ? [] : guidePagesFor(paymentMode)
  const guide=useOnboarding(),dialog=useRef<HTMLDialogElement>(null)
  const [index,setIndex]=useState(0),body=useRef<HTMLDivElement>(null),heading=useRef<HTMLHeadingElement>(null)

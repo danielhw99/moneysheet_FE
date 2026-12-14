@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test'
 test('email signup keeps verified input when returning from the nickname step',async({page})=>{
  let signupWrites=0
- await page.route('http://127.0.0.1:18444/api/v1/**',route=>{
+ await page.route('http://127.0.0.1:18444/api/v{1,2}/**',route=>{
   const path=new URL(route.request().url()).pathname
   if(path==='/api/v1/auth/csrf')return route.fulfill({json:{token:'fixture',headerName:'X-CSRF-TOKEN'}})
   if(path==='/api/v1/auth/google/status')return route.fulfill({json:{enabled:true,status:'idle',email:null,emailVerificationRequired:false}})

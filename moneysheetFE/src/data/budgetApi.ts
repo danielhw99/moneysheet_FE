@@ -1,12 +1,12 @@
-import { readFoodStartDate } from './foodStartDate'
+import { readLivingBudgetStartDate } from './livingBudgetStartDate'
 import { ApiError, httpClient, type HttpClient } from '../api/httpClient'
 import type { CreateOptions } from './writeAttempt'
-import type { BudgetItem, BudgetItemInput, Category, CategoryInput, FoodBudget } from './models'
+import type { BudgetItem, BudgetItemInput, Category, CategoryInput, LivingBudget } from './models'
 import type { BudgetSummary, CategoryQuery } from './MoneySheetDataAccess'
 
 export type DraftItem = { id: string | null; name: string; categoryId: string | null; amount: number | null }
-export type BudgetPreparation = { month: string; status: 'draft' | 'ready'; copiedFromMonth: string | null; items: DraftItem[]; food: FoodBudget; foodStartDate: string; foodStartDateEditable: boolean }
-export type BudgetSetupInput = { items: DraftItem[]; food: FoodBudget; foodStartDate: string }
+export type BudgetPreparation = { month: string; status: 'draft' | 'ready'; copiedFromMonth: string | null; items: DraftItem[]; livingBudget: LivingBudget; livingBudgetStartDate: string; livingBudgetStartDateEditable: boolean }
+export type BudgetSetupInput = { items: DraftItem[]; livingBudget: LivingBudget; livingBudgetStartDate: string }
 const protocol = () => new ApiError(0, 'PROTOCOL', '서버 예산 응답을 확인하지 못했어요.')
 const object = (v: unknown): Record<string, unknown> => { if (!v || typeof v !== 'object' || Array.isArray(v)) throw protocol(); return v as Record<string, unknown> }
 const id = (v: unknown): string => { if (typeof v !== 'string' || !/^[1-9][0-9]{0,18}$/.test(v) || BigInt(v) > 9223372036854775807n) throw protocol(); return v }
@@ -14,7 +14,7 @@ const money = (v: unknown): number => { if (typeof v !== 'number' || !Number.isS
 const total = (v: unknown): number => { if (typeof v !== 'number' || !Number.isSafeInteger(v) || v < 0) throw protocol(); return v }
 const name = (v: unknown): string => { if (typeof v !== 'string' || !v.trim() || [...v].length > 100) throw protocol(); return v }
 const month = (v: string) => { if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(v)) throw new ApiError(400, 'VALIDATION', '조회할 월을 확인해 주세요.'); return v }
-function food(v: unknown, draft = false): FoodBudget {
+function livingBudget(v: unknown, draft = false): LivingBudget {
  const d=object(v)
  if ((d.paymentMode!=='threeInstallments'&&d.paymentMode!=='monthStart')) throw protocol()
  const values=[d.weekday,d.saturday,d.sunday]
@@ -24,9 +24,9 @@ function food(v: unknown, draft = false): FoodBudget {
 }
 function item(v: unknown): BudgetItem { const d = object(v); return { id: id(d.id), name: name(d.name), categoryId: d.categoryId === null ? null : id(d.categoryId), amount: money(d.amount) } }
 function summary(v: unknown, expectedMonth: string): BudgetSummary {
-  const d = object(v); const f = object(d.foodSummary)
+  const d = object(v); const f = object(d.livingBudgetSummary)
   if (d.month !== expectedMonth || d.status !== 'ready' || !Array.isArray(d.items) || !Array.isArray(f.installments) || f.installments.length !== 3) throw protocol()
-  return { foodStartDate:readFoodStartDate(d.foodStartDate,expectedMonth),month: expectedMonth, food: food(d.food), fixedTotal: total(d.fixedTotal), foodSummary: { total: total(f.total), installments: f.installments.map(total) }, items: d.items.map(value => {
+  return { livingBudgetStartDate:readLivingBudgetStartDate(d.livingBudgetStartDate,expectedMonth),month: expectedMonth, livingBudget: livingBudget(d.livingBudget), fixedTotal: total(d.fixedTotal), livingBudgetSummary: { total: total(f.total), installments: f.installments.map(total) }, items: d.items.map(value => {
     const row = object(value)
     if (typeof row.complete !== 'boolean') throw protocol()
     return { ...item(row), paid: total(row.paid), remaining: total(row.remaining), complete: row.complete }
@@ -46,14 +46,14 @@ export function createBudgetApi(client: HttpClient = httpClient) {
       const d = object(await client.post(`${base(m)}/budget-preparation`))
       if (d.month !== m || (d.status !== 'draft' && d.status !== 'ready') || !Array.isArray(d.items) || (d.copiedFromMonth !== null && (typeof d.copiedFromMonth !== 'string' || month(d.copiedFromMonth) !== d.copiedFromMonth))) throw protocol()
 
-      if(typeof d.foodStartDateEditable!=='boolean'||(d.status==='ready'&&d.foodStartDateEditable))throw protocol()
-      return { foodStartDate:readFoodStartDate(d.foodStartDate,m),foodStartDateEditable:d.foodStartDateEditable,month: m, status: d.status, copiedFromMonth: d.copiedFromMonth as string | null,
+      if(typeof d.livingBudgetStartDateEditable!=='boolean'||(d.status==='ready'&&d.livingBudgetStartDateEditable))throw protocol()
+      return { livingBudgetStartDate:readLivingBudgetStartDate(d.livingBudgetStartDate,m),livingBudgetStartDateEditable:d.livingBudgetStartDateEditable,month: m, status: d.status, copiedFromMonth: d.copiedFromMonth as string | null,
         items: d.items.map(value => { const row = object(value); return { id: row.id === null ? null : id(row.id), name: name(row.name), categoryId: row.categoryId === null ? null : id(row.categoryId), amount: row.amount === null ? null : money(row.amount) } }),
-        food: food(d.food,d.status==='draft') }
+        livingBudget: livingBudget(d.livingBudget,d.status==='draft') }
     },
     async setupBudget(m: string, value: BudgetSetupInput) { return summary(await client.put(`${base(m)}/budget-setup`, value), m) },
     async getBudget(m: string) { return summary(await client.get(`${base(m)}/budget`), m) },
-    async updateFoodBudget(m: string, value: FoodBudget) { return summary(await client.put(`${base(m)}/food-budget`, value), m) },
+    async updateLivingBudget(m: string, value: LivingBudget) { return summary(await client.put(`${base(m)}/living-budget`, value), m) },
     async createBudgetItem(m: string, value: BudgetItemInput, options?: CreateOptions) { return item(await client.post(`${base(m)}/budget-items`, input(value), options)) },
     async updateBudgetItem(m: string, key: string, value: BudgetItemInput) { return item(await client.put(`${base(m)}/budget-items/${id(key)}`, input(value))) },
     async deleteBudgetItem(m: string, key: string) { await client.delete(`${base(m)}/budget-items/${id(key)}`) },

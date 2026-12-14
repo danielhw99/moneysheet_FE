@@ -5,7 +5,7 @@ const hash='a'.repeat(64)
 const draft={id:'1',version:1,title:'시험 배너',description:'소개',imageAlt:'시험 이미지',kind:'announcement',placements:['home','daily'],displayOrder:0,startsAt:null,endsAt:null,target:{type:'install'},enabled:false,status:'draft',image:{id:'1',url:'/api/v1/admin/banners/1/image',mime:'image/png',byteLength:68,width:1,height:1,checksum:hash},createdAt:'2026-12-09T00:00:00Z',updatedAt:'2026-12-09T00:00:00Z'}
 async function routes(page:Page,{uncertain=false,denied=false}={}) {
  let saved=false,row={...draft,image:uncertain?null:draft.image},creates=0;const keys:string[]=[],paths:string[]=[]
- await page.route('**/api/v1/**',async route=>{
+ await page.route('**/api/v{1,2}/**',async route=>{
   const request=route.request(),url=new URL(request.url()),path=url.pathname;paths.push(path)
   const send=(value:unknown,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(value)})
   if(path==='/api/v1/admin/me')return denied?send({code:'FORBIDDEN',message:'권한 없음'},403):send(identity)

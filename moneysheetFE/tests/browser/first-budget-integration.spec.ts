@@ -4,7 +4,7 @@ import { budget, financeResponse, month } from '../../src/test/financeFixtures'
 test('first budget retries a failed save and opens the guide from Home after success', async ({ page }) => {
   let ready = false
   let writes = 0
-  await page.route('**/api/v1/**', async route => {
+  await page.route('**/api/v{1,2}/**', async route => {
     const request = route.request()
     const path = new URL(request.url()).pathname
     if (path.endsWith('/budget') && !ready) {
@@ -12,9 +12,9 @@ test('first budget retries a failed save and opens the guide from Home after suc
     }
     if (path.endsWith('/budget-preparation')) {
       return route.fulfill({ json: {
-        month, status: 'draft', foodStartDateEditable: true, copiedFromMonth: null,
-        items: [], foodStartDate: month + '-01',
-        food: { paymentMode: 'threeInstallments', weekday: null, saturday: null, sunday: null },
+        month, status: 'draft', livingBudgetStartDateEditable: true, copiedFromMonth: null,
+        items: [], livingBudgetStartDate: month + '-01',
+        livingBudget: { paymentMode: 'threeInstallments', weekday: null, saturday: null, sunday: null },
       } })
     }
     if (path.endsWith('/budget-setup')) {
@@ -22,11 +22,11 @@ test('first budget retries a failed save and opens the guide from Home after suc
       expect(request.method()).toBe('PUT')
       expect(request.headers()['x-csrf-token']).toBe('csrf')
       const input = request.postDataJSON()
-      expect(input).toMatchObject({ items: [], foodStartDate: month + '-01', food: { paymentMode: 'monthStart' } })
-      for (const key of ['weekday', 'saturday', 'sunday']) expect(input.food[key]).toBeGreaterThan(0)
+      expect(input).toMatchObject({ items: [], livingBudgetStartDate: month + '-01', livingBudget: { paymentMode: 'monthStart' } })
+      for (const key of ['weekday', 'saturday', 'sunday']) expect(input.livingBudget[key]).toBeGreaterThan(0)
       if (writes === 1) return route.fulfill({ status: 503, json: { code: 'SERVER', message: '저장 실패 예시' } })
       ready = true
-      return route.fulfill({ json: { ...budget(), food: input.food } })
+      return route.fulfill({ json: { ...budget(), livingBudget: input.livingBudget } })
     }
     const response = financeResponse(request.url())
     return route.fulfill({ status: response.status, contentType: 'application/json', body: await response.text() })

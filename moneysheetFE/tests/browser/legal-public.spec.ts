@@ -13,7 +13,7 @@ test('public policy and deletion request remain accessible without signing in',a
 test('login renders Korean and Latin text using same-origin fonts',async({page})=>{
  const external:string[]=[],fonts:string[]=[],authRequests:string[]=[],unexpected:string[]=[]
  // This visual test must not depend on a locally running backend or real session.
- await page.route('http://127.0.0.1:18444/api/v1/**',async route=>{
+ await page.route('http://127.0.0.1:18444/api/v{1,2}/**',async route=>{
   const path=new URL(route.request().url()).pathname
   authRequests.push(path)
   if(path==='/api/v1/auth/csrf'){

@@ -2,10 +2,10 @@ import { describe, it, expect } from 'vitest'
 import { dailySummary, budgetSummary, homeSummary } from './queries'
 import type { MonthlyBudget, RecordStore } from '../models'
 
-const budget: MonthlyBudget = { month: '2026-11', fixed: [{ id: 'free-allowance', name: '고정여유비', categoryId: 'pocket', amount: 50000 }], foodStartDate:'2026-11-01',food: { paymentMode: 'threeInstallments', weekday: 11000, saturday: 11000, sunday: 11000 } }
+const budget: MonthlyBudget = { month: '2026-11', fixed: [{ id: 'free-allowance', name: '고정여유비', categoryId: 'pocket', amount: 50000 }], livingBudgetStartDate:'2026-11-01',livingBudget: { paymentMode: 'threeInstallments', weekday: 11000, saturday: 11000, sunday: 11000 } }
 const empty = (): RecordStore => ({ transactions: [], memos: [], 'fixed-pay': [], income: [], extra: [] })
 describe('ordinary fixed budgets and monthly free balance', () => {
-  it('starts day one with only food and gives savings to the same day', () => {
+  it('starts day one with only livingBudget and gives savings to the same day', () => {
     const records = empty()
     records.transactions.push({ id: '1', date: '2026-11-01', time: '12:00', title: 'meal', amount: 9000, direction: 'expense', categoryId: null, completedOn: null })
     expect(dailySummary('2026-11-01', budget, records)).toMatchObject({ carryoverFreeBalance: 0, availableBeforeSpending: 11000, freeBalance: 2000 })
@@ -15,7 +15,7 @@ describe('ordinary fixed budgets and monthly free balance', () => {
     const records = empty()
     records.transactions.push({ id: 'past', date: '2026-10-31', time: '12:00', title: 'past', amount: 100000, direction: 'expense', categoryId: null, completedOn: null })
     expect(dailySummary('2026-11-01', budget, records).freeBalance).toBe(11000)
-    expect(dailySummary('2026-10-01', { ...budget, month: '2026-10',foodStartDate:'2026-10-01' }, records).freeBalance).toBe(11000)
+    expect(dailySummary('2026-10-01', { ...budget, month: '2026-10',livingBudgetStartDate:'2026-10-01' }, records).freeBalance).toBe(11000)
   })
   it('carries Daily income in free balance without duplicating it in Main', () => {
     const records = empty()
@@ -24,7 +24,7 @@ describe('ordinary fixed budgets and monthly free balance', () => {
     records.income.push({ id: 'monthly', date: '2026-11-01', time: '12:00', title: 'salary', amount: 7000, direction: 'income', categoryId: null, completedOn: null })
     const day = dailySummary('2026-11-01', budget, records)
     expect(day.freeBalance).toBe(16000)
-    expect(day.mainBalance).toBe(day.freeBalance + day.remainingFood - 2000)
+    expect(day.mainBalance).toBe(day.freeBalance + day.remainingLivingBudget - 2000)
     expect(dailySummary('2026-11-02', budget, records)).toMatchObject({ carryoverFreeBalance: 16000, availableBeforeSpending: 27000, freeBalance: 27000 })
   })
   it('never auto-pays an old allowance ID and counts only recorded payments', () => {
@@ -38,20 +38,20 @@ describe('ordinary fixed budgets and monthly free balance', () => {
 
 it('splits on 1/11/21 including leap months without adding a round to daily free',()=>{
  for(const month of ['2026-11','2024-02']) {
-  const b:MonthlyBudget={...budget,month,foodStartDate:month+'-01',fixed:[]}
-  expect(budgetSummary(b,empty()).foodSummary.installments).toEqual([110000,110000,(month==='2024-02'?9:10)*11000])
+  const b:MonthlyBudget={...budget,month,livingBudgetStartDate:month+'-01',fixed:[]}
+  expect(budgetSummary(b,empty()).livingBudgetSummary.installments).toEqual([110000,110000,(month==='2024-02'?9:10)*11000])
   for(const day of [1,10,11,20,21,month==='2024-02'?29:30]) {
    const date=month+'-'+String(day).padStart(2,'0'),d=dailySummary(date,b,empty())
    expect(d.freeBalance).toBe(day*11000)
-   expect(d.remainingFood).toBe(((day<=10?10:day<=20?20:month==='2024-02'?29:30)-day)*11000)
+   expect(d.remainingLivingBudget).toBe(((day<=10?10:day<=20?20:month==='2024-02'?29:30)-day)*11000)
   }
  }
 })
 
-it('excludes only earlier food while carrying earlier spending into the start date',()=>{
- const b={...budget,foodStartDate:'2026-11-17'},records=empty()
+it('excludes only earlier livingBudget while carrying earlier spending into the start date',()=>{
+ const b={...budget,livingBudgetStartDate:'2026-11-17'},records=empty()
  records.transactions.push({id:'prior',date:'2026-11-16',time:'12:00',title:'prior spending',amount:3000,direction:'expense',categoryId:null,completedOn:null})
- expect(dailySummary('2026-11-16',b,records)).toMatchObject({foodBudget:0,remainingFood:0,freeBalance:-3000})
- expect(dailySummary('2026-11-17',b,records)).toMatchObject({foodBudget:11000,remainingFood:33000,freeBalance:8000,mainBalance:41000})
- expect(budgetSummary(b,records).foodSummary.installments).toEqual([0,44000,110000])
+ expect(dailySummary('2026-11-16',b,records)).toMatchObject({livingBudgetAmount:0,remainingLivingBudget:0,freeBalance:-3000})
+ expect(dailySummary('2026-11-17',b,records)).toMatchObject({livingBudgetAmount:11000,remainingLivingBudget:33000,freeBalance:8000,mainBalance:41000})
+ expect(budgetSummary(b,records).livingBudgetSummary.installments).toEqual([0,44000,110000])
 })

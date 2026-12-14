@@ -7,7 +7,7 @@ test.beforeEach(async({page})=>{
   localStorage.setItem('moneysheet:install-remind-after:v1',String(Date.now()+86400000))
  },profile.id)
  await page.route('https://fonts.googleapis.com/**',route=>route.fulfill({contentType:'text/css',body:''}))
- await page.route('http://127.0.0.1:18444/api/v1/**',async route=>{const response=financeResponse(route.request().url());await route.fulfill({status:response.status,contentType:'application/json',body:await response.text()})})
+ await page.route('http://127.0.0.1:18444/api/v{1,2}/**',async route=>{const response=financeResponse(route.request().url());await route.fulfill({status:response.status,contentType:'application/json',body:await response.text()})})
  await page.goto('/',{waitUntil:'domcontentloaded'})
 })
 

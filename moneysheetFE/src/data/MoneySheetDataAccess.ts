@@ -1,30 +1,30 @@
 ﻿import type { AnalysisDataAccess } from './analysisModels'
-import type { BudgetItem, BudgetItemInput, Category, CategoryInput, FoodBudget, ListKind, MoneyRecord, PaymentMethod, PaymentMethodInput, RecordDraft, UserProfile } from './models'
+import type { BudgetItem, BudgetItemInput, Category, CategoryInput, LivingBudget, ListKind, MoneyRecord, PaymentMethod, PaymentMethodInput, RecordDraft, UserProfile } from './models'
 
 // FE integration contract only. HTTP URLs, transport DTOs and authentication are not specified here.
 export type BudgetItemSummary = Readonly<BudgetItem & { paid: number; remaining: number; complete: boolean }>
-export type FoodSummary = Readonly<{ total: number; installments: readonly number[] }>
+export type LivingBudgetSummary = Readonly<{ total: number; installments: readonly number[] }>
 export type BudgetSummary = Readonly<{
-  month: string; foodStartDate: string; items: readonly BudgetItemSummary[]; food: Readonly<FoodBudget>;
-  fixedTotal: number; foodSummary: FoodSummary;
+  month: string; livingBudgetStartDate: string; items: readonly BudgetItemSummary[]; livingBudget: Readonly<LivingBudget>;
+  fixedTotal: number; livingBudgetSummary: LivingBudgetSummary;
 }>
 export type DailyPaymentSummary = Readonly<{ record: Readonly<MoneyRecord>; itemName: string; paid: number; remaining: number; complete: boolean }>
 export type DailySummary = Readonly<{
-  foodStartDate: string; date: string; mainBalance: number; freeBalance: number; foodBudget: number;
-  carryoverFreeBalance: number; availableBeforeSpending: number; remainingFood: number;
+  livingBudgetStartDate: string; date: string; mainBalance: number; freeBalance: number; livingBudgetAmount: number;
+  carryoverFreeBalance: number; availableBeforeSpending: number; remainingLivingBudget: number;
   expenseTotal: number; incomeTotal: number;
   transactions: readonly Readonly<MoneyRecord>[]; activeMemos: readonly Readonly<MoneyRecord>[];
   payments: readonly DailyPaymentSummary[];
 }>
 export type MonthlySummary = Readonly<{
-  foodStartDate: string; month: string; income: number; extra: number; fixedBudget: number; foodBudget: number;
+  livingBudgetStartDate: string; month: string; income: number; extra: number; fixedBudget: number; livingBudgetAmount: number;
   basicTotal: number; totalExpense: number; net: number;
 }>
 export type RecordQuery = { kind: ListKind; memoStatus?: 'pending' | 'completed'; cursor?: string; limit?: number } & ({ date: string; month?: never } | { month: string; date?: never })
 export type RecordsSummary = Readonly<{ rows: readonly Readonly<MoneyRecord>[]; nextCursor: string | null; expenseTotal: number; incomeTotal: number; pendingMemoTotal: number; total: number }>
 export type HomeDayEntry = Readonly<{ kind: 'fixed' | 'transaction' | 'free' | 'memo'; label: string } & ({ amount: number; count?: never } | { count: number; amount?: never })>
 export type HomeSummary = Readonly<{
-  foodStartDate: string;
+  livingBudgetStartDate: string;
   month: string;
   asOfDate: string;
   source: 'records';
@@ -41,7 +41,7 @@ export interface MoneySheetDataAccess extends AnalysisDataAccess {
   prepareBudget(month: string): Promise<import('./budgetApi').BudgetPreparation>
   setupBudget(month: string, input: import('./budgetApi').BudgetSetupInput): Promise<BudgetSummary>
   getBudget(month: string): Promise<BudgetSummary>
-  updateFoodBudget(month: string, input: FoodBudget): Promise<BudgetSummary>
+  updateLivingBudget(month: string, input: LivingBudget): Promise<BudgetSummary>
   createBudgetItem(month: string, input: BudgetItemInput, options?: import('./writeAttempt').CreateOptions): Promise<Readonly<BudgetItem>>
   updateBudgetItem(month: string, id: string, input: BudgetItemInput): Promise<Readonly<BudgetItem>>
   deleteBudgetItem(month: string, id: string): Promise<void>

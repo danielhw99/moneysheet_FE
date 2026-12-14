@@ -9,7 +9,7 @@ import BudgetSetupScreen from './BudgetSetupScreen'
 
 function start(copied=false) {
  const api=createMockDataAccess(),done=vi.fn(),cancel=vi.fn()
- api.prepareBudget=vi.fn().mockResolvedValue({month:currentMonth(),status:'draft',foodStartDateEditable:true,copiedFromMonth:copied?'2026-10':null,items:copied?[{id:'51',name:'월세',categoryId:null,amount:10000}]:[],foodStartDate:currentMonth()+'-01',food:{paymentMode:'threeInstallments',weekday:null,saturday:null,sunday:null}})
+ api.prepareBudget=vi.fn().mockResolvedValue({month:currentMonth(),status:'draft',livingBudgetStartDateEditable:true,copiedFromMonth:copied?'2026-10':null,items:copied?[{id:'51',name:'월세',categoryId:null,amount:10000}]:[],livingBudgetStartDate:currentMonth()+'-01',livingBudget:{paymentMode:'threeInstallments',weekday:null,saturday:null,sunday:null}})
  api.setupBudget=vi.fn().mockResolvedValue({})
  render(<DataProvider implementation={api}><BudgetSetupScreen month={currentMonth()} onDone={done} onCancel={cancel}/></DataProvider>)
  return {api,done,cancel}
@@ -65,7 +65,7 @@ it('submits only after the payment choice and keeps the existing setup API contr
  expect(screen.queryByLabelText('생활 예산 시작일')).not.toBeInTheDocument()
  expect(api.setupBudget).not.toHaveBeenCalled()
  finishSetup();await waitFor(()=>expect(done).toHaveBeenCalledWith(true))
- expect(api.setupBudget).toHaveBeenCalledExactlyOnceWith(currentMonth(),{items:[],foodStartDate:currentMonth()+'-01',food:{paymentMode:'monthStart',weekday:11000,saturday:11000,sunday:11000}})
+ expect(api.setupBudget).toHaveBeenCalledExactlyOnceWith(currentMonth(),{items:[],livingBudgetStartDate:currentMonth()+'-01',livingBudget:{paymentMode:'monthStart',weekday:11000,saturday:11000,sunday:11000}})
 })
 it('blocks back and duplicate submits while saving and retains copied IDs after failure',async()=>{
  const {api,cancel}=start(true);await screen.findByRole('button',{name:'다음'});next();openDaily()

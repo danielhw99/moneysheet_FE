@@ -11,7 +11,7 @@ import AppSettings from '../../src/components/AppSettings'
 import Header from '../../src/components/Header'
 import GuideDialog from '../../src/features/onboarding/GuideDialog'
 import QuickBudgetRecommendationScreen from '../../src/features/onboarding/QuickBudgetRecommendationScreen'
-import { monthDayCounts, monthlyFoodTotal } from '../../src/features/onboarding/quickBudgetRecommendation'
+import { monthDayCounts, monthlyLivingBudgetTotal } from '../../src/features/onboarding/quickBudgetRecommendation'
 import { OnboardingProvider, useOnboarding } from '../../src/features/onboarding/OnboardingProvider'
 import { currentMonth } from '../../src/utils/date'
 import { initializeTheme } from '../../src/theme/theme'
@@ -59,14 +59,14 @@ if (new URLSearchParams(location.search).get('example') === 'settlement') {
  ])
  api.getDaily = async date => { await ready; return originalDaily(date) }
 }
-api.prepareBudget = async () => ({ month, status: 'draft', foodStartDateEditable: true, copiedFromMonth: null,
- items: [], foodStartDate: month + '-01', food: { paymentMode: 'threeInstallments', weekday: null, saturday: null, sunday: null } })
+api.prepareBudget = async () => ({ month, status: 'draft', livingBudgetStartDateEditable: true, copiedFromMonth: null,
+ items: [], livingBudgetStartDate: month + '-01', livingBudget: { paymentMode: 'threeInstallments', weekday: null, saturday: null, sunday: null } })
 
 api.setupBudget = async (month, input) => {
- previewPaymentMode = input.food.paymentMode
- const food = { weekday: input.food.weekday!, saturday: input.food.saturday!, sunday: input.food.sunday! }
- const total = monthlyFoodTotal(monthDayCounts(month), food)
- return { month, foodStartDate: input.foodStartDate, items: [], fixedTotal: 0, food: input.food, foodSummary: { total, installments: [total, 0, 0] } }
+ previewPaymentMode = input.livingBudget.paymentMode
+ const livingBudget = { weekday: input.livingBudget.weekday!, saturday: input.livingBudget.saturday!, sunday: input.livingBudget.sunday! }
+ const total = monthlyLivingBudgetTotal(monthDayCounts(month), livingBudget)
+ return { month, livingBudgetStartDate: input.livingBudgetStartDate, items: [], fixedTotal: 0, livingBudget: input.livingBudget, livingBudgetSummary: { total, installments: [total, 0, 0] } }
 }
 
 function Preview() {
@@ -76,8 +76,8 @@ function Preview() {
  if (new URLSearchParams(location.search).get('screen') === 'fixed-payment-capture') return <RecordList kind="fixed-pay" initialEntry="new" date={month+'-14'} go={() => {}} changeDate={() => {}}/>
  if (new URLSearchParams(location.search).get('screen') === 'monthly-capture') return <Monthly month={month} go={() => {}} changeMonth={() => {}} showNavigation={false}/>
  if (new URLSearchParams(location.search).get('screen') === 'daily-capture') return <InstallPromptProvider><Daily date={month+'-14'} go={() => {}}/></InstallPromptProvider>
- if (new URLSearchParams(location.search).get('screen') === 'menu') return <main className="detail-shell" aria-label="사용 가이드 위치 촬영"><Header title="홈"/><AppSettings openGuide={() => {}} openCategories={() => {}} openPaymentMethods={() => {}} openFixed={() => {}} openFood={() => {}}/></main>
- if (previewRecommendation && !ready) return <QuickBudgetRecommendationScreen month={month} target={300000} onBack={() => location.assign(location.pathname)} onComplete={async food => { await api.setupBudget(month, { items: [], foodStartDate: month + '-01', food: { paymentMode: 'monthStart', ...food } }); guide?.finishSetup(); setReady(true) }}/>
+ if (new URLSearchParams(location.search).get('screen') === 'menu') return <main className="detail-shell" aria-label="사용 가이드 위치 촬영"><Header title="홈"/><AppSettings openGuide={() => {}} openCategories={() => {}} openPaymentMethods={() => {}} openFixed={() => {}} openLivingBudget={() => {}}/></main>
+ if (previewRecommendation && !ready) return <QuickBudgetRecommendationScreen month={month} target={300000} onBack={() => location.assign(location.pathname)} onComplete={async livingBudget => { await api.setupBudget(month, { items: [], livingBudgetStartDate: month + '-01', livingBudget: { paymentMode: 'monthStart', ...livingBudget } }); guide?.finishSetup(); setReady(true) }}/>
  return <>{ready ? <main className="detail-shell" aria-label="홈 미리보기"/> : <BudgetSetupScreen month={month} onDone={saved => { if (saved) guide?.finishSetup(); setReady(true) }} onCancel={() => location.assign(location.pathname)}/>}<GuideDialog paymentMode={previewPaymentMode}/></>
 }
 

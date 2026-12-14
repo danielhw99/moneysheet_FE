@@ -33,7 +33,7 @@ export default function Daily({ go, date, changeDate, openRecord, openPatchNotes
   const query = useDataQuery(`daily:${date}`, api => api.getDaily(date))
   const [actionError, setActionError] = useState('')
   const [balanceCollapsed, setBalanceCollapsed] = useState(readBalanceCollapsed)
-  const foodSettings=useBudgetQuery(date.slice(0,7))
+  const livingBudgetSettings=useBudgetQuery(date.slice(0,7))
   const paymentMethods = useDataQuery('payment-methods:expense', api => api.getPaymentMethods('expense'))
   const paymentLabel = (id?: string | null) => {
     if (paymentMethods.loading) return '결제수단 불러오는 중…'
@@ -80,7 +80,7 @@ export default function Daily({ go, date, changeDate, openRecord, openPatchNotes
       <section className="screen-content daily-content swipe-surface" {...swipe}>
         {dateHeader}
         <QueryStatus {...query} quietLoading />
-        <QueryStatus loading={false} error={foodSettings.error} retry={foodSettings.retry} />
+        <QueryStatus loading={false} error={livingBudgetSettings.error} retry={livingBudgetSettings.retry} />
         {actionError && <p className="query-status" role="alert">{actionError}</p>}
         <section className={`balance-card${balanceCollapsed ? ' collapsed' : ''}`}>
           <div className="main-balance">
@@ -105,12 +105,12 @@ export default function Daily({ go, date, changeDate, openRecord, openPatchNotes
         </section>
         <section className="budget-pair">
           <div><span>오늘 여유비</span><strong>{summaryBlocked ? '—' : `${won(summary.freeBalance)}원`}</strong></div>
-          {foodSettings.loading
+          {livingBudgetSettings.loading
             ? <div><span role="status">생활 예산 설정 확인 중…</span></div>
-            : foodSettings.error ? <div><span>생활 예산 설정 확인 실패</span></div>
-            : foodSettings.data && <div><span>오늘 생활 예산</span><strong>{summaryBlocked ? '—' : `${won(summary.foodBudget)}원`}</strong></div>}
+            : livingBudgetSettings.error ? <div><span>생활 예산 설정 확인 실패</span></div>
+            : livingBudgetSettings.data && <div><span>오늘 생활 예산</span><strong>{summaryBlocked ? '—' : `${won(summary.livingBudgetAmount)}원`}</strong></div>}
         </section>
-        {!summaryBlocked&&date<summary.foodStartDate&&<p className="form-help">생활 예산 시작일({summary.foodStartDate}) 이전이라 오늘 생활 예산은 0원이에요. 내역·메모·실제 잔액은 기록할 수 있어요.</p>}
+        {!summaryBlocked&&date<summary.livingBudgetStartDate&&<p className="form-help">생활 예산 시작일({summary.livingBudgetStartDate}) 이전이라 오늘 생활 예산은 0원이에요. 내역·메모·실제 잔액은 기록할 수 있어요.</p>}
         <div className="split-panels">
           <MiniList title="내역" tone="transactions" onOpen={() => go('transactions')} addLabel="내역 추가" addDisabled={summaryBlocked || pending} onAdd={() => open('transactions', 'new')}
             summary={<span className="panel-heading-total"><span>총 금액</span><strong data-testid="daily-transactions-total" className={!summaryBlocked && transactionsNet !== 0 ? (transactionsNet > 0 ? 'amount-income' : 'amount-expense') : undefined}>{summaryBlocked ? '—' : signedWon(transactionsNet)}</strong></span>}>
@@ -122,7 +122,7 @@ export default function Daily({ go, date, changeDate, openRecord, openPatchNotes
           </MiniList>
         </div>
         <div className="daily-fixed-area"><section className="fixed-panel" data-tone="fixed">
-          <button className="panel-heading" onClick={() => go('fixed-pay')}><strong>고정지출</strong><span className="fixed-heading-summary"><small>고정비 잔액 <b data-testid="monthly-fixed-remaining">{foodSettings.loading || foodSettings.error || !foodSettings.data ? '—' : `${won(foodSettings.data.items.reduce((sum, item) => sum + item.remaining, 0))}원`}</b></small><Icon name="chevron" size={17} /></span></button>
+          <button className="panel-heading" onClick={() => go('fixed-pay')}><strong>고정지출</strong><span className="fixed-heading-summary"><small>고정비 잔액 <b data-testid="monthly-fixed-remaining">{livingBudgetSettings.loading || livingBudgetSettings.error || !livingBudgetSettings.data ? '—' : `${won(livingBudgetSettings.data.items.reduce((sum, item) => sum + item.remaining, 0))}원`}</b></small><Icon name="chevron" size={17} /></span></button>
           <div className="fixed-scroll">
             {paymentMethods.error && <QueryStatus loading={false} error={paymentMethods.error} retry={paymentMethods.retry} />}
             {!summaryBlocked && dayPayments.length === 0 && <p className="record-empty">해당 날짜의 지급 기록이 없습니다.</p>}

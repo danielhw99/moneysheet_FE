@@ -3,19 +3,19 @@ import MoneyInput from '../../components/MoneyInput'
 import { budgetAmount } from '../budget/budgetInput'
 import { errorMessage } from '../../data/DataProvider'
 import { won } from '../../utils/money'
-import type { FoodAmounts } from '../budget/FoodSettingsFields'
-import { monthDayCounts, monthlyFoodTotal, recommendDailyFood, type DailyFoodAmounts } from './quickBudgetRecommendation'
+import type { LivingBudgetAmounts } from '../budget/LivingBudgetSettingsFields'
+import { monthDayCounts, monthlyLivingBudgetTotal, recommendDailyLivingBudget, type DailyLivingBudgetAmounts } from './quickBudgetRecommendation'
 
 export default function QuickBudgetRecommendationScreen({ month, target, onBack, onComplete, values, onValuesChange, showTransferNotice = true, enforceMonthlyLimit = true, backLabel, onAdvanceLayout }: {
- month: string; target: number; onBack: () => void; onComplete: (food: DailyFoodAmounts) => Promise<void>; values?: FoodAmounts; onValuesChange?: (value: FoodAmounts) => void; showTransferNotice?: boolean; enforceMonthlyLimit?: boolean; backLabel?: string; onAdvanceLayout?: (height: number) => void;
+ month: string; target: number; onBack: () => void; onComplete: (livingBudget: DailyLivingBudgetAmounts) => Promise<void>; values?: LivingBudgetAmounts; onValuesChange?: (value: LivingBudgetAmounts) => void; showTransferNotice?: boolean; enforceMonthlyLimit?: boolean; backLabel?: string; onAdvanceLayout?: (height: number) => void;
 }) {
  const [localAmounts, setLocalAmounts] = useState(() => {
   if (values) return values
-  const food = recommendDailyFood(month, target)
-  return { weekday: food.weekday.toLocaleString('ko-KR'), saturday: food.saturday.toLocaleString('ko-KR'), sunday: food.sunday.toLocaleString('ko-KR') }
+  const livingBudget = recommendDailyLivingBudget(month, target)
+  return { weekday: livingBudget.weekday.toLocaleString('ko-KR'), saturday: livingBudget.saturday.toLocaleString('ko-KR'), sunday: livingBudget.sunday.toLocaleString('ko-KR') }
  })
  const amounts = values ?? localAmounts
- const setAmounts = (change: (previous: FoodAmounts) => FoodAmounts) => { const next = change(amounts); if (onValuesChange) onValuesChange(next); else setLocalAmounts(next) }
+ const setAmounts = (change: (previous: LivingBudgetAmounts) => LivingBudgetAmounts) => { const next = change(amounts); if (onValuesChange) onValuesChange(next); else setLocalAmounts(next) }
  const [transfer, setTransfer] = useState(false), [moving, setMoving] = useState(false)
  const content = useRef<HTMLDivElement>(null), amountElement = useRef<HTMLElement>(null)
  const previousAmount = useRef<DOMRect | null>(null), contentHeight = useRef(0)
@@ -24,9 +24,9 @@ export default function QuickBudgetRecommendationScreen({ month, target, onBack,
  const working = useRef(false), heading = useRef<HTMLHeadingElement>(null)
  useEffect(() => { heading.current?.focus({ preventScroll: true }) }, [])
  const counts = monthDayCounts(month)
- let food: DailyFoodAmounts | null = null
- try { food = { weekday: budgetAmount(amounts.weekday), saturday: budgetAmount(amounts.saturday), sunday: budgetAmount(amounts.sunday) } } catch { /* Keep edits visible until valid. */ }
- const total = food ? monthlyFoodTotal(counts, food) : null
+ let livingBudget: DailyLivingBudgetAmounts | null = null
+ try { livingBudget = { weekday: budgetAmount(amounts.weekday), saturday: budgetAmount(amounts.saturday), sunday: budgetAmount(amounts.sunday) } } catch { /* Keep edits visible until valid. */ }
+ const total = livingBudget ? monthlyLivingBudgetTotal(counts, livingBudget) : null
  const totalValid = total !== null && (!enforceMonthlyLimit || total <= 9999999999)
  useLayoutEffect(() => {
   if (!transfer || !amountElement.current || !previousAmount.current) return
@@ -50,9 +50,9 @@ export default function QuickBudgetRecommendationScreen({ month, target, onBack,
   setFailure(''); setMoving(true); setTransfer(true)
  }
  const save = async () => {
-  if (working.current || moving || !food || !totalValid) return
+  if (working.current || moving || !livingBudget || !totalValid) return
   working.current = true; setSaving(true); setFailure('')
-  try { onAdvanceLayout?.(content.current?.getBoundingClientRect().height ?? 0); await onComplete(food) } catch (error) { setFailure(errorMessage(error)) }
+  try { onAdvanceLayout?.(content.current?.getBoundingClientRect().height ?? 0); await onComplete(livingBudget) } catch (error) { setFailure(errorMessage(error)) }
   finally { working.current = false; setSaving(false) }
  }
  return <main className="detail-shell quick-recommend-screen" aria-label={transfer ? "예산 이동 안내" : "하루 예산 추천"} data-step={transfer ? "transfer" : "recommend"} data-moving={moving}>

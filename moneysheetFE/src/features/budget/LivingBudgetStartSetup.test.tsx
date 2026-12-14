@@ -7,7 +7,7 @@ import { currentMonth,localDateValue } from '../../utils/date'
 import BudgetSetupScreen from './BudgetSetupScreen'
 function start(editable=true){
  const api=createMockDataAccess(),month=currentMonth(),date=month+'-01'
- api.prepareBudget=vi.fn().mockResolvedValue({month,status:'draft',copiedFromMonth:null,items:[],foodStartDate:date,foodStartDateEditable:editable,food:{paymentMode:'threeInstallments',weekday:11000,saturday:11000,sunday:11000}})
+ api.prepareBudget=vi.fn().mockResolvedValue({month,status:'draft',copiedFromMonth:null,items:[],livingBudgetStartDate:date,livingBudgetStartDateEditable:editable,livingBudget:{paymentMode:'threeInstallments',weekday:11000,saturday:11000,sunday:11000}})
  api.setupBudget=vi.fn().mockRejectedValue(new Error('저장 실패'))
  render(<DataProvider implementation={api}><BudgetSetupScreen month={month} onDone={vi.fn()} onCancel={vi.fn()}/></DataProvider>);return {api,month,date}
 }
@@ -22,13 +22,13 @@ it('preserves selected start through previous navigation and failed save',async(
  finishSetup();expect(await screen.findByRole('alert')).toHaveTextContent('저장 실패')
  fireEvent.click(screen.getByRole('button',{name:'뒤로가기'}))
  expect(screen.getByLabelText('생활 예산 시작일')).toHaveValue(chosen)
- expect(api.setupBudget).toHaveBeenCalledWith(month,expect.objectContaining({foodStartDate:chosen,items:[]}))
+ expect(api.setupBudget).toHaveBeenCalledWith(month,expect.objectContaining({livingBudgetStartDate:chosen,items:[]}))
 })
 it('keeps a server-fixed start read only and sends that date',async()=>{
  const {api,month,date}=start(false);fireEvent.click(await screen.findByRole('button',{name:'다음'}))
  openStart()
  expect(screen.getByLabelText('생활 예산 시작일')).toBeDisabled();finishSetup()
- await waitFor(()=>expect(api.setupBudget).toHaveBeenCalledWith(month,expect.objectContaining({foodStartDate:date})))
+ await waitFor(()=>expect(api.setupBudget).toHaveBeenCalledWith(month,expect.objectContaining({livingBudgetStartDate:date})))
 })
 it('rejects an out-of-month date without submitting',async()=>{
  const {api}=start();fireEvent.click(await screen.findByRole('button',{name:'다음'}))

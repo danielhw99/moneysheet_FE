@@ -37,5 +37,5 @@ export const initialBudget = (): { fixed: BudgetItem[] } => ({
   ],
 })
 
-export { defaultFoodBudget as initialFoodBudget } from './rules'
+export { defaultLivingBudget as initialLivingBudget } from './rules'
 export const demoProfile: UserProfile = { id: 'demo-user', nickname: '김모니', email: 'money@example.com' }

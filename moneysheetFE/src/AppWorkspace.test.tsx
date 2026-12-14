@@ -198,7 +198,7 @@ it('uses the home frame for a past month without a completed budget and preserve
  expect(await screen.findByRole('button',{name:'저장'})).toBeInTheDocument()
 })
 
-it('preserves unsaved food after a fixed-item save succeeds but budget reloads fail',async()=>{
+it('preserves unsaved livingBudget after a fixed-item save succeeds but budget reloads fail',async()=>{
  let failReload=false
  const item={id:'51',name:'Rent',categoryId:'9',amount:10000,paid:0,remaining:10000,complete:false}
  vi.stubGlobal('fetch',vi.fn(async(url:RequestInfo|URL,options?:RequestInit)=>{
@@ -222,8 +222,8 @@ it('preserves unsaved food after a fixed-item save succeeds but budget reloads f
  const amount=screen.getByLabelText(/예산 금액/);await userEvent.clear(amount);await userEvent.type(amount,'15000')
  await userEvent.click(screen.getByRole('button',{name:'저장'}))
  await screen.findByText('Reload failed')
- const food=screen.getByLabelText(/주중/) as HTMLInputElement
- expect(food.value.replace(/,/g,'')).toBe('12345');expect(food).toBeDisabled()
+ const livingBudget=screen.getByLabelText(/주중/) as HTMLInputElement
+ expect(livingBudget.value.replace(/,/g,'')).toBe('12345');expect(livingBudget).toBeDisabled()
 })
 
 async function enterSetup(){

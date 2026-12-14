@@ -2,15 +2,15 @@ import { expect, it, vi } from 'vitest'
 import { createHttpClient } from '../api/httpClient'
 import { createAnalysisApi } from './analysisApi'
 const month='2026-12'
-const summary={month,foodStartDate:month+'-01',income:1000,extra:100,fixedBudget:200,foodBudget:300,basicTotal:500,totalExpense:600,net:400}
+const summary={month,livingBudgetStartDate:month+'-01',income:1000,extra:100,fixedBudget:200,livingBudgetAmount:300,basicTotal:500,totalExpense:600,net:400}
 const setup=(value:unknown)=>{const fetcher=vi.fn(async()=>new Response(JSON.stringify(value)));return {api:createAnalysisApi(createHttpClient({fetcher})),fetcher}}
 it('reads owned months and uses the exact analysis URLs and filters',async()=>{
  const months=setup({items:[{month,status:'ready'},{month:'2026-11',status:'draft'}]})
  expect(await months.api.getAnalysisMonths()).toHaveLength(2)
- expect(months.fetcher).toHaveBeenCalledWith('/api/v1/analysis/months',expect.anything())
+ expect(months.fetcher).toHaveBeenCalledWith('/api/v2/analysis/months',expect.anything())
  const query=setup({month,direction:'income',groupBy:'paymentMethod',total:80,rows:[{id:null,name:'미지정',amount:80}]})
  expect((await query.api.getTransactionAnalysis(month,'income','paymentMethod')).total).toBe(80)
- expect(query.fetcher).toHaveBeenCalledWith('/api/v1/months/2026-12/analysis/transactions?direction=income&groupBy=paymentMethod',expect.anything())
+ expect(query.fetcher).toHaveBeenCalledWith('/api/v2/months/2026-12/analysis/transactions?direction=income&groupBy=paymentMethod',expect.anything())
 })
 it('keeps budget summary separate from actual payment usage and retains nullable fields',async()=>{
  const data={month,budgetSummary:summary,paymentUsage:{transactionExpense:50,fixedPaid:70,total:120,rows:[{id:'8',name:'현금',amount:120}]}}

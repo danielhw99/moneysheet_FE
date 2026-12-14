@@ -1,6 +1,6 @@
-import type { FoodPaymentMode } from '../../data/models'
+import type { LivingBudgetPaymentMode } from '../../data/models'
 
-export default function FoodPaymentInstructions({mode}:{mode:FoodPaymentMode}) {
+export default function LivingBudgetPaymentInstructions({mode}:{mode:LivingBudgetPaymentMode}) {
  return <>
    <b>생활 예산은 어떻게 입금하나요?</b>
    <p>{mode==='monthStart'?'월 1일에 한 달 생활 예산 전액을 Main 계산 잔액에 반영해요. 표시된 월 전체 금액을 Main 계좌에 직접 입금해 주세요.':'1차는 1일(1~10일 생활 예산), 2차는 11일(11~20일 생활 예산), 3차는 21일(21일~말일 생활 예산)에 반영해요. 각 회차에 표시된 금액을 Main 계좌에 직접 입금해 주세요.'}</p>

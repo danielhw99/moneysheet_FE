@@ -1,11 +1,11 @@
-import FoodPaymentHelp from './FoodPaymentHelp'
+import LivingBudgetPaymentHelp from './LivingBudgetPaymentHelp'
 import { useUnsavedChanges } from '../../navigation/BackNavigation'
 import { useOnboarding } from '../onboarding/OnboardingProvider'
 import { budgetAmount } from './budgetInput'
 import BudgetSetupScreen from './BudgetSetupScreen'
 import MoneyInput from '../../components/MoneyInput'
 import { useEffect, useState } from 'react'
-import type { FoodBudget } from '../../data/models'
+import type { LivingBudget } from '../../data/models'
 import type { Screen } from '../../types/navigation'
 import type { BudgetItemSummary } from '../../data/MoneySheetDataAccess'
 import { useDataAccess, errorMessage } from '../../data/DataProvider'
@@ -26,21 +26,21 @@ export default function BasicBudget({ go, month, locked, setLocked }: { go: (s: 
     if (query.errorCode === 'BUDGET_NOT_READY' && month === currentMonth()) setSetup(true)
   }, [query.errorCode, month])
   const budget = query.data
-  const [foodDraft, setFoodDraft] = useState<Record<'weekday'|'saturday'|'sunday', string> | null>(null)
+  const [livingBudgetDraft, setLivingBudgetDraft] = useState<Record<'weekday'|'saturday'|'sunday', string> | null>(null)
   const [saveError, setSaveError] = useState('')
-  const hasUnsavedFood = foodDraft !== null && (['weekday', 'saturday', 'sunday'] as const).some(key => foodDraft[key].replace(/,/g, '') !== String(budget?.food[key] ?? ''))
-  useUnsavedChanges(hasUnsavedFood)
-  const saveFood = async () => {
+  const hasUnsavedLivingBudget = livingBudgetDraft !== null && (['weekday', 'saturday', 'sunday'] as const).some(key => livingBudgetDraft[key].replace(/,/g, '') !== String(budget?.livingBudget[key] ?? ''))
+  useUnsavedChanges(hasUnsavedLivingBudget)
+  const saveLivingBudget = async () => {
     if (!budget || locked || pending || query.loading || query.error) return
     if (month !== currentMonth()) { setSaveError('지난달 생활 예산은 수정할 수 없어요.'); return }
     setSaveError('')
-    const values = foodDraft ?? { weekday: budget.food.weekday===null?'':won(budget.food.weekday), saturday: budget.food.saturday===null?'':won(budget.food.saturday), sunday: budget.food.sunday===null?'':won(budget.food.sunday) }
-    let input: FoodBudget
-    try { input = { paymentMode:budget.food.paymentMode,weekday: budgetAmount(values.weekday), saturday: budgetAmount(values.saturday), sunday: budgetAmount(values.sunday) } }
+    const values = livingBudgetDraft ?? { weekday: budget.livingBudget.weekday===null?'':won(budget.livingBudget.weekday), saturday: budget.livingBudget.saturday===null?'':won(budget.livingBudget.saturday), sunday: budget.livingBudget.sunday===null?'':won(budget.livingBudget.sunday) }
+    let input: LivingBudget
+    try { input = { paymentMode:budget.livingBudget.paymentMode,weekday: budgetAmount(values.weekday), saturday: budgetAmount(values.saturday), sunday: budgetAmount(values.sunday) } }
     catch (error) { setSaveError(errorMessage(error)); return }
     try {
-      await mutate(api => api.updateFoodBudget(month, input))
-      setFoodDraft(null)
+      await mutate(api => api.updateLivingBudget(month, input))
+      setLivingBudgetDraft(null)
       setLocked(true)
     } catch (error) { setSaveError(errorMessage(error)) }
   }
@@ -72,7 +72,7 @@ export default function BasicBudget({ go, month, locked, setLocked }: { go: (s: 
       <Header title="기본지출" onBack={() => go('monthly')} />
       <QueryStatus {...query} quietLoading />
       <div className="sub-month">{month.replace('-', '.')} {pastMonth || futureMonth ? <span>{pastMonth?'지난달 · 조회 전용':'미래 월 · 조회 전용'}</span> : <button className={`lock-button budget-lock-toggle ${locked ? 'locked' : ''}`} disabled={pastMonth || futureMonth || pending || query.loading || !!query.error} aria-pressed={locked} aria-label={locked ? '예산 잠금 해제' : '예산 잠금'} onClick={() => { setSaveError(''); setLocked(!locked) }}><Icon name={locked ? 'lock' : 'unlock'} size={17} /><span>{locked?'예산 잠금':'편집 중'}</span></button>}</div>
-      <p className="notice">{pastMonth ? '지난달 예산은 수정할 수 없어요.' : futureMonth ? '미래 월 예산은 조회만 할 수 있어요.' : locked ? hasUnsavedFood && !query.loading ? '미저장 생활 예산 변경이 있어요. 잠금을 해제하고 저장해 주세요.' : '잠금을 해제하면 이번 달 예산을 수정할 수 있어요.' : `수정한 값은 ${Number(month.slice(5))}월 전체에 적용됩니다.`}</p>
+      <p className="notice">{pastMonth ? '지난달 예산은 수정할 수 없어요.' : futureMonth ? '미래 월 예산은 조회만 할 수 있어요.' : locked ? hasUnsavedLivingBudget && !query.loading ? '미저장 생활 예산 변경이 있어요. 잠금을 해제하고 저장해 주세요.' : '잠금을 해제하면 이번 달 예산을 수정할 수 있어요.' : `수정한 값은 ${Number(month.slice(5))}월 전체에 적용됩니다.`}</p>
       {saveError && <p className="query-status" role="alert">{saveError}</p>}
       <div className="budget-columns">
         <section className="budget-column">
@@ -86,20 +86,20 @@ export default function BasicBudget({ go, month, locked, setLocked }: { go: (s: 
           </div>
           <button className="panel-add" disabled={readOnly} onClick={() => openForm('new')}><Icon name="plus" size={16} />고정비 추가</button>
         </section>
-        {<section className="budget-column food-column">
-          <div className="column-head"><b>생활 예산</b><span>월 합계 <strong>{won(budget.foodSummary.total)}원</strong></span></div>
+        {<section className="budget-column living-budget-column">
+          <div className="column-head"><b>생활 예산</b><span>월 합계 <strong>{won(budget.livingBudgetSummary.total)}원</strong></span></div>
           <div className="column-scroll">
-            {([['주중', 'weekday'], ['토요일', 'saturday'], ['일요일', 'sunday']] as const).map(([label, key]) => <label className="budget-input" key={key}><span>{label}</span><div><MoneyInput disabled={readOnly} value={foodDraft?.[key] ?? (budget.food[key]===null?'':won(budget.food[key]))} onValueChange={value => setFoodDraft(previous => ({ ...(previous ?? { weekday: budget.food.weekday===null?'':won(budget.food.weekday), saturday: budget.food.saturday===null?'':won(budget.food.saturday), sunday: budget.food.sunday===null?'':won(budget.food.sunday) }), [key]: value }))} /><b>원</b></div></label>)}
-            <div className="form-help food-payment-notice"><span>{budget.food.paymentMode==='monthStart'?'생활 예산은 월초에 한 달 전액이 반영됩니다.':'생활 예산은 1, 2, 3차로 나누어 계산됩니다.'}</span><FoodPaymentHelp mode={budget.food.paymentMode}/></div>
+            {([['주중', 'weekday'], ['토요일', 'saturday'], ['일요일', 'sunday']] as const).map(([label, key]) => <label className="budget-input" key={key}><span>{label}</span><div><MoneyInput disabled={readOnly} value={livingBudgetDraft?.[key] ?? (budget.livingBudget[key]===null?'':won(budget.livingBudget[key]))} onValueChange={value => setLivingBudgetDraft(previous => ({ ...(previous ?? { weekday: budget.livingBudget.weekday===null?'':won(budget.livingBudget.weekday), saturday: budget.livingBudget.saturday===null?'':won(budget.livingBudget.saturday), sunday: budget.livingBudget.sunday===null?'':won(budget.livingBudget.sunday) }), [key]: value }))} /><b>원</b></div></label>)}
+            <div className="form-help living-budget-payment-notice"><span>{budget.livingBudget.paymentMode==='monthStart'?'생활 예산은 월초에 한 달 전액이 반영됩니다.':'생활 예산은 1, 2, 3차로 나누어 계산됩니다.'}</span><LivingBudgetPaymentHelp mode={budget.livingBudget.paymentMode}/></div>
             <div className="periods">
-              <span><small>1차</small><b>{budget.food.paymentMode==='monthStart'?'월 전체':'1~10일'}</b><strong>{won(budget.foodSummary.installments[0])}원</strong></span>
-              {budget.food.paymentMode!=='monthStart' && <><span><small>2차</small><b>11~20일</b><strong>{won(budget.foodSummary.installments[1])}원</strong></span>
-              <span><small>3차</small><b>21일~말일</b><strong>{won(budget.foodSummary.installments[2])}원</strong></span></>}
+              <span><small>1차</small><b>{budget.livingBudget.paymentMode==='monthStart'?'월 전체':'1~10일'}</b><strong>{won(budget.livingBudgetSummary.installments[0])}원</strong></span>
+              {budget.livingBudget.paymentMode!=='monthStart' && <><span><small>2차</small><b>11~20일</b><strong>{won(budget.livingBudgetSummary.installments[1])}원</strong></span>
+              <span><small>3차</small><b>21일~말일</b><strong>{won(budget.livingBudgetSummary.installments[2])}원</strong></span></>}
             </div>
           </div>
         </section>}
       </div>
-      {<button className="primary-button bottom-action" disabled={readOnly} onClick={() => void saveFood()}>저장</button>}
+      {<button className="primary-button bottom-action" disabled={readOnly} onClick={() => void saveLivingBudget()}>저장</button>}
     </main>
   )
 }

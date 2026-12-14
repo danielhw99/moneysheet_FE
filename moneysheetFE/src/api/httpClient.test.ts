@@ -94,3 +94,19 @@ describe('HTTP/CSRF contract', () => {
     expect(new Headers(fetcher.mock.calls.at(-1)![1].headers).get('X-CSRF-TOKEN')).toBe('recovered')
   })
 })
+
+it('routes only migrated budget, summary and analysis operations through v2 with shared v1 CSRF', async () => {
+ const fetcher=vi.fn(async (url: RequestInfo|URL, _options?: RequestInit) => String(url).endsWith('/auth/csrf')
+  ? json({token:'shared',headerName:'X-CSRF-TOKEN'}) : json({ok:true}))
+ const api=createHttpClient({fetcher})
+ for(const path of ['/months/2026-12/budget','/months/2026-12/budget-items/1','/summaries/daily?date=2026-12-01','/months/2026-12/analysis','/analysis/months'])await api.get(path)
+ await api.put('/months/2026-12/living-budget',{weekday:1,saturday:1,sunday:1,paymentMode:'monthStart'})
+ await api.get('/months/2026-12/transactions')
+ await api.get('/payment-methods?direction=expense')
+ expect(fetcher.mock.calls.map(([url])=>url)).toEqual([
+  '/api/v2/months/2026-12/budget','/api/v2/months/2026-12/budget-items/1',
+  '/api/v2/summaries/daily?date=2026-12-01','/api/v2/months/2026-12/analysis','/api/v2/analysis/months',
+  '/api/v1/auth/csrf','/api/v2/months/2026-12/living-budget','/api/v1/months/2026-12/transactions',
+  '/api/v1/payment-methods?direction=expense'])
+ expect(new Headers(fetcher.mock.calls[6][1]?.headers).get('X-CSRF-TOKEN')).toBe('shared')
+})

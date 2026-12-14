@@ -4,7 +4,7 @@ import {financeResponse,profile} from '../../src/test/financeFixtures'
 test('app entry renews once, focus and ordinary reads do not, and reentry renews again',async({page})=>{
  let entries=0,plain=0
  await page.addInitScript(()=>{localStorage.setItem('moneysheet:onboarding:v1:1','done');localStorage.setItem('moneysheet:onboarding:v1:1:welcome','seen')})
- await page.route('**/api/v1/**',async route=>{
+ await page.route('**/api/v{1,2}/**',async route=>{
   const url=new URL(route.request().url())
   if(url.pathname==='/api/v1/auth/session'){
    if(url.searchParams.get('entry')==='true')entries++;else plain++

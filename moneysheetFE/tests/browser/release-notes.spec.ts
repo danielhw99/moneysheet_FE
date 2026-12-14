@@ -4,7 +4,7 @@ import { financeResponse, profile } from '../../src/test/financeFixtures'
 test('release notes open through app information, switch versions and return with MY selected',async({page})=>{
  const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message))
  await page.addInitScript(id=>localStorage.setItem(`moneysheet:onboarding:v1:${id}`,'done'),profile.id)
- await page.route('http://127.0.0.1:18444/api/v1/**',async route=>{
+ await page.route('http://127.0.0.1:18444/api/v{1,2}/**',async route=>{
   const response=financeResponse(route.request().url())
   await route.fulfill({status:response.status,contentType:'application/json',body:await response.text()})
  })

@@ -1,5 +1,5 @@
-import type { FoodPaymentMode } from '../../data/models'
-export type TutorialPage = { id: string; paymentMode?: FoodPaymentMode; title: string; lead: string; paragraphs: string[]; example?: readonly (readonly [string,string])[]; tip?: string; warning?: string; image?: {src:string;alt:string} }
+import type { LivingBudgetPaymentMode } from '../../data/models'
+export type TutorialPage = { id: string; paymentMode?: LivingBudgetPaymentMode; title: string; lead: string; paragraphs: string[]; example?: readonly (readonly [string,string])[]; tip?: string; warning?: string; image?: {src:string;alt:string} }
 // One source for the sequential onboarding guide and the upcoming feature manual.
 // Add each new manual page here as it is implemented and reviewed.
 export const tutorialPages: readonly TutorialPage[] = [
@@ -21,6 +21,6 @@ export const tutorialPages: readonly TutorialPage[] = [
  {id:'finish', title:'이제 시작해 볼까요?', lead:'', paragraphs:[]},
 ]
 
-export function guidePagesFor(paymentMode?: FoodPaymentMode) {
+export function guidePagesFor(paymentMode?: LivingBudgetPaymentMode) {
  return tutorialPages.filter(page => !page.paymentMode || page.paymentMode === paymentMode)
 }
