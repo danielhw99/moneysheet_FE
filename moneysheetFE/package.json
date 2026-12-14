@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "node scripts/check-guide-assets.cjs && vite build",
     "dev:admin": "vite --mode admin --host 127.0.0.1 --port 8444",
-    "build:admin": "vite build --mode admin",
+    "build:admin": "node scripts/check-guide-assets.cjs && vite build --mode admin",
     "check:admin-build": "node scripts/check-admin-build.cjs",
     "preview": "vite preview",
     "format": "oxfmt",
@@ -17,7 +17,8 @@
     "check": "pnpm legal:check && pnpm test && pnpm typecheck && pnpm build",
     "legal:generate": "node scripts/generate-legal-notices.cjs",
     "legal:check": "node scripts/generate-legal-notices.cjs --check",
-    "test:browser": "tsc --project tsconfig.browser.json && playwright test"
+    "test:browser": "tsc --project tsconfig.browser.json && playwright test",
+    "guides:check": "node scripts/check-guide-assets.cjs"
   },
   "dependencies": {
     "react": "^19.0.0",

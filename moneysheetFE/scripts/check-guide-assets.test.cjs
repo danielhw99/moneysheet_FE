@@ -1,0 +1,25 @@
+const { test } = require('node:test')
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const os = require('node:os')
+const path = require('node:path')
+const { checkGuideAssets } = require('./check-guide-assets.cjs')
+
+test('rejects a release checkout containing an LFS pointer instead of a guide image', () => {
+ const root = fs.mkdtempSync(path.join(os.tmpdir(), 'moneysheet-guide-check-'))
+ try {
+  fs.mkdirSync(path.join(root, 'src/assets/guides'), { recursive: true })
+  fs.mkdirSync(path.join(root, 'public/guides'), { recursive: true })
+  const real = fs.readFileSync(path.resolve(__dirname, '../src/assets/guides/daily-budget.png'))
+  const image = path.join(root, 'src/assets/guides/example.png')
+  fs.writeFileSync(image, real)
+  const location = path.join(root, 'public/guides/usage-guide-location.png')
+  fs.writeFileSync(location, real)
+  assert.equal(checkGuideAssets(root), 2)
+  fs.writeFileSync(image, 'version https://git-lfs.github.com/spec/v1\noid sha256:' + '0'.repeat(64) + '\nsize 100\n')
+  assert.throws(() => checkGuideAssets(root), /unresolved Git LFS pointer/)
+  fs.writeFileSync(image, real)
+  fs.writeFileSync(location, '<html>not an image</html>')
+  assert.throws(() => checkGuideAssets(root), /not a PNG/)
+ } finally { fs.rmSync(root, { recursive: true, force: true }) }
+})
