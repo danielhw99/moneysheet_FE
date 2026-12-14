@@ -86,7 +86,7 @@ test(`minimal completion notice closes without forcing tutorial pages (${theme})
 
 }
 
-test('confirmed recommendation saves once and opens the minimal guide notice', async ({ page }) => {
+test('confirmed recommendation opens the usage guide after saving', async ({ page }) => {
  await page.goto('/tests/browser/budget-start.html')
  await page.getByRole('button', { name: '빠른 시작' }).click()
  await page.getByRole('textbox', { name: '월 예산을 적어주세요' }).fill('300000')
@@ -94,7 +94,8 @@ test('confirmed recommendation saves once and opens the minimal guide notice', a
  await page.getByRole('button', { name: '다음' }).click()
  await expect(page.getByRole('main', { name: '예산 이동 안내' })).toBeVisible()
  await page.getByRole('button', { name: '완료' }).click()
- await expect(page.getByRole('alertdialog', { name: '준비가 끝났어요' })).toBeVisible()
+ await expect(page.getByRole('dialog', { name: '머니시트 계좌 사용 방법', exact: true })).toBeVisible()
+ await expect(page.getByRole('alertdialog')).toHaveCount(0)
 })
 
 for (const reducedMotion of ['no-preference', 'reduce'] as const) {
