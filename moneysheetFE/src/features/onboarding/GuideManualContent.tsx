@@ -29,7 +29,7 @@ export default function GuideManualContent({ page }: { page: TutorialPage }) {
      <p>평소 결제하고 입출금하는 계좌를 <strong>Main 계좌</strong>로 사용</p>
     </div>
     {transfer && <section className="guide-payment-paths guide-payment-action" aria-label="예산을 Main 계좌로 이동">
-     <PaymentArrow/>
+     <svg className="guide-account-to-main-arrow" data-direction="up" viewBox="0 0 20 100" preserveAspectRatio="none" fill="none" aria-hidden="true"><path d="M10 98V2M3 9l7-7 7 7" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke"/><circle cx="10" cy="98" r="2" fill="currentColor"/></svg>
      <p>{page.paymentMode === 'monthStart' ? '지정한 생활 예산비를 Main계좌로 옮겨주세요.' : '1일·11일·21일에 해당 기간의 생활 예산비를 Main계좌로 옮겨주세요.'}</p>
     </section>}
    </div>

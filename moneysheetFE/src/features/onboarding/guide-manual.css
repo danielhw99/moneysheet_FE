@@ -85,3 +85,7 @@
 .guide-free-equation-result strong { color:var(--primary-dark); }
 
 .guide-dialog .guide-daily-balance .guide-budget-note { margin-top:14px; }
+
+/* Connect the reserve card's top edge to the Main card's bottom edge. */
+.guide-account-manual .guide-account-section:first-child > .guide-account-copy > .guide-payment-action { top:0; bottom:-30px; padding-top:0; padding-bottom:0; }
+.guide-payment-action > .guide-account-to-main-arrow { align-self:stretch; height:100%; min-height:0; }
