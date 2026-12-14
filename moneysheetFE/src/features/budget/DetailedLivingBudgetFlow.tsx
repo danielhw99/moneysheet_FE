@@ -68,9 +68,8 @@ export default function DetailedLivingBudgetFlow(props: Props) {
    <p className="budget-schedule-help">1일·11일·21일에 나누어 입금해요.<br/>이번 달은 아래 일정대로 Main계좌로 옮겨주세요.</p>
    <ol className="budget-schedule-list" aria-label="날짜별 생활 예산 입금액">{preview.payments.map((payment,index) => <li key={payment.date}><span className="budget-schedule-date"><time dateTime={payment.date}>{Number(payment.date.slice(5,7))}월 {Number(payment.date.slice(8))}일</time>{index===0&&<span className="budget-schedule-today">오늘 입금</span>}</span><strong>{won(payment.amount)}원</strong></li>)}</ol>
    <section className="budget-reminder-choice" aria-labelledby="budget-reminder-title">
-    <h2 id="budget-reminder-title">입금 날짜에 알림을 드려도 괜찮을까요?</h2>
+    <div className="budget-reminder-checkbox"><h2 id="budget-reminder-title"><label htmlFor="budget-reminder-allowed">입금 날짜에 알림을 드려도 괜찮을까요?</label></h2><input id="budget-reminder-allowed" type="checkbox" checked={reminderAllowed} disabled={disabled} onChange={event => setReminderAllowed(event.target.checked)}/></div>
     <p>알림 기능은 준비 중이에요.</p>
-    <label className="budget-reminder-checkbox"><input type="checkbox" checked={reminderAllowed} disabled={disabled} onChange={event => setReminderAllowed(event.target.checked)}/><span>입금일 알림 허용</span></label>
    </section>
    <section className="quick-recommend-summary" aria-label="편성된 월 예산"><span>편성된 월 예산</span><strong>{won(preview.total)}원</strong></section>
    {error && <p className="field-error" role="alert">{error}</p>}

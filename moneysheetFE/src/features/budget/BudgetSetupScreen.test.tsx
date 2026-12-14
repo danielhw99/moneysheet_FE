@@ -274,7 +274,7 @@ it('explains the original full-month amount only when the selected start date re
  fireEvent.click(screen.getByRole('button',{name:'다음'}))
  expect(screen.getByRole('heading',{name:'입금 날짜에 알림을 드려도 괜찮을까요?'})).toBeVisible()
  expect(screen.getByText('알림 기능은 준비 중이에요.')).toBeVisible()
- const reminder=screen.getByRole('checkbox',{name:'입금일 알림 허용'})
+ const reminder=screen.getByRole('checkbox',{name:'입금 날짜에 알림을 드려도 괜찮을까요?'})
  expect(reminder).not.toBeChecked()
  fireEvent.click(reminder)
  expect(reminder).toBeChecked()
