@@ -3,10 +3,11 @@ import Icon from '../../components/Icon'
 import {useAuth} from './AuthProvider'
 import EmailVerificationFields from './EmailVerificationFields'
 import GoogleAuthEntry from './GoogleAuthEntry'
+import type {SignupConsent} from './SignupConsentDialog'
 
 export type EmailSignupDraft={email:string;password:string;confirmation:string;verificationToken:string;verificationExpiresAt:string}
 export const emptyEmailSignupDraft:EmailSignupDraft={email:'',password:'',confirmation:'',verificationToken:'',verificationExpiresAt:''}
-export default function EmailSignupScreen({draft,onChange,onNext,onLogin,verificationRevision=0,onCancelSignupReady}:{onCancelSignupReady?:(cancel:(()=>Promise<boolean>)|null)=>void;draft:EmailSignupDraft;onChange:React.Dispatch<React.SetStateAction<EmailSignupDraft>>;onNext:()=>void;onLogin:()=>void;verificationRevision?:number}){
+export default function EmailSignupScreen({consent,draft,onChange,onNext,onLogin,verificationRevision=0,onCancelSignupReady}:{consent?:SignupConsent;onCancelSignupReady?:(cancel:(()=>Promise<boolean>)|null)=>void;draft:EmailSignupDraft;onChange:React.Dispatch<React.SetStateAction<EmailSignupDraft>>;onNext:()=>void;onLogin:()=>void;verificationRevision?:number}){
  const auth=useAuth(),[googleSignup,setGoogleSignup]=useState(false),[showPassword,setShowPassword]=useState(false),[showConfirmation,setShowConfirmation]=useState(false)
  const [verificationPending,setVerificationPending]=useState(false)
  const [touched,setTouched]=useState({email:false,password:false,confirmation:false})
@@ -32,7 +33,7 @@ export default function EmailSignupScreen({draft,onChange,onNext,onLogin,verific
    <button className="primary-button" type="submit" disabled={!valid||auth.busy}>다음</button>
   </form>}
   {!googleSignup&&<div className="auth-method-divider"><span>또는</span></div>}
-  <GoogleAuthEntry onCancelSignupReady={onCancelSignupReady} rememberMe={true} onSignupModeChange={setGoogleSignup} buttonLabel="Google로 시작하기"/>
+  <GoogleAuthEntry consent={consent} onCancelSignupReady={onCancelSignupReady} rememberMe={true} onSignupModeChange={setGoogleSignup} buttonLabel="Google로 시작하기"/>
   {!googleSignup&&<p className="signup-login-link">이미 계정이 있으신가요? <button type="button" className="text-button" disabled={auth.busy} onClick={onLogin}>로그인</button></p>}
  </main>
 }

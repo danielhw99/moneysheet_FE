@@ -1,5 +1,6 @@
 import {useCallback,useRef,useState} from 'react'
 import Icon from '../../components/Icon'
+import {clearGoogleSignupConsent} from './googleSignupConsent'
 import {useTheme} from '../../theme/theme'
 import {useAuth} from './AuthProvider'
 import EmailLoginScreen from './EmailLoginScreen'
@@ -21,7 +22,7 @@ export default function AuthFlow(){
  const registerGoogleCancel=useCallback((action:(()=>Promise<boolean>)|null)=>{googleCancel.current=action},[])
  const consentOpener=useRef<HTMLElement|null>(null),back=useRef<HTMLButtonElement>(null)
  const [consentOpen,setConsentOpen]=useState(false),[consent,setConsent]=useState<SignupConsent>()
- const go=(next:EntryScreen,opener?:HTMLElement)=>{if(auth.busy)return;if(next==='signup'&&screen==='profile'){setDraft(previous=>({...previous,verificationToken:'',verificationExpiresAt:''}));setVerificationRevision(value=>value+1);setScreen('signup');return}if(next==='signup'){consentOpener.current=opener??(document.activeElement instanceof HTMLButtonElement?document.activeElement:back.current);setConsentOpen(true);return}setScreen(next)}
+ const go=(next:EntryScreen,opener?:HTMLElement)=>{if(auth.busy)return;if(next==='signup'&&screen==='profile'){setDraft(previous=>({...previous,verificationToken:'',verificationExpiresAt:''}));setVerificationRevision(value=>value+1);setScreen('signup');return}if(next==='signup'){clearGoogleSignupConsent();setConsent(undefined);consentOpener.current=opener??(document.activeElement instanceof HTMLButtonElement?document.activeElement:back.current);setConsentOpen(true);return}clearGoogleSignupConsent();setConsent(undefined);setScreen(next)}
  const consentDialog=consentOpen?<SignupConsentDialog returnFocusRef={consentOpener} disabled={auth.busy} onClose={()=>setConsentOpen(false)} onContinue={value=>{if(auth.busy)return;setConsent(value);setConsentOpen(false);setScreen('signup')}}/>:null
  if(screen==='start')return <><main className="auth-screen auth-start" aria-label="머니시트 시작">
   <div className="auth-start-brand"><h1 className="auth-brand"><img src={import.meta.env.BASE_URL+`brand/moneysheet-logo${theme==='dark'?'-dark':''}.svg`} alt="머니시트 Moneysheet" width="1200" height="360"/></h1></div>
@@ -32,7 +33,7 @@ export default function AuthFlow(){
  </main>{consentDialog}</>
  return <div className="auth-entry" data-auth-view={screen}>
   <button ref={back} type="button" className="icon-button auth-entry-back" aria-label="뒤로가기" disabled={auth.busy} onClick={async()=>{if(auth.busy)return;if(googleCancel.current&&!await googleCancel.current())return;if(screen==='profile')setScreen('signup');else if(screen==='email-login')go('login');else go('start')}}><Icon name="back"/></button>
-  {(screen==='signup'||screen==='profile')&&<div className="auth-signup-step" hidden={screen!=='signup'}><EmailSignupScreen onCancelSignupReady={registerGoogleCancel} draft={draft} onChange={setDraft} verificationRevision={verificationRevision} onNext={()=>setScreen('profile')} onLogin={()=>go('login')}/></div>}
+  {(screen==='signup'||screen==='profile')&&<div className="auth-signup-step" hidden={screen!=='signup'}><EmailSignupScreen consent={consent} onCancelSignupReady={registerGoogleCancel} draft={draft} onChange={setDraft} verificationRevision={verificationRevision} onNext={()=>setScreen('profile')} onLogin={()=>go('login')}/></div>}
   {screen==='profile'&&<SignupProfileScreen draft={draft} consent={consent} nickname={nickname} setNickname={setNickname} file={file} setFile={setFile} onReverify={()=>go('signup')} onLogin={()=>{setDraft(emptyEmailSignupDraft);setFile(null);setScreen('email-login')}}/>}
   {screen==='login'&&<LoginChoiceScreen onCancelSignupReady={registerGoogleCancel} onEmail={()=>go('email-login')} onSignup={()=>go('signup')}/>}
   {screen==='email-login'&&<EmailLoginScreen onSignup={()=>go('signup')}/>}

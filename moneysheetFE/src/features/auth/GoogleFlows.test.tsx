@@ -2,13 +2,14 @@ import {mockDialog} from '../../test/mockDialog'
 import {act,fireEvent,render,screen,waitFor} from '@testing-library/react'
 import {expect,it,vi,beforeEach} from 'vitest'
 import GoogleAuthEntry from './GoogleAuthEntry'
+import {saveGoogleSignupConsent,restoreGoogleSignupConsent} from './googleSignupConsent'
 import GoogleAccountPanel from '../account/GoogleAccountPanel'
 import type {GoogleApi,GoogleStatus} from './googleApi'
 const auth=vi.hoisted(()=>({busy:false,retry:vi.fn(),logout:vi.fn().mockResolvedValue(undefined),completeAccountDeletion:vi.fn(),profile:{id:'7',nickname:'머니시트별명'},requestEmailVerification:vi.fn(),confirmEmailVerification:vi.fn()}))
 vi.mock('./AuthProvider',()=>({useAuth:()=>auth,authErrorMessage:()=> '처리하지 못했어요. 다시 시도해 주세요.'}))
 vi.mock('../legal/LegalNoticeDialog',()=>({default:({kind,onAgree,onClose}:{kind:string|null;onAgree:()=>void;onClose:()=>void})=>kind?<button type="button" onClick={()=>{onAgree();onClose()}}>문서 확인 완료</button>:null}))
 mockDialog()
-beforeEach(()=>vi.clearAllMocks())
+beforeEach(()=>{vi.clearAllMocks();sessionStorage.clear();window.history.replaceState(null,'','/')})
 function api(status:GoogleStatus={enabled:true,status:'idle',email:null,emailVerificationRequired:false}):GoogleApi{return {status:vi.fn().mockResolvedValue(status),start:vi.fn().mockResolvedValue('/api/v1/auth/google/authorization/google'),signup:vi.fn().mockResolvedValue(undefined),cancel:vi.fn().mockResolvedValue(undefined),methods:vi.fn().mockResolvedValue({passwordEnabled:true,googleLinked:false,googleEmail:null}),unlink:vi.fn().mockResolvedValue(undefined),deleteAccount:vi.fn().mockResolvedValue(undefined)}}
 async function completeGoogleConsent(){fireEvent.click(await screen.findByRole('checkbox',{name:'모두 동의합니다'}));fireEvent.click(screen.getByRole('button',{name:'동의하고 계속하기'}))}
 it('starts Google only on explicit click with the remember choice',async()=>{
@@ -114,4 +115,29 @@ it('ignores a Google authorization response after the entry unmounts',async()=>{
  fireEvent.click(await screen.findByRole('button',{name:'Google 계정으로 계속하기'}));expect(a.start).toHaveBeenCalledOnce()
  entry.unmount();await act(async()=>{resolve('/api/v1/auth/google/authorization/google')})
  expect(navigate).not.toHaveBeenCalled()
+})
+
+it('carries the first consent through Google navigation and removes it after signup succeeds',async()=>{
+ const a=api(),navigate=vi.fn(),consent={termsAgreed:true,privacyAgreed:true,ageConfirmed:true}
+ const entry=render(<GoogleAuthEntry consent={consent} rememberMe onSignupModeChange={vi.fn()} api={a} navigate={navigate}/>)
+ fireEvent.click(await screen.findByRole('button',{name:'Google 계정으로 계속하기'}))
+ await waitFor(()=>expect(navigate).toHaveBeenCalledOnce());entry.unmount()
+ window.history.replaceState(null,'','/?google=login')
+ const returned=api({enabled:true,status:'signup_required',email:'person@gmail.com',emailVerificationRequired:false,name:'Name'})
+ render(<GoogleAuthEntry rememberMe onSignupModeChange={vi.fn()} api={returned}/>)
+ fireEvent.click(await screen.findByRole('button',{name:'저장'}))
+ expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+ await waitFor(()=>expect(returned.signup).toHaveBeenCalledWith(expect.objectContaining(consent)))
+ expect(restoreGoogleSignupConsent('person@gmail.com')).toBeNull()
+})
+it('preserves restored consent after a failed cancel, then clears it on a successful cancel',async()=>{
+ window.history.replaceState(null,'','/?google=login');saveGoogleSignupConsent({termsAgreed:true,privacyAgreed:true,ageConfirmed:true})
+ const a=api({enabled:true,status:'signup_required',email:'person@gmail.com',emailVerificationRequired:false,name:'Name'})
+ vi.mocked(a.cancel).mockRejectedValueOnce(new Error('offline')).mockResolvedValue(undefined)
+ let cancel:(()=>Promise<boolean>)|null=null
+ render(<GoogleAuthEntry rememberMe onSignupModeChange={vi.fn()} onCancelSignupReady={value=>{cancel=value}} api={a}/>)
+ await screen.findByRole('textbox',{name:'닉네임'});await act(async()=>{await cancel?.()})
+ expect(restoreGoogleSignupConsent('person@gmail.com')).not.toBeNull()
+ await act(async()=>{await cancel?.()})
+ expect(restoreGoogleSignupConsent('person@gmail.com')).toBeNull()
 })
