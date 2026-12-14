@@ -44,8 +44,8 @@ export default function DetailedLivingBudgetFlow(props: Props) {
   <form onSubmit={event => { event.preventDefault(); if (!disabled && modeSelected) { if (mode === 'monthStart') { if (startEditable) setStartDate(month + '-01'); setPage('transfer') } else setPage('start') } }} noValidate className="budget-payment-content">
    <h1 ref={heading} tabIndex={-1}>예산을 어떻게 분배할까요?</h1>
    <fieldset className="budget-payment-options" disabled={disabled}><legend className="sr-only">생활 예산 분배 방식</legend>
-    <label data-selected={modeSelected && mode === 'monthStart'}><input type="radio" name="budget-payment-mode" value="monthStart" checked={modeSelected && mode === 'monthStart'} onChange={() => setMode('monthStart')}/><img className="budget-payment-art" src={paymentOnceImage} alt="" width="52" height="52"/><span><strong>월초에 한 번에 생활 예산비를 전부 입금</strong><small>예산을 나누어 입금하지 않고 한 번에 입금해요.</small></span></label>
-    <label data-selected={modeSelected && mode === 'threeInstallments'}><input type="radio" name="budget-payment-mode" value="threeInstallments" checked={modeSelected && mode === 'threeInstallments'} onChange={() => setMode('threeInstallments')}/><img className="budget-payment-art" src={paymentSplitImage} alt="" width="52" height="52"/><span><strong>세 번에 나누어 생활 예산비를 분할 입금</strong><small>1일, 11일, 21일에 예산을 나누어 입금해요.</small></span></label>
+    <label data-selected={modeSelected && mode === 'monthStart'}><input type="radio" name="budget-payment-mode" value="monthStart" checked={modeSelected && mode === 'monthStart'} onChange={() => setMode('monthStart')}/><img className="budget-payment-art" src={paymentOnceImage} alt="" width="52" height="52"/><span><strong>월초에 한 번에 생활 예산을 전부 입금</strong><small>예산을 나누어 입금하지 않고 한 번에 입금해요.</small></span></label>
+    <label data-selected={modeSelected && mode === 'threeInstallments'}><input type="radio" name="budget-payment-mode" value="threeInstallments" checked={modeSelected && mode === 'threeInstallments'} onChange={() => setMode('threeInstallments')}/><img className="budget-payment-art" src={paymentSplitImage} alt="" width="52" height="52"/><span><strong>세 번에 나누어 생활 예산을 분할 입금</strong><small>1일, 11일, 21일에 예산을 나누어 입금해요.</small></span></label>
    </fieldset>
    <button type="submit" className="primary-button quick-start-complete" disabled={disabled || !modeSelected}>다음</button>
   </form>
@@ -65,7 +65,7 @@ export default function DetailedLivingBudgetFlow(props: Props) {
   <button type="button" className="icon-button quick-start-back" aria-label="뒤로가기" disabled={disabled} onClick={() => setPage('start')}><svg viewBox="0 0 24 24" width="24" height="24" className="icon" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
   <form onSubmit={onSave} noValidate className="budget-payment-content">
    <h1 ref={heading} tabIndex={-1}>이렇게 입금해 주세요</h1>
-   <p className="budget-schedule-help">1일·11일·21일에 나누어 입금해요.<br/>이번 달은 아래 일정대로 Main계좌로 옮겨주세요.</p>
+   <p className="budget-schedule-help">1일·11일·21일에 나누어 입금해요.<br/>이번 달은 아래 일정대로 Main 계좌로 옮겨 주세요.</p>
    <ol className="budget-schedule-list" aria-label="날짜별 생활 예산 입금액">{preview.payments.map((payment,index) => <li key={payment.date}><span className="budget-schedule-date"><time dateTime={payment.date}>{Number(payment.date.slice(5,7))}월 {Number(payment.date.slice(8))}일</time>{index===0&&<span className="budget-schedule-today">오늘 입금</span>}</span><strong>{won(payment.amount)}원</strong></li>)}</ol>
    <section className="budget-reminder-choice" aria-labelledby="budget-reminder-title">
     <div className="budget-reminder-checkbox"><h2 id="budget-reminder-title"><label htmlFor="budget-reminder-allowed">입금 날짜에 알림을 드려도 괜찮을까요?</label></h2><input id="budget-reminder-allowed" type="checkbox" checked={reminderAllowed} disabled={disabled} onChange={event => setReminderAllowed(event.target.checked)}/></div>

@@ -78,7 +78,7 @@ it('provides app settings outside MY and reopens the guide from its dropdown',as
  expect(screen.queryByRole('navigation',{name:'업무 메뉴'})).not.toBeInTheDocument()
  await userEvent.click(screen.getByRole('button',{name:'앱 설정'}))
  await userEvent.click(screen.getByRole('button',{name:'사용 가이드'}))
- expect(await screen.findByRole('dialog',{name:'머니시트 계좌 사용 방법'})).toBeVisible()
+ expect(await screen.findByRole('dialog',{name:'사용 가이드'})).toBeVisible()
  fireEvent(screen.getByRole('dialog'),new Event('cancel',{bubbles:true,cancelable:true}))
  await userEvent.click(screen.getByRole('button',{name:'MY'}))
  expect(screen.queryByRole('button',{name:'앱 설정'})).not.toBeInTheDocument()
@@ -248,7 +248,7 @@ it.each(['계정관리','설정'])('keeps MY selected inside %s',async destinati
  await userEvent.click(screen.getByRole('button',{name:'MY'}));await userEvent.click(screen.getByRole('button',{name:destination}));
  expect(screen.getByRole('button',{name:'MY'})).toHaveAttribute('aria-current','page');
 })
-it.each(['카테고리 관리','식비 설정','사용 가이드'])('selects Monthly for app setting %s',async destination=>{
+it.each(['카테고리 관리','생활 예산 설정','사용 가이드'])('selects Monthly for app setting %s',async destination=>{
  HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','')};HTMLDialogElement.prototype.close=function(){this.removeAttribute('open')};
  render(<App authApi={auth()}/>);await screen.findByRole('navigation',{name:'하단 메뉴'});
  await userEvent.click(screen.getByRole('button',{name:'앱 설정'}));await userEvent.click(screen.getByRole('button',{name:destination}));

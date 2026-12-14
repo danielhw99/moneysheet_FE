@@ -47,11 +47,11 @@ function Overview({month}:{month:string}) {
   <section className="analysis-card"><h2>예산 기준 월 현황</h2>
    <dl className="analysis-totals">
     <div><dt>총수입</dt><dd className="amount-income">{won(data.budgetSummary.income)}원</dd></div>
-    <div><dt><AnalysisHelp term="총지출">총지출은 고정비·식비 예산과 그 외 지출을 합한 금액이에요.</AnalysisHelp></dt><dd className="amount-expense">{won(data.budgetSummary.totalExpense)}원</dd></div>
+    <div><dt><AnalysisHelp term="총지출">총지출은 고정비·생활 예산과 그 외 지출을 합한 금액이에요.</AnalysisHelp></dt><dd className="amount-expense">{won(data.budgetSummary.totalExpense)}원</dd></div>
     <div className="analysis-net"><dt>순증감</dt><dd>{data.budgetSummary.net>0?'+':''}{won(data.budgetSummary.net)}원</dd></div>
    </dl><dl className="analysis-totals analysis-composition">
     <div><dt>고정비 예산</dt><dd>{won(data.budgetSummary.fixedBudget)}원</dd></div>
-    <div><dt>식비 예산</dt><dd>{won(data.budgetSummary.foodBudget)}원</dd></div>
+    <div><dt>생활 예산</dt><dd>{won(data.budgetSummary.foodBudget)}원</dd></div>
     <div><dt>그 외 지출</dt><dd>{won(data.budgetSummary.extra)}원</dd></div>
    </dl>
   </section>

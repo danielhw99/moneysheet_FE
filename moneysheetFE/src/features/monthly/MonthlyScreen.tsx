@@ -7,7 +7,7 @@ import Icon from '../../components/Icon'
 import BottomNav from '../../components/BottomNav'
 
 const monthlySections = [
-  { title: '기본지출', desc: '고정지출 + 식비 예산', target: 'basic' as Screen },
+  { title: '기본지출', desc: '고정지출 + 생활 예산', target: 'basic' as Screen },
   { title: '그 외 지출', desc: '저축계좌 출금', target: 'extra' as Screen },
   { title: '수입', desc: '이번 달 수동 입력', target: 'income' as Screen },
 ]
@@ -32,7 +32,7 @@ export default function Monthly({ go, month, changeMonth, showNavigation = true 
             <button className="monthly-card" key={item.title} onClick={() => go(item.target)}>
               <span className={`section-icon ${item.title === '수입' ? 'income' : item.title === '그 외 지출' ? 'extra' : ''}`}><Icon name={item.title === '기본지출' ? 'wallet' : item.title === '수입' ? 'plus' : 'monthly'} size={19} /></span>
               <span className="monthly-copy"><b>{item.title}</b><small>{item.target==='basic'
-                ? budgetQuery.loading ? '식비 설정 확인 중…' : budgetQuery.error ? '식비 설정 확인 실패' : !budgetQuery.data ? '식비 설정 확인 전' : item.desc
+                ? budgetQuery.loading ? '생활 예산 설정 확인 중…' : budgetQuery.error ? '생활 예산 설정 확인 실패' : !budgetQuery.data ? '생활 예산 설정 확인 전' : item.desc
                 : item.desc}</small></span>
               <strong className={item.target === 'income' ? 'amount-income' : 'amount-expense'}>{query.loading ? '집계 중' : query.error ? '집계 실패' : data ? `${won(item.target === 'basic' ? basicTotal : item.target === 'income' ? income : extra)}원` : '—'}</strong><Icon name="chevron" size={17} />
             </button>

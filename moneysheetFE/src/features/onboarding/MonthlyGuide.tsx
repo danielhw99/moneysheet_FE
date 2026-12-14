@@ -21,7 +21,7 @@ export default function MonthlyGuide({ kind }: { kind: keyof typeof guideImages 
   <div className="guide-monthly-copy">
   <section aria-label="Monthly 사용 방법" aria-hidden={kind !== 'overview'} inert={kind !== 'overview'}>
    <h3>한 달 예산과 수입을 한눈에 봐요</h3>
-   <p><strong>기본지출</strong>에서 고정비와 식비 예산을 확인하고, <strong>그 외 지출</strong>과 <strong>수입</strong>에서 이번 달 항목을 기록해요.</p>
+   <p><strong>기본지출</strong>에서 고정비와 생활 예산을 확인하고, <strong>그 외 지출</strong>과 <strong>수입</strong>에서 이번 달 항목을 기록해요.</p>
    <p className="guide-budget-note"><strong>이번 달 현황</strong>에서 총수입·총지출·순증감을 확인해요. 위쪽 화살표로 지난달도 볼 수 있어요.</p>
   </section>
   <section aria-label="기본지출 사용 방법" aria-hidden={kind !== 'basic'} inert={kind !== 'basic'}>

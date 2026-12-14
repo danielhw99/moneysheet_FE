@@ -32,7 +32,7 @@ export default function BasicBudget({ go, month, locked, setLocked }: { go: (s: 
   useUnsavedChanges(hasUnsavedFood)
   const saveFood = async () => {
     if (!budget || locked || pending || query.loading || query.error) return
-    if (month !== currentMonth()) { setSaveError('지난달 식비 예산은 수정할 수 없어요.'); return }
+    if (month !== currentMonth()) { setSaveError('지난달 생활 예산은 수정할 수 없어요.'); return }
     setSaveError('')
     const values = foodDraft ?? { weekday: budget.food.weekday===null?'':won(budget.food.weekday), saturday: budget.food.saturday===null?'':won(budget.food.saturday), sunday: budget.food.sunday===null?'':won(budget.food.sunday) }
     let input: FoodBudget
@@ -72,7 +72,7 @@ export default function BasicBudget({ go, month, locked, setLocked }: { go: (s: 
       <Header title="기본지출" onBack={() => go('monthly')} />
       <QueryStatus {...query} quietLoading />
       <div className="sub-month">{month.replace('-', '.')} {pastMonth || futureMonth ? <span>{pastMonth?'지난달 · 조회 전용':'미래 월 · 조회 전용'}</span> : <button className={`lock-button budget-lock-toggle ${locked ? 'locked' : ''}`} disabled={pastMonth || futureMonth || pending || query.loading || !!query.error} aria-pressed={locked} aria-label={locked ? '예산 잠금 해제' : '예산 잠금'} onClick={() => { setSaveError(''); setLocked(!locked) }}><Icon name={locked ? 'lock' : 'unlock'} size={17} /><span>{locked?'예산 잠금':'편집 중'}</span></button>}</div>
-      <p className="notice">{pastMonth ? '지난달 예산은 수정할 수 없어요.' : futureMonth ? '미래 월 예산은 조회만 할 수 있어요.' : locked ? hasUnsavedFood && !query.loading ? '미저장 식비 변경이 있어요. 잠금을 해제하고 저장해 주세요.' : '잠금을 해제하면 이번 달 예산을 수정할 수 있어요.' : `수정한 값은 ${Number(month.slice(5))}월 전체에 적용됩니다.`}</p>
+      <p className="notice">{pastMonth ? '지난달 예산은 수정할 수 없어요.' : futureMonth ? '미래 월 예산은 조회만 할 수 있어요.' : locked ? hasUnsavedFood && !query.loading ? '미저장 생활 예산 변경이 있어요. 잠금을 해제하고 저장해 주세요.' : '잠금을 해제하면 이번 달 예산을 수정할 수 있어요.' : `수정한 값은 ${Number(month.slice(5))}월 전체에 적용됩니다.`}</p>
       {saveError && <p className="query-status" role="alert">{saveError}</p>}
       <div className="budget-columns">
         <section className="budget-column">
@@ -87,10 +87,10 @@ export default function BasicBudget({ go, month, locked, setLocked }: { go: (s: 
           <button className="panel-add" disabled={readOnly} onClick={() => openForm('new')}><Icon name="plus" size={16} />고정비 추가</button>
         </section>
         {<section className="budget-column food-column">
-          <div className="column-head"><b>식비</b><span>월 합계 <strong>{won(budget.foodSummary.total)}원</strong></span></div>
+          <div className="column-head"><b>생활 예산</b><span>월 합계 <strong>{won(budget.foodSummary.total)}원</strong></span></div>
           <div className="column-scroll">
             {([['주중', 'weekday'], ['토요일', 'saturday'], ['일요일', 'sunday']] as const).map(([label, key]) => <label className="budget-input" key={key}><span>{label}</span><div><MoneyInput disabled={readOnly} value={foodDraft?.[key] ?? (budget.food[key]===null?'':won(budget.food[key]))} onValueChange={value => setFoodDraft(previous => ({ ...(previous ?? { weekday: budget.food.weekday===null?'':won(budget.food.weekday), saturday: budget.food.saturday===null?'':won(budget.food.saturday), sunday: budget.food.sunday===null?'':won(budget.food.sunday) }), [key]: value }))} /><b>원</b></div></label>)}
-            <div className="form-help food-payment-notice"><span>{budget.food.paymentMode==='monthStart'?'식비는 월초에 한 달 전액이 반영됩니다.':'식비는 1, 2, 3차로 나누어 계산됩니다.'}</span><FoodPaymentHelp mode={budget.food.paymentMode}/></div>
+            <div className="form-help food-payment-notice"><span>{budget.food.paymentMode==='monthStart'?'생활 예산은 월초에 한 달 전액이 반영됩니다.':'생활 예산은 1, 2, 3차로 나누어 계산됩니다.'}</span><FoodPaymentHelp mode={budget.food.paymentMode}/></div>
             <div className="periods">
               <span><small>1차</small><b>{budget.food.paymentMode==='monthStart'?'월 전체':'1~10일'}</b><strong>{won(budget.foodSummary.installments[0])}원</strong></span>
               {budget.food.paymentMode!=='monthStart' && <><span><small>2차</small><b>11~20일</b><strong>{won(budget.foodSummary.installments[1])}원</strong></span>

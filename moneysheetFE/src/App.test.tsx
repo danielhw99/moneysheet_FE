@@ -48,7 +48,7 @@ it('keeps app settings accessible before the first budget is configured', async 
  expect(screen.queryByRole('navigation',{name:'업무 메뉴'})).not.toBeInTheDocument()
  await userEvent.click(screen.getByRole('button',{name:'앱 설정'}))
  await userEvent.click(screen.getByRole('button',{name:'사용 가이드'}))
- expect(await screen.findByRole('dialog',{name:'머니시트 계좌 사용 방법'})).toBeVisible()
+ expect(await screen.findByRole('dialog',{name:'사용 가이드'})).toBeVisible()
  fireEvent(screen.getByRole('dialog'),new Event('cancel',{bubbles:true,cancelable:true}))
  expect(screen.getByRole('button',{name:'다음'})).toBeInTheDocument()
 })

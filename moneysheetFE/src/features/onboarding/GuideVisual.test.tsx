@@ -10,7 +10,7 @@ it('renders the same new account manual independently for a future detail page',
  const page=tutorialPages.find(page=>page.id==='accounts')!
  render(<GuideManualContent page={page}/>)
  expect(screen.getByRole('region',{name:'Main 계좌 설명'})).toHaveTextContent('가장 많이 사용하는 계좌')
- expect(screen.getByRole('region',{name:'고정비와 생활 예산 계좌 설명'})).toHaveTextContent('고정비와 생활 예산비 관리 계좌')
+ expect(screen.getByRole('region',{name:'고정비와 생활 예산 계좌 설명'})).toHaveTextContent('고정비와 생활 예산 관리 계좌')
  expect(screen.queryByLabelText('생활 예산을 Main 계좌로 이동')).not.toBeInTheDocument()
  expect(screen.queryByText('자세한 설명')).not.toBeInTheDocument()
 })
@@ -46,7 +46,7 @@ it('shares the Daily free-balance screenshot and spending-state explanation',()=
 
 it('shares the daily budget guide with the revised explanation',()=>{
  render(<GuideManualContent page={tutorialPages.find(page=>page.id==='daily-budget')!}/>)
- expect(screen.getByRole('img',{name:'Daily 예시 화면에서 오늘 생활예산 11,000원을 빨간 네모로 강조'})).toBeInTheDocument()
+ expect(screen.getByRole('img',{name:'Daily 예시 화면에서 오늘 생활 예산 11,000원을 빨간 네모로 강조'})).toBeInTheDocument()
  expect(screen.getByRole('heading',{name:'정해둔 하루 생활 예산을 보여줍니다.'})).toBeVisible()
  expect(screen.getByText('생활 예산을 미리 Main에 입금 해두어, 내가 정해둔 소비량으로 여유비를 계산합니다.')).toBeInTheDocument()
 })

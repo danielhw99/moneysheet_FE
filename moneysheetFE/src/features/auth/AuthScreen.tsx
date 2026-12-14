@@ -116,7 +116,7 @@ export default function AuthScreen({ go, signup = false, initialConsent }: { go:
     </form>
     <button className="text-button" type="button" disabled={auth.busy} onClick={() => go(signup ? 'login' : 'signup')}>{signup ? '이미 계정이 있어요 · 로그인' : '처음이신가요? 회원가입'}</button>
     </>}
-    <p className="form-help auth-service-description">월 예산과 식비, 내역을 기록하고 돈의 흐름을 확인하는 가계부입니다.</p>
+    <p className="form-help auth-service-description">월 예산과 내역을 기록하고 돈의 흐름을 확인하는 가계부입니다.</p>
     <nav className="auth-legal-links" aria-label="공개 서비스 안내">
       <a href={publicLegalPath('terms',import.meta.env.BASE_URL)} target="_blank" rel="noopener noreferrer">공개 이용약관</a>
       <a href={publicLegalPath('privacy',import.meta.env.BASE_URL)} target="_blank" rel="noopener noreferrer">공개 개인정보처리방침</a>

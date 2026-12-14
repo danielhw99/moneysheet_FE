@@ -4,7 +4,7 @@ import DailyBudgetExample from './DailyBudgetExample'
 
 export default function DailyBudgetConceptGuide({ kind }: { kind: 'free' | 'budget' }) {
  return <div className="guide-daily-balance guide-daily-concept">
-  <figure><img src={kind === 'free' ? freeImage : budgetImage} alt={kind === 'free' ? 'Daily 예시 화면에서 오늘 여유비 영역을 빨간 네모로 강조' : 'Daily 예시 화면에서 오늘 생활예산 11,000원을 빨간 네모로 강조'} width="1064" height="430"/></figure>
+  <figure><img src={kind === 'free' ? freeImage : budgetImage} alt={kind === 'free' ? 'Daily 예시 화면에서 오늘 여유비 영역을 빨간 네모로 강조' : 'Daily 예시 화면에서 오늘 생활 예산 11,000원을 빨간 네모로 강조'} width="1064" height="430"/></figure>
   <div className="guide-daily-concept-copy">
    {/* Both explanations reserve the same space, so the screenshot stays still. */}
    <section aria-label="오늘 여유비 사용 방법" aria-hidden={kind !== 'free'} inert={kind !== 'free'}>

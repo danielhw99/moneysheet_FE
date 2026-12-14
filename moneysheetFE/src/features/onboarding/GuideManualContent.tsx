@@ -45,7 +45,7 @@ export default function GuideManualContent({ page }: { page: TutorialPage }) {
     </div>
     {transfer && <section className="guide-payment-paths guide-payment-action" aria-label="예산을 Main 계좌로 이동">
      <PaymentArrow/>
-     <p>{page.paymentMode === 'monthStart' ? '지정한 생활 예산비를 Main계좌로 옮겨주세요.' : '1일·11일·21일에 해당 기간의 생활 예산비를 Main계좌로 옮겨주세요.'}</p>
+     <p>{page.paymentMode === 'monthStart' ? '지정한 생활 예산을 Main 계좌로 옮겨 주세요.' : '1일·11일·21일에 해당 기간의 생활 예산을 Main 계좌로 옮겨 주세요.'}</p>
     </section>}
    </div>
   </section>
@@ -53,8 +53,8 @@ export default function GuideManualContent({ page }: { page: TutorialPage }) {
    <div className="guide-account-picture"><span className="guide-account-number">2</span><AccountPicture reserve/><div><strong>고정비·생활 예산 계좌</strong><span>미리 준비해 두는 돈</span></div></div>
    <div className="guide-account-copy">
     <div className="guide-account-role" aria-hidden={transfer}>
-     <h3>고정비와 생활 예산비 관리 계좌</h3>
-     <p>고정비와 식비·생활비에 쓸 돈을 이 계좌에 미리 옮겨두세요.</p>
+     <h3>고정비와 생활 예산 관리 계좌</h3>
+     <p>고정비와 생활 예산에 쓸 돈을 이 계좌에 미리 옮겨두세요.</p>
     </div>
     {transfer && <section className="guide-payment-record" aria-label="고정비 지출 기록">
      <div className="guide-payment-action"><PaymentArrow down/><p>고정비 지출 기록</p></div>

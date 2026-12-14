@@ -60,7 +60,7 @@ export default function QuickBudgetRecommendationScreen({ month, target, onBack,
   <div ref={content} className="quick-recommend-content" style={transfer ? { minHeight: contentHeight.current } : undefined}>
    <div className="quick-recommend-editor" hidden={transfer}>
    <header><h1 ref={heading} tabIndex={-1}>이렇게 편성해 보세요</h1></header>
-   <p className="quick-recommend-edit-hint">하루 동안 소비할 식비와 생활비를 기준으로 편집해보세요.</p>
+   <p className="quick-recommend-edit-hint">하루에 쓸 식비와 생활비를 기준으로 편집해 보세요.</p>
    <fieldset className="quick-recommend-fields" disabled={saving}>
     {([['월 ~ 금 하루 예산', 'weekday'], ['토요일 하루 예산', 'saturday'], ['일요일 하루 예산', 'sunday']] as const).map(([label, key]) => <label key={key} data-day={key}><span>{label.split('하루')[0]}<strong>하루</strong> 예산</span><div><MoneyInput aria-label={label} value={amounts[key]} onValueChange={value => { setAmounts(previous => ({ ...previous, [key]: value })); setFailure('') }} required maxLength={14}/><span>원</span></div></label>)}
    </fieldset>
