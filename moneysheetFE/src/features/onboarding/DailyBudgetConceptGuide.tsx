@@ -12,7 +12,7 @@ export default function DailyBudgetConceptGuide({ kind }: { kind: 'free' | 'budg
     <p>여유비는 오늘 생활 예산을 기반으로 계산합니다. 여유비가 적으면 과소비 상태를 의미해요. 여유비를 늘려보세요.</p>
    </section>
    <section aria-label="오늘 예산 사용 방법" aria-hidden={kind !== 'budget'} inert={kind !== 'budget'}>
-    <p>주중, 토요일, 일요일 하루 생활 예산을 보여줍니다.</p>
+    <h3>정해둔 하루 생활 예산을 보여줍니다.</h3>
     <p className="guide-budget-note">생활 예산을 미리 Main에 입금 해두어, 내가 정해둔 소비량으로 여유비를 계산합니다.</p>
    </section>
   </div>

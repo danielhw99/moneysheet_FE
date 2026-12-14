@@ -47,6 +47,6 @@ it('shares the Daily free-balance screenshot and spending-state explanation',()=
 it('shares the daily budget guide with the revised explanation',()=>{
  render(<GuideManualContent page={tutorialPages.find(page=>page.id==='daily-budget')!}/>)
  expect(screen.getByRole('img',{name:'Daily 예시 화면에서 오늘 생활예산 11,000원을 빨간 네모로 강조'})).toBeInTheDocument()
- expect(screen.getByRole('region',{name:'오늘 예산 사용 방법'})).toHaveTextContent('주중, 토요일, 일요일 하루 생활 예산을 보여줍니다.')
+ expect(screen.getByRole('heading',{name:'정해둔 하루 생활 예산을 보여줍니다.'})).toBeVisible()
  expect(screen.getByText('생활 예산을 미리 Main에 입금 해두어, 내가 정해둔 소비량으로 여유비를 계산합니다.')).toBeInTheDocument()
 })
