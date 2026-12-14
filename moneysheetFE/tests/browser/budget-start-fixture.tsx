@@ -1,5 +1,6 @@
 import Daily from '../../src/features/daily/DailyScreen'
 import Monthly from '../../src/features/monthly/MonthlyScreen'
+import RecordList from '../../src/features/records/RecordList'
 import { InstallPromptProvider } from '../../src/pwa/AutoInstallPrompt'
 import { StrictMode, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -72,6 +73,7 @@ function Preview() {
  const guide = useOnboarding()
  const [ready, setReady] = useState(previewNotice || previewGuide || previewComplete)
  if (previewManual) return <><main className="detail-shell" aria-label="홈 미리보기"><Header title="홈"/><AppSettings openGuide={() => guide?.openManual()}/></main><GuideDialog paymentMode={previewPaymentMode}/></>
+ if (new URLSearchParams(location.search).get('screen') === 'fixed-payment-capture') return <RecordList kind="fixed-pay" initialEntry="new" date={month+'-14'} go={() => {}} changeDate={() => {}}/>
  if (new URLSearchParams(location.search).get('screen') === 'monthly-capture') return <Monthly month={month} go={() => {}} changeMonth={() => {}} showNavigation={false}/>
  if (new URLSearchParams(location.search).get('screen') === 'daily-capture') return <InstallPromptProvider><Daily date={month+'-14'} go={() => {}}/></InstallPromptProvider>
  if (new URLSearchParams(location.search).get('screen') === 'menu') return <main className="detail-shell" aria-label="사용 가이드 위치 촬영"><Header title="홈"/><AppSettings openGuide={() => {}} openCategories={() => {}} openPaymentMethods={() => {}} openFixed={() => {}} openFood={() => {}}/></main>

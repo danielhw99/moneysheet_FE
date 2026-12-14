@@ -122,3 +122,5 @@
 .guide-topic-list button { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; min-height:48px; padding:10px 14px; color:var(--text); text-align:left; }
 .guide-topic-list button .icon { flex-shrink:0; color:var(--secondary); }
 .guide-topic-list button:focus-visible { outline:2px solid var(--primary-dark); outline-offset:-3px; }
+
+.guide-daily-balance .guide-fixed-payment-example { max-width:270px; margin:16px auto 0; }
