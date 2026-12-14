@@ -123,5 +123,7 @@
 .guide-topic-list button .icon { flex-shrink:0; color:var(--secondary); }
 .guide-topic-list button:focus-visible { outline:2px solid var(--primary-dark); outline-offset:-3px; }
 
-.guide-fixed-payment-examples { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; gap:10px; max-width:360px; margin:16px auto 0; }
-.guide-daily-balance .guide-fixed-payment-examples figure { margin:0; }
+.guide-fixed-payment-examples { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:auto auto; gap:8px 10px; max-width:360px; margin:16px auto 0; }
+.guide-daily-balance .guide-fixed-payment-examples figure { display:grid; grid-row:span 2; grid-template-rows:subgrid; min-width:0; margin:0; }
+.guide-fixed-payment-examples img { align-self:center; }
+.guide-daily-balance .guide-fixed-payment-examples figcaption { margin:0; }
