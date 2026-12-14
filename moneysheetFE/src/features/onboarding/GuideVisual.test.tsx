@@ -53,7 +53,7 @@ it('shares the daily budget guide with the revised explanation',()=>{
 
 it('shares the record-add guide with the annotated Daily action',()=>{
  render(<GuideManualContent page={tutorialPages.find(page=>page.id==='record-add')!}/>)
- expect(screen.getByRole('img',{name:'Daily 내역 섹션 오른쪽 아래의 내역 추가 버튼을 빨간 네모로 강조'})).toBeInTheDocument()
+ expect(screen.getByRole('img',{name:'Daily 내역 섹션 전체를 빨간 네모로 강조'})).toBeInTheDocument()
  expect(screen.getByRole('heading',{name:'지출과 입금을 기록해 보세요.'})).toBeVisible()
  expect(screen.getByRole('region',{name:'내역 추가 방법'})).toHaveTextContent('카테고리와 결제수단·입금 방법을 선택한 뒤 저장하면, 해당 날짜의 내역에 표시돼요.')
 })
