@@ -757,3 +757,5 @@
 
 .budget-schedule-date { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
 .budget-schedule-today { padding:4px 8px; border-radius:6px; background:var(--primary-soft); color:var(--primary-dark); font-size:calc(11px + var(--font-size-adjustment,0px)); font-weight:600; }
+
+.budget-start-date-content .budget-next-month-help { margin:10px 0 0; color:var(--secondary); font-size:calc(12px + var(--font-size-adjustment,0px)); font-weight:400; line-height:1.7; }

@@ -50,6 +50,7 @@ export default function DetailedLivingBudgetFlow(props: Props) {
   </form>
  </main>
  const preview = foodStartPreview(month, startDate, food, mode)
+ const fullMonthPreview = foodStartPreview(month, month + '-01', food, mode)
  if (page === 'transfer') return <main className="detail-shell quick-recommend-screen" aria-label="예산 입금 안내" data-step="transfer">
   <button type="button" className="icon-button quick-start-back" aria-label="뒤로가기" disabled={disabled} onClick={() => setPage('payment')}><svg viewBox="0 0 24 24" width="24" height="24" className="icon" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
   <form onSubmit={onSave} noValidate className="quick-recommend-content" style={{minHeight:recommendationHeight.current}}>
@@ -75,7 +76,7 @@ export default function DetailedLivingBudgetFlow(props: Props) {
   <form onSubmit={event => { event.preventDefault(); if(disabled)return; if(!preview || startDate>localDateValue(new Date())){setDateError('생활 예산 시작일을 확인해 주세요.');return} setDateError('');setPage('schedule') }} noValidate className="budget-payment-content budget-start-date-content">
    <h1 ref={heading} tabIndex={-1}>언제부터 예산 책정할까요?</h1>
    <label className="field budget-payment-start"><input type="date" aria-label="생활 예산 시작일" value={startDate} min={month + '-01'} max={localDateValue(new Date())} required disabled={disabled || !startEditable} onChange={event => {setDateError('');setStartDate(event.target.value)}}/></label>
-   {preview && <section className="quick-recommend-summary" aria-label="생활 예산 예상 금액"><span>편성된 월 예산</span><strong>{won(preview.total)}원</strong></section>}
+   {preview && <section className="quick-recommend-summary" aria-label="생활 예산 예상 금액"><span>편성된 월 예산</span><strong>{won(preview.total)}원</strong>{startDate !== month + '-01' && fullMonthPreview && preview.total !== fullMonthPreview.total && <p className="budget-next-month-help">다음달 부터는 {won(fullMonthPreview.total)}원만큼 책정됩니다.</p>}</section>}
    {(dateError || error) && <p className="field-error" role="alert">{dateError || error}</p>}
    <button type="submit" className="primary-button quick-start-complete" disabled={disabled}>다음</button>
   </form>
