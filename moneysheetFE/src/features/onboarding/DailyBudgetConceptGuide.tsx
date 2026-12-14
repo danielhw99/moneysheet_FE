@@ -16,6 +16,6 @@ export default function DailyBudgetConceptGuide({ kind }: { kind: 'free' | 'budg
     <p className="guide-budget-note">생활 예산을 미리 Main에 입금 해두어, 내가 정해둔 소비량으로 여유비를 계산합니다.</p>
    </section>
   </div>
-  <DailyBudgetExample/>
+  <DailyBudgetExample kind={kind}/>
  </div>
 }

@@ -99,3 +99,9 @@
 .guide-daily-concept-copy { display:grid; }
 .guide-daily-concept-copy > section { grid-area:1 / 1; }
 .guide-daily-concept-copy > section[aria-hidden="true"] { visibility:hidden; }
+
+.guide-free-equation-row { grid-template-columns:minmax(0,1.15fr) auto minmax(0,.85fr) auto minmax(0,1.15fr); }
+.guide-free-equation-row > div { min-height:108px; }
+.guide-free-equation-row strong { display:grid; align-items:center; height:30px; line-height:1; font-weight:500; }
+.guide-free-equation-row [data-emphasized="true"] strong { font-size:calc(clamp(12px,4.1vw,18px) + var(--font-size-adjustment,0px)); font-weight:800; }
+.guide-free-equation-row [data-emphasized="true"] > span { font-weight:800; }
