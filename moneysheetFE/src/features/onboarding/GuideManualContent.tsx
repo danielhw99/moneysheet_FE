@@ -11,7 +11,9 @@ function AccountPicture({ reserve = false }: { reserve?: boolean }) {
 }
 
 function PaymentArrow({ down = false }: { down?: boolean }) {
- return <svg data-direction={down ? "down" : "up"} viewBox="0 0 20 64" width="20" height="64" fill="none" aria-hidden="true"><path d={down ? "M10 5v54m-7-8 7 8 7-8" : "M10 59V5M3 13l7-8 7 8"} stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+ return <svg className={down ? 'guide-broad-arrow' : 'guide-broad-arrow guide-account-to-main-arrow'} data-direction={down ? 'down' : 'up'} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+  <path d={down ? 'M14 0H86V65H100L50 100 0 65H14Z' : 'M50 0 100 26H86V100H14V26H0Z'} fill="currentColor"/>
+ </svg>
 }
 
 export default function GuideManualContent({ page }: { page: TutorialPage }) {
@@ -29,7 +31,7 @@ export default function GuideManualContent({ page }: { page: TutorialPage }) {
      <p>평소 결제하고 입출금하는 계좌를 <strong>Main 계좌</strong>로 사용</p>
     </div>
     {transfer && <section className="guide-payment-paths guide-payment-action" aria-label="예산을 Main 계좌로 이동">
-     <svg className="guide-account-to-main-arrow" data-direction="up" viewBox="0 0 20 100" preserveAspectRatio="none" fill="none" aria-hidden="true"><path d="M10 98V2M3 9l7-7 7 7" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke"/><circle cx="10" cy="98" r="2" fill="currentColor"/></svg>
+     <PaymentArrow/>
      <p>{page.paymentMode === 'monthStart' ? '지정한 생활 예산비를 Main계좌로 옮겨주세요.' : '1일·11일·21일에 해당 기간의 생활 예산비를 Main계좌로 옮겨주세요.'}</p>
     </section>}
    </div>
