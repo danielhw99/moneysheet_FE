@@ -56,7 +56,7 @@ it('opens the new account manual and reuses it when reopened', () => {
  expect(screen.getByRole('heading',{name:'정산할 돈을 메모해요'})).toBeVisible()
  expect(finish).not.toHaveBeenCalled()
  fireEvent.click(screen.getByRole('button',{name:'다음'}))
- expect(screen.getByRole('heading',{name:'고정비 기록',exact:true})).toBeVisible()
+ expect(screen.getByRole('heading',{name:'고정비 기록'})).toBeVisible()
  expect(screen.getByRole('heading',{name:'등록한 고정비 지출 기록'})).toBeVisible()
  expect(finish).not.toHaveBeenCalled()
  fireEvent.click(screen.getByRole('button',{name:'다음'}))
