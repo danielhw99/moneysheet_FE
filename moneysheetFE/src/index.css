@@ -766,3 +766,8 @@
 .budget-reminder-checkbox { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:44px; }
 .budget-reminder-checkbox label { cursor:pointer; }
 .budget-reminder-checkbox input { width:18px; height:18px; flex-shrink:0; accent-color:var(--primary-dark); }
+
+/* Keep both guide frames inside the dialog during horizontal transitions. */
+.guide-slide-viewport { position:relative; overflow-x:clip; isolation:isolate; }
+.guide-manual-viewport { display:flex; flex:1; min-height:0; }
+.guide-slide-frame { display:flex; flex-direction:column; width:100%; min-height:0; }
