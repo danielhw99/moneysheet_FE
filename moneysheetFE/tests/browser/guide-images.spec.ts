@@ -12,6 +12,8 @@ async function decodedImages(page: Page) {
 for(const theme of ['light','dark','retro']) {
  test(`guide screenshots decode in the complete tutorial and manual (${theme})`, async ({page}) => {
   test.setTimeout(60000)
+  // Image publication checks use stable frames; guide-motion.spec covers animation.
+  await page.emulateMedia({reducedMotion:'reduce'})
   await page.setViewportSize({width:390,height:844})
   await page.addInitScript(value => {localStorage.setItem('moneysheet.theme',value);localStorage.setItem('moneysheet.fontSizeStep','3')},theme)
   await page.goto('/tests/browser/budget-start.html?screen=guide')

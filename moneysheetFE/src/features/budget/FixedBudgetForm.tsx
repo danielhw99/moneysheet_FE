@@ -2,7 +2,7 @@ import ClearableInput from '../../components/ClearableInput'
 import { useUnsavedChanges } from '../../navigation/BackNavigation'
 import { budgetAmount } from './budgetInput'
 import MoneyInput from '../../components/MoneyInput'
-import { useState } from 'react'
+import { useState, type Ref } from 'react'
 import type { BudgetItemInput } from '../../data/models'
 import type { BudgetItemSummary } from '../../data/MoneySheetDataAccess'
 import { useDataAccess, errorMessage } from '../../data/DataProvider'
@@ -12,8 +12,8 @@ import QueryStatus from '../../components/QueryStatus'
 import { won } from '../../utils/money'
 import { createWriteAttempt, type CreateOptions } from '../../data/writeAttempt'
 
-export default function FixedBudgetForm({ item, refreshing, loadError, retry, onSave, onDelete, onCancel }: {
-  item?: BudgetItemSummary; refreshing: boolean; loadError: string; retry: () => void; onSave: (input: BudgetItemInput, options?: CreateOptions) => Promise<void>;
+export default function FixedBudgetForm({ item, refreshing, loadError, retry, onSave, onDelete, onCancel, motionRef }: {
+  motionRef?: Ref<HTMLElement>; item?: BudgetItemSummary; refreshing: boolean; loadError: string; retry: () => void; onSave: (input: BudgetItemInput, options?: CreateOptions) => Promise<void>;
   onDelete: () => Promise<void>; onCancel: () => void;
 }) {
   const { pending } = useDataAccess()
@@ -49,7 +49,7 @@ export default function FixedBudgetForm({ item, refreshing, loadError, retry, on
     try { await onDelete() } catch (error) { setError(errorMessage(error)) }
   }
   return (
-    <main className="detail-shell">
+    <main ref={motionRef} className="detail-shell">
       <Header title={item ? '고정지출 예산 편집' : '고정지출 예산 추가'} onBack={() => { if (!pending) onCancel() }} />
       <QueryStatus loading={refreshing} error={loadError} retry={retry} quietLoading />
       <form className="record-form fixed-budget-form" onSubmit={submit} noValidate>

@@ -51,6 +51,7 @@ test('retro banners in home and Daily open display settings',async({page})=>{
  await expect(page.locator('.promo-home')).toHaveCount(0)
  await page.getByRole('button',{name:'Daily',exact:true}).tap()
  await expect(page.locator('.daily-content')).toBeVisible()
+ await expect(page.locator('[data-slide-snapshot]')).toHaveCount(0)
  const area=await page.locator('.daily-fixed-area').boundingBox(),banner=await page.locator('.promo-daily').boundingBox()
  expect(banner!.width/area!.width).toBeGreaterThan(.20);expect(banner!.width/area!.width).toBeLessThan(.27)
  const dots=(await page.locator('.promo-daily .promo-controls').boundingBox())!

@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test'
-test('email signup keeps verified input when returning from the nickname step',async({page})=>{
+test('email signup preserves the profile when exit is cancelled',async({page})=>{
  let signupWrites=0
  await page.route('http://127.0.0.1:18444/api/v{1,2}/**',route=>{
   const path=new URL(route.request().url()).pathname
@@ -21,6 +21,6 @@ test('email signup keeps verified input when returning from the nickname step',a
   await page.getByLabel('비밀번호',{exact:true}).fill('password1234');await page.getByLabel('비밀번호 확인',{exact:true}).fill('password1234');await expect(next).toBeEnabled()
   await expect(page.getByRole('button',{name:'Google로 시작하기'})).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
   await next.tap();await expect(page.getByLabel('닉네임',{exact:true})).toBeVisible();expect(signupWrites).toBe(0)
-  await page.getByRole('button',{name:'뒤로가기',exact:true}).tap();await expect(email).toHaveValue('person@example.com');await expect(page.getByLabel('비밀번호',{exact:true})).toHaveValue('password1234');await expect(next).toBeEnabled();await expect(page.getByText('이메일 인증이 완료됐어요.')).toBeVisible()
+  await page.getByRole('button',{name:'뒤로가기',exact:true}).tap();await expect(page.getByRole('dialog',{name:'Moneysheet를 정말 나가겠습니까?'})).toBeVisible();await page.getByRole('button',{name:'계속 사용',exact:true}).tap();await expect(page.getByLabel('닉네임',{exact:true})).toBeVisible();expect(signupWrites).toBe(0)
  }
 })

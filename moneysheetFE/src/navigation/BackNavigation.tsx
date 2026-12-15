@@ -6,6 +6,8 @@ const Context = createContext<Register | null>(null)
 const NavigationContext = createContext<((action: () => void) => void) | null>(null)
 const navigateImmediately = (action: () => void) => action()
 export function useConfirmNavigation() { return useContext(NavigationContext) ?? navigateImmediately }
+const ExitContext = createContext<(() => void) | null>(null)
+export function useRequestExit() { return useContext(ExitContext) ?? (() => {}) }
 const MARK = 'moneysheetBackGuard'
 type NativeCloseWatcher = EventTarget & {destroy:()=>void}
 type CloseSupport = {CloseWatcher?:new()=>NativeCloseWatcher}
@@ -17,7 +19,7 @@ export function useUnsavedChanges(dirty: boolean) {
  useLayoutEffect(()=>register?.(key.current,dirty),[register,dirty])
 }
 
-export function BackNavigation({children,root,busy,onHome}:{children:ReactNode;root:boolean;busy:boolean;onHome:()=>void}) {
+export function BackNavigation({children,root,busy,onHome,beforeExit}:{children:ReactNode;root:boolean;busy:boolean;onHome:()=>void;beforeExit?:()=>Promise<boolean>}) {
  const dirty=useRef(new Set<symbol>())
  const replay=useRef(false),leaving=useRef(false)
  const current=useRef({root,busy,onHome})
@@ -46,7 +48,7 @@ export function BackNavigation({children,root,busy,onHome}:{children:ReactNode;r
    if(replay.current || !(event.target instanceof Element))return
    const button=event.target.closest<HTMLButtonElement>('button')
    if(!button || button.disabled || button.closest('dialog'))return
-   const back=button.getAttribute('aria-label')==='뒤로가기'
+   const back=button.getAttribute('aria-label')==='뒤로가기'||button.hasAttribute('data-back-navigation')
    if(back && button.closest('[data-back-preserves-input="true"]'))return
    const navigation=button.hasAttribute('data-discard-input') || back || button.closest('.bottom-nav, .date-strip, .category-direction-tabs') || (button.closest('form') && button.textContent?.trim()==='취소')
    if(!navigation || !dirty.current.size)return
@@ -63,7 +65,7 @@ export function BackNavigation({children,root,busy,onHome}:{children:ReactNode;r
    if(dialog){const cancel=new Event('cancel',{cancelable:true});if(dialog.dispatchEvent(cancel))dialog.close();return}
    const menu=document.querySelector<HTMLElement>('.app-settings-dropdown, .home-quick-options')
    if(menu){menu.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));return}
-   const header=document.querySelector<HTMLButtonElement>('button[aria-label="뒤로가기"]')
+   const header=Array.from(document.querySelectorAll<HTMLButtonElement>('button[aria-label="뒤로가기"], button[data-back-navigation]')).find(button=>!button.closest('[hidden], [inert]'))
    if(header){header.click();return}
    request(()=>{if(current.current.root)setExitOpen(true);else current.current.onHome()})
   }
@@ -90,11 +92,13 @@ export function BackNavigation({children,root,busy,onHome}:{children:ReactNode;r
   return()=>{active=false;observer.disconnect();watcher.current?.destroy();watcher.current=null;resumeNative.current=null;window.clearTimeout(exitTimer.current);document.removeEventListener('click',click,true);window.removeEventListener('popstate',pop);window.removeEventListener('beforeunload',unload)}
  },[request])
  const value=useMemo(()=>register,[register])
- return <Context.Provider value={value}><NavigationContext.Provider value={request}>{children}
+ return <Context.Provider value={value}><NavigationContext.Provider value={request}><ExitContext.Provider value={()=>{if(!busy&&!leaving.current)request(()=>setExitOpen(true))}}>{children}
   {notice && <p className="exit-notice" role="status">{notice} <button type="button" className="text-button" onClick={()=>{leaving.current=false;setNotice('');resumeNative.current?.()}}>계속 사용</button></p>}
   <FeedbackDialog open={!!leaveAction} confirmDisabled={busy} mode="confirm" title="작성 중인 내용이 있어요" description="저장하지 않은 변경사항은 사라집니다. 나가시겠어요?" cancelLabel="계속 작성" confirmLabel="나가기" onClose={()=>setLeaveAction(null)} onConfirm={()=>leaveAction?.()}/>
-  <FeedbackDialog open={exitOpen} confirmDisabled={busy} mode="confirm" title="Moneysheet를 정말 나가겠습니까?" description="" cancelLabel="계속 사용" confirmLabel="종료" onClose={()=>setExitOpen(false)} onConfirm={()=>{
+  <FeedbackDialog open={exitOpen} confirmDisabled={busy} mode="confirm" title="Moneysheet를 정말 나가겠습니까?" description="" cancelLabel="계속 사용" confirmLabel="종료" onClose={()=>setExitOpen(false)} onConfirm={async()=>{
    if(current.current.busy || leaving.current)return
+   if(beforeExit && !await beforeExit())throw new Error('Google 가입을 취소하지 못했어요. 다시 시도해 주세요.')
+   if(leaving.current)return
    leaving.current=true
    watcher.current?.destroy();watcher.current=null
    setExitOpen(false)
@@ -110,5 +114,5 @@ export function BackNavigation({children,root,busy,onHome}:{children:ReactNode;r
     exitTimer.current=window.setTimeout(()=>{if(!window.closed)setNotice('브라우저의 탭 닫기 또는 뒤로가기로 나갈 수 있어요.')},500)
    }
   }}/>
- </NavigationContext.Provider></Context.Provider>
+ </ExitContext.Provider></NavigationContext.Provider></Context.Provider>
 }

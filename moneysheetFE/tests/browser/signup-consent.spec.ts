@@ -27,6 +27,6 @@ test('signup consent is centered, directly selectable and cancelable on mobile t
   await expect(page.getByRole('dialog')).toHaveCount(1)
   await expect(consent.getByRole('checkbox',{name:/만 14세/})).toBeChecked();await expect(next).toBeEnabled();await next.tap()
   await expect(consent).toHaveCount(0);await expect(page.getByLabel('이메일',{exact:true})).toBeVisible();await expect(page.getByRole('checkbox',{name:/만 14세/})).toHaveCount(0)
-  await page.getByRole('button',{name:'뒤로가기',exact:true}).tap();await signup.tap();await expect(next).toBeDisabled();await page.touchscreen.tap(2,2);await expect(consent).toHaveCount(0);await expect(signup).toBeFocused()
+  await page.getByRole('button',{name:'뒤로가기',exact:true}).tap();await expect(page.getByRole('dialog',{name:'Moneysheet를 정말 나가겠습니까?'})).toBeVisible();await page.getByRole('button',{name:'계속 사용',exact:true}).tap();await expect(page.getByLabel('이메일',{exact:true})).toBeVisible();await page.goto('/');await signup.tap();await expect(next).toBeDisabled();await page.touchscreen.tap(2,2);await expect(consent).toHaveCount(0);await expect(signup).toBeFocused()
  }
 })

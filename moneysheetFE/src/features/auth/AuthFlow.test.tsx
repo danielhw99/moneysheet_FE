@@ -1,7 +1,9 @@
+import {mockDialog} from '../../test/mockDialog'
 import {act,fireEvent,render,screen} from '@testing-library/react'
 import {afterEach,beforeEach,expect,it,vi} from 'vitest'
 import AuthFlow from './AuthFlow'
 import {setTheme} from '../../theme/theme'
+mockDialog()
 const auth=vi.hoisted(()=>({busy:false,notice:''}))
 vi.mock('./AuthProvider',()=>({useAuth:()=>auth}))
 vi.mock('./EmailSignupScreen',()=>({emptyEmailSignupDraft:{email:'',password:'',confirmation:'',verificationToken:'',verificationExpiresAt:''},default:()=> <section aria-label="signup form"/>}))
@@ -10,10 +12,20 @@ vi.mock('./EmailLoginScreen',()=>({default:({onSignup}:{onSignup:()=>void})=><se
 vi.mock('./SignupConsentDialog',()=>({default:({onClose,onContinue}:{onClose:()=>void;onContinue:(value:unknown)=>void})=><section aria-label="signup consent"><button onClick={onClose}>cancel consent</button><button onClick={()=>onContinue({termsAgreed:true,privacyAgreed:true,ageConfirmed:true})}>accept consent</button></section>}))
 beforeEach(()=>{auth.busy=false;auth.notice='';window.history.replaceState(null,'','/');setTheme('light')})
 afterEach(()=>{setTheme('light');window.history.replaceState(null,'','/')})
-it('starts with only the brand and two entry actions and permits returning from either form',()=>{
- render(<AuthFlow/>);expect(screen.getByRole('heading',{name:'머니시트 Moneysheet'})).toBeInTheDocument();expect(screen.getAllByRole('button')).toHaveLength(2);
- fireEvent.click(screen.getByRole('button',{name:'회원가입'}));expect(screen.queryByRole('region',{name:'signup form'})).not.toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'cancel consent'}));expect(screen.getByRole('main',{name:'머니시트 시작'})).toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'회원가입'}));fireEvent.click(screen.getByRole('button',{name:'accept consent'}));expect(screen.getByRole('region',{name:'signup form'})).toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'뒤로가기'}));
- fireEvent.click(screen.getByRole('button',{name:'로그인'}));expect(screen.getByRole('region',{name:'login choice'})).toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'email choice'}));expect(screen.getByRole('region',{name:'login form'})).toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'switch form'}));expect(screen.queryByRole('region',{name:'signup form'})).not.toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'accept consent'}));expect(screen.getByRole('region',{name:'signup form'})).toBeInTheDocument()
+it('keeps signup on its current screen after cancelling exit',()=>{
+ render(<AuthFlow/>);expect(screen.getAllByRole('button')).toHaveLength(2)
+ fireEvent.click(screen.getByRole('button',{name:'회원가입'}));fireEvent.click(screen.getByRole('button',{name:'accept consent'}))
+ fireEvent.click(screen.getByRole('button',{name:'뒤로가기'}))
+ expect(screen.getByRole('dialog',{name:'Moneysheet를 정말 나가겠습니까?'})).toBeInTheDocument()
+ fireEvent.click(screen.getByRole('button',{name:'계속 사용'}))
+ expect(screen.getByRole('region',{name:'signup form'})).toBeInTheDocument()
+})
+it('requests exit from email login for both header and system Back',()=>{
+ render(<AuthFlow/>);fireEvent.click(screen.getByRole('button',{name:'로그인'}));fireEvent.click(screen.getByRole('button',{name:'email choice'}))
+ fireEvent.click(screen.getByRole('button',{name:'뒤로가기'}));expect(screen.getByRole('dialog')).toBeInTheDocument()
+ fireEvent.click(screen.getByRole('button',{name:'계속 사용'}))
+ act(()=>window.dispatchEvent(new PopStateEvent('popstate')));expect(screen.getByRole('dialog')).toBeInTheDocument()
+ fireEvent.click(screen.getByRole('button',{name:'계속 사용'}));expect(screen.getByRole('region',{name:'login form'})).toBeInTheDocument()
 })
 it('blocks entry and backward navigation while authentication is pending',()=>{
  const view=render(<AuthFlow/>);auth.busy=true;view.rerender(<AuthFlow/>);expect(screen.getByRole('button',{name:'로그인'})).toBeDisabled();expect(screen.getByRole('button',{name:'회원가입'})).toBeDisabled();

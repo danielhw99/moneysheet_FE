@@ -1,3 +1,6 @@
+import {mockDialog} from '../../test/mockDialog'
+import {BackNavigation} from '../../navigation/BackNavigation'
+import {OnboardingProvider} from '../onboarding/OnboardingProvider'
 import { selectChoice } from '../../test/selectChoice'
 import { openDaily, openPayment, backToDaily, backToFixed, finishSetup } from '../../test/budgetSetupFlow'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
@@ -7,6 +10,7 @@ import { createMockDataAccess } from '../../data/mock/createMockDataAccess'
 import { currentMonth } from '../../utils/date'
 import BudgetSetupScreen from './BudgetSetupScreen'
 
+mockDialog()
 function start(copied=false) {
  const api=createMockDataAccess(),done=vi.fn(),cancel=vi.fn()
  api.prepareBudget=vi.fn().mockResolvedValue({month:currentMonth(),status:'draft',livingBudgetStartDateEditable:true,copiedFromMonth:copied?'2026-10':null,items:copied?[{id:'51',name:'월세',categoryId:null,amount:10000}]:[],livingBudgetStartDate:currentMonth()+'-01',livingBudget:{paymentMode:'threeInstallments',weekday:null,saturday:null,sunday:null}})
@@ -92,4 +96,31 @@ it('returns through the detailed pages before cancelling the fixed-cost page',as
  const {cancel}=start();await screen.findByRole('button',{name:'다음'});next();openDaily();openPayment()
  backToFixed();expect(cancel).not.toHaveBeenCalled();expect(screen.getByRole('region',{name:'고정비 설정'})).toBeVisible()
  fireEvent.click(screen.getByRole('button',{name:'뒤로가기'}));expect(cancel).toHaveBeenCalledOnce()
+})
+
+it('returns onboarding detailed setup to the choice and keeps fixed and daily drafts on reentry',async()=>{
+ const id='back-setup-135';localStorage.removeItem(`moneysheet:onboarding:v1:${id}`);localStorage.removeItem(`moneysheet:onboarding:v1:${id}:welcome`)
+ const api=createMockDataAccess(),cancel=vi.fn(),done=vi.fn()
+ api.prepareBudget=vi.fn().mockResolvedValue({month:currentMonth(),status:'draft',livingBudgetStartDateEditable:true,copiedFromMonth:null,items:[],livingBudgetStartDate:currentMonth()+'-01',livingBudget:{paymentMode:'threeInstallments',weekday:null,saturday:null,sunday:null}})
+ api.setupBudget=vi.fn()
+ render(<DataProvider implementation={api}><OnboardingProvider userId={id}><BackNavigation root busy={false} onHome={vi.fn()}><BudgetSetupScreen month={currentMonth()} onDone={done} onCancel={cancel}/></BackNavigation></OnboardingProvider></DataProvider>)
+ fireEvent.click(await screen.findByRole('button',{name:'예산 상세 설정'}))
+ expect(screen.getByRole('heading',{name:/매월 일정하게 나가는/})).toHaveFocus()
+ fireEvent.click(screen.getByRole('button',{name:'+ 고정비 추가'}));fireEvent.change(screen.getByLabelText('항목명'),{target:{value:'월세'}});fireEvent.change(screen.getByLabelText('예산 금액'),{target:{value:'100000'}})
+ next();fireEvent.change(screen.getByRole('textbox',{name:'한 달 생활 예산을 적어주세요'}),{target:{value:'330000'}});next()
+ fireEvent.change(screen.getByRole('textbox',{name:'월 ~ 금 하루 예산'}),{target:{value:'12000'}})
+ backToFixed();act(()=>window.dispatchEvent(new PopStateEvent('popstate')))
+ expect(screen.getByRole('button',{name:'빠른 시작'})).toHaveFocus();expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+ fireEvent.click(screen.getByRole('button',{name:'예산 상세 설정'}));expect(screen.getByLabelText('항목명')).toHaveValue('월세');next();next()
+ expect(screen.getByRole('textbox',{name:'월 ~ 금 하루 예산'})).toHaveValue('12,000')
+ expect(api.prepareBudget).toHaveBeenCalledOnce();expect(api.setupBudget).not.toHaveBeenCalled();expect(done).not.toHaveBeenCalled();expect(cancel).not.toHaveBeenCalled()
+})
+
+it('uses the original cancel destination for an existing user instead of showing onboarding choices',async()=>{
+ const id='back-monthly-135';localStorage.setItem(`moneysheet:onboarding:v1:${id}`,'done')
+ const api=createMockDataAccess(),cancel=vi.fn()
+ api.prepareBudget=vi.fn().mockResolvedValue({month:currentMonth(),status:'draft',livingBudgetStartDateEditable:true,copiedFromMonth:'2026-10',items:[],livingBudgetStartDate:currentMonth()+'-01',livingBudget:{paymentMode:'monthStart',weekday:11000,saturday:11000,sunday:11000}})
+ render(<DataProvider implementation={api}><OnboardingProvider userId={id}><BudgetSetupScreen month={currentMonth()} onDone={vi.fn()} onCancel={cancel}/></OnboardingProvider></DataProvider>)
+ await screen.findByRole('button',{name:'다음'});await waitFor(()=>expect(api.prepareBudget).toHaveBeenCalledOnce())
+ fireEvent.click(screen.getByRole('button',{name:'뒤로가기'}));expect(cancel).toHaveBeenCalledOnce();expect(screen.queryByRole('button',{name:'빠른 시작'})).not.toBeInTheDocument()
 })

@@ -33,3 +33,14 @@ it('locks signup after an uncertain result and sends the user to login',async()=
 it('returns to email verification when the server rejects its proof',async()=>{
  const onReverify=vi.fn();auth.signup.mockRejectedValueOnce(new ApiError(400,'VALIDATION','expired',[{field:'verificationToken',message:'expired'}]));render(<Harness onReverify={onReverify}/>);fireEvent.change(screen.getByLabelText('닉네임'),{target:{value:'Name'}});fireEvent.click(screen.getByRole('button',{name:'가입 완료'}));await waitFor(()=>expect(onReverify).toHaveBeenCalledTimes(1))
 })
+
+it('offers re-verification for missing and expired verification while blocking signup',()=>{
+ const onReverify=vi.fn()
+ const props={consent:{termsAgreed:true,privacyAgreed:true,ageConfirmed:true},nickname:'Kept',setNickname:vi.fn(),file:null,setFile:vi.fn(),onReverify,onLogin:vi.fn()}
+ const view=render(<SignupProfileScreen {...props} draft={{...draft,verificationExpiresAt:new Date(Date.now()-1000).toISOString()}}/> )
+ expect(screen.getByRole('button',{name:'가입 완료'})).toBeDisabled()
+ fireEvent.click(screen.getByRole('button',{name:'이메일 재인증'}));expect(onReverify).toHaveBeenCalledOnce()
+ view.rerender(<SignupProfileScreen {...props} draft={{...draft,verificationToken:''}}/>)
+ expect(screen.getByRole('button',{name:'이메일 재인증'})).toBeEnabled()
+ expect(auth.signup).not.toHaveBeenCalled()
+})

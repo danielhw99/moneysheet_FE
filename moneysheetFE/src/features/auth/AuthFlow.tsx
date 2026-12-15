@@ -1,3 +1,4 @@
+import {BackNavigation,useRequestExit} from '../../navigation/BackNavigation'
 import {useCallback,useRef,useState} from 'react'
 import Icon from '../../components/Icon'
 import {clearGoogleSignupConsent} from './googleSignupConsent'
@@ -11,15 +12,22 @@ import SignupConsentDialog,{type SignupConsent} from './SignupConsentDialog'
 
 type EntryScreen='start'|'login'|'email-login'|'signup'|'profile'
 export default function AuthFlow(){
- const auth=useAuth(),theme=useTheme()
+ const auth=useAuth(),[googleBusy,setGoogleBusy]=useState(false)
+ const cancel=useRef<(()=>Promise<boolean>)|null>(null)
+ const registerCancel=useCallback((action:(()=>Promise<boolean>)|null)=>{cancel.current=action},[])
+ return <BackNavigation root busy={auth.busy||googleBusy} onHome={()=>{}} beforeExit={async()=>{
+  if(cancel.current&&!await cancel.current())return false
+  clearGoogleSignupConsent();return true
+ }}><AuthEntry googleBusy={googleBusy} onGoogleBusyChange={setGoogleBusy} registerCancel={registerCancel}/></BackNavigation>
+}
+function AuthEntry({googleBusy,onGoogleBusyChange,registerCancel}:{googleBusy:boolean;onGoogleBusyChange:(value:boolean)=>void;registerCancel:(action:(()=>Promise<boolean>)|null)=>void}){
+ const auth=useAuth(),theme=useTheme(),requestExit=useRequestExit()
  const [screen,setScreen]=useState<EntryScreen>(()=>{
   const callback=new URLSearchParams(window.location.search).get('google')
   return callback==='login'||callback==='account'?'login':auth.notice?'email-login':'start'
  })
  const [nickname,setNickname]=useState(''),[file,setFile]=useState<File|null>(null)
  const [draft,setDraft]=useState(emptyEmailSignupDraft),[verificationRevision,setVerificationRevision]=useState(0)
- const googleCancel=useRef<(()=>Promise<boolean>)|null>(null)
- const registerGoogleCancel=useCallback((action:(()=>Promise<boolean>)|null)=>{googleCancel.current=action},[])
  const consentOpener=useRef<HTMLElement|null>(null),back=useRef<HTMLButtonElement>(null)
  const [consentOpen,setConsentOpen]=useState(false),[consent,setConsent]=useState<SignupConsent>()
  const go=(next:EntryScreen,opener?:HTMLElement)=>{if(auth.busy)return;if(next==='signup'&&screen==='profile'){setDraft(previous=>({...previous,verificationToken:'',verificationExpiresAt:''}));setVerificationRevision(value=>value+1);setScreen('signup');return}if(next==='signup'){clearGoogleSignupConsent();setConsent(undefined);consentOpener.current=opener??(document.activeElement instanceof HTMLButtonElement?document.activeElement:back.current);setConsentOpen(true);return}clearGoogleSignupConsent();setConsent(undefined);setScreen(next)}
@@ -32,10 +40,10 @@ export default function AuthFlow(){
   </div>
  </main>{consentDialog}</>
  return <div className="auth-entry" data-auth-view={screen}>
-  <button ref={back} type="button" className="icon-button auth-entry-back" aria-label="뒤로가기" disabled={auth.busy} onClick={async()=>{if(auth.busy)return;if(googleCancel.current&&!await googleCancel.current())return;if(screen==='profile')setScreen('signup');else if(screen==='email-login')go('login');else go('start')}}><Icon name="back"/></button>
-  {(screen==='signup'||screen==='profile')&&<div className="auth-signup-step" hidden={screen!=='signup'}><EmailSignupScreen consent={consent} onCancelSignupReady={registerGoogleCancel} draft={draft} onChange={setDraft} verificationRevision={verificationRevision} onNext={()=>setScreen('profile')} onLogin={()=>go('login')}/></div>}
+  <button ref={back} type="button" className="icon-button auth-entry-back" aria-label="뒤로가기" disabled={auth.busy||googleBusy} onClick={requestExit}><Icon name="back"/></button>
+  {(screen==='signup'||screen==='profile')&&<div className="auth-signup-step" hidden={screen!=='signup'}><EmailSignupScreen consent={consent} onCancelSignupReady={registerCancel} onGoogleBusyChange={onGoogleBusyChange} draft={draft} onChange={setDraft} verificationRevision={verificationRevision} onNext={()=>setScreen('profile')} onLogin={()=>go('login')}/></div>}
   {screen==='profile'&&<SignupProfileScreen draft={draft} consent={consent} nickname={nickname} setNickname={setNickname} file={file} setFile={setFile} onReverify={()=>go('signup')} onLogin={()=>{setDraft(emptyEmailSignupDraft);setFile(null);setScreen('email-login')}}/>}
-  {screen==='login'&&<LoginChoiceScreen onCancelSignupReady={registerGoogleCancel} onEmail={()=>go('email-login')} onSignup={()=>go('signup')}/>}
+  {screen==='login'&&<LoginChoiceScreen onCancelSignupReady={registerCancel} onGoogleBusyChange={onGoogleBusyChange} onEmail={()=>go('email-login')} onSignup={()=>go('signup')}/>}
   {screen==='email-login'&&<EmailLoginScreen onSignup={()=>go('signup')}/>}
   {consentDialog}
  </div>

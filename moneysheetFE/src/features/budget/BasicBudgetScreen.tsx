@@ -1,3 +1,4 @@
+import {useSlideMotion} from '../../navigation/useSlideMotion'
 import LivingBudgetPaymentHelp from './LivingBudgetPaymentHelp'
 import { useUnsavedChanges } from '../../navigation/BackNavigation'
 import { useOnboarding } from '../onboarding/OnboardingProvider'
@@ -17,7 +18,7 @@ import FixedBudgetForm from './FixedBudgetForm'
 import { currentMonth } from '../../utils/date'
 import { won } from '../../utils/money'
 
-export default function BasicBudget({ go, month, locked, setLocked }: { go: (s: Screen) => void; month: string; locked: boolean; setLocked: (locked: boolean) => void }) {
+export default function BasicBudget({ go, month, locked, setLocked, onCancelSetup }: { go: (s: Screen) => void; month: string; locked: boolean; setLocked: (locked: boolean) => void; onCancelSetup?: () => void }) {
   const { pending, mutate } = useDataAccess()
   const guide = useOnboarding()
   const query = useDataQuery(`budget:${month}`, api => api.getBudget(month))
@@ -45,6 +46,7 @@ export default function BasicBudget({ go, month, locked, setLocked }: { go: (s: 
     } catch (error) { setSaveError(errorMessage(error)) }
   }
   const [editing, setEditing] = useState<BudgetItemSummary | 'new' | null>(null)
+  const transitionRef=useSlideMotion<HTMLElement>(editing?'editor':'list',()=>editing?'forward':'back')
   const [, refreshMonth] = useState(currentMonth)
   const pastMonth = month < currentMonth()
   const futureMonth = month > currentMonth()
@@ -54,10 +56,10 @@ export default function BasicBudget({ go, month, locked, setLocked }: { go: (s: 
     if (month < nowMonth) { refreshMonth(nowMonth); return }
     if (!readOnly) setEditing(item)
   }
-  if (setup) return <BudgetSetupScreen month={month} onDone={(saved) => { if(saved)guide?.finishSetup(); setSetup(false); query.retry() }} onCancel={() => go('monthly')} />
+  if (setup) return <BudgetSetupScreen month={month} onDone={(saved) => { if(saved)guide?.finishSetup(); setSetup(false); query.retry() }} onCancel={onCancelSetup ?? (() => go('monthly'))} />
   if (!budget && query.errorCode === 'BUDGET_NOT_READY') return <main className="detail-shell"><Header title="기본지출" onBack={() => go('monthly')} /><p className="notice">{month === currentMonth() ? '예산 설정을 준비하고 있어요…' : '이 월에는 완료된 예산이 없어요. 현재 월에서 예산을 설정해 주세요.'}</p></main>
   if (!budget) return <main className="detail-shell"><Header title="기본지출" onBack={() => go('monthly')} /><QueryStatus {...query} /></main>
-  if (editing) return <FixedBudgetForm item={editing === 'new' ? undefined : editing} refreshing={query.loading} loadError={query.error} retry={query.retry}
+  if (editing) return <FixedBudgetForm motionRef={transitionRef} item={editing === 'new' ? undefined : editing} refreshing={query.loading} loadError={query.error} retry={query.retry}
     onCancel={() => setEditing(null)} onDelete={async () => {
       if (locked || month !== currentMonth()) throw new Error('예산 잠금·지난달 여부를 확인해 주세요.')
       if (editing !== 'new') await mutate(api => api.deleteBudgetItem(month, editing.id))
@@ -68,7 +70,7 @@ export default function BasicBudget({ go, month, locked, setLocked }: { go: (s: 
       setEditing(null)
     }} />
   return (
-    <main className="detail-shell budget-detail">
+    <main ref={transitionRef} className="detail-shell budget-detail">
       <Header title="기본지출" onBack={() => go('monthly')} />
       <QueryStatus {...query} quietLoading />
       <div className="sub-month">{month.replace('-', '.')} {pastMonth || futureMonth ? <span>{pastMonth?'지난달 · 조회 전용':'미래 월 · 조회 전용'}</span> : <button className={`lock-button budget-lock-toggle ${locked ? 'locked' : ''}`} disabled={pastMonth || futureMonth || pending || query.loading || !!query.error} aria-pressed={locked} aria-label={locked ? '예산 잠금 해제' : '예산 잠금'} onClick={() => { setSaveError(''); setLocked(!locked) }}><Icon name={locked ? 'lock' : 'unlock'} size={17} /><span>{locked?'예산 잠금':'편집 중'}</span></button>}</div>
