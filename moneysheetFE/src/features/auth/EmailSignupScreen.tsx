@@ -1,12 +1,14 @@
+import ClearableInput from '../../components/ClearableInput'
 import {useCallback,useState} from 'react'
 import Icon from '../../components/Icon'
 import {useAuth} from './AuthProvider'
 import EmailVerificationFields from './EmailVerificationFields'
 import GoogleAuthEntry from './GoogleAuthEntry'
+import type {SignupConsent} from './SignupConsentDialog'
 
 export type EmailSignupDraft={email:string;password:string;confirmation:string;verificationToken:string;verificationExpiresAt:string}
 export const emptyEmailSignupDraft:EmailSignupDraft={email:'',password:'',confirmation:'',verificationToken:'',verificationExpiresAt:''}
-export default function EmailSignupScreen({draft,onChange,onNext,onLogin,verificationRevision=0,onCancelSignupReady}:{onCancelSignupReady?:(cancel:(()=>Promise<boolean>)|null)=>void;draft:EmailSignupDraft;onChange:React.Dispatch<React.SetStateAction<EmailSignupDraft>>;onNext:()=>void;onLogin:()=>void;verificationRevision?:number}){
+export default function EmailSignupScreen({consent,draft,onChange,onNext,onLogin,verificationRevision=0,onCancelSignupReady}:{consent?:SignupConsent;onCancelSignupReady?:(cancel:(()=>Promise<boolean>)|null)=>void;draft:EmailSignupDraft;onChange:React.Dispatch<React.SetStateAction<EmailSignupDraft>>;onNext:()=>void;onLogin:()=>void;verificationRevision?:number}){
  const auth=useAuth(),[googleSignup,setGoogleSignup]=useState(false),[showPassword,setShowPassword]=useState(false),[showConfirmation,setShowConfirmation]=useState(false)
  const [verificationPending,setVerificationPending]=useState(false)
  const [touched,setTouched]=useState({email:false,password:false,confirmation:false})
@@ -19,12 +21,12 @@ export default function EmailSignupScreen({draft,onChange,onNext,onLogin,verific
   {!googleSignup&&<h1>회원가입</h1>}
   {!googleSignup&&<form className="form-stack" noValidate onSubmit={event=>{event.preventDefault();setTouched({email:true,password:true,confirmation:true});if(valid&&!auth.busy)onNext()}}>
    <EmailVerificationFields key={verificationRevision} email={draft.email} emailValid={!errors.email} disabled={auth.busy} request={auth.requestEmailVerification} confirm={auth.confirmEmailVerification} onVerified={onVerified} onPendingChange={setVerificationPending} renderEmail={action=><div className="signup-email-row">
-    <label className="field"><span>이메일</span><input type="email" name="email" autoComplete="email" maxLength={254} required disabled={auth.busy} placeholder="이메일 주소" value={draft.email} onChange={event=>{const value=event.target.value;onChange(previous=>({...previous,email:value,...(value.trim().toLowerCase()!==previous.email.trim().toLowerCase()?{verificationToken:'',verificationExpiresAt:''}:{})}))}} onBlur={()=>setTouched(previous=>({...previous,email:true}))} aria-invalid={touched.email&&!!errors.email} aria-describedby={touched.email&&errors.email?'signup-email-error':undefined}/></label>
+    <label className="field"><span>이메일</span><ClearableInput type="email" name="email" autoComplete="email" maxLength={254} required disabled={auth.busy} placeholder="이메일 주소" value={draft.email} onChange={event=>{const value=event.target.value;onChange(previous=>({...previous,email:value,...(value.trim().toLowerCase()!==previous.email.trim().toLowerCase()?{verificationToken:'',verificationExpiresAt:''}:{})}))}} onBlur={()=>setTouched(previous=>({...previous,email:true}))} aria-invalid={touched.email&&!!errors.email} aria-describedby={touched.email&&errors.email?'signup-email-error':undefined} onClear={()=>{const value='';onChange(previous=>({...previous,email:value,...(value.trim().toLowerCase()!==previous.email.trim().toLowerCase()?{verificationToken:'',verificationExpiresAt:''}:{})}))}}/></label>
     {action}{touched.email&&errors.email&&<small id="signup-email-error" className="field-error">{errors.email}</small>}
    </div>}/>
    {(['password','confirmation'] as const).map(field=>{
     const visible=field==='password'?showPassword:showConfirmation,setVisible=field==='password'?setShowPassword:setShowConfirmation,title=field==='password'?'비밀번호':'비밀번호 확인'
-    return <div key={field} className="signup-password-field"><label className="field"><span>{title}</span><div className="signup-password-input"><input type={visible?'text':'password'} name={field} autoComplete="new-password" required disabled={auth.busy} placeholder={field==='password'?'10~20자, 공백·한글 사용 가능':'비밀번호를 다시 입력해 주세요'} value={draft[field]} onChange={event=>{const value=event.target.value;onChange(previous=>({...previous,[field]:value}))}} onBlur={()=>setTouched(previous=>({...previous,[field]:true}))} aria-label={title} aria-invalid={touched[field]&&!!errors[field]} aria-describedby={touched[field]&&errors[field]?`signup-${field}-error`:undefined}/></div></label>
+    return <div key={field} className="signup-password-field"><label className="field"><span>{title}</span><div className="signup-password-input"><ClearableInput type={visible?'text':'password'} name={field} autoComplete="new-password" required disabled={auth.busy} placeholder={field==='password'?'10~20자, 공백·한글 사용 가능':'비밀번호를 다시 입력해 주세요'} value={draft[field]} onChange={event=>{const value=event.target.value;onChange(previous=>({...previous,[field]:value}))}} onBlur={()=>setTouched(previous=>({...previous,[field]:true}))} aria-label={title} aria-invalid={touched[field]&&!!errors[field]} aria-describedby={touched[field]&&errors[field]?`signup-${field}-error`:undefined} onClear={()=>{const value='';onChange(previous=>({...previous,[field]:value}))}} trailingSpace/></div></label>
      <button type="button" className="text-button signup-password-toggle" disabled={auth.busy} aria-label={`${title} ${visible?'숨기기':'표시'}`} aria-pressed={visible} onClick={()=>setVisible(value=>!value)}><Icon name={visible?'eye-off':'eye'}/></button>
      {touched[field]&&errors[field]&&<small id={`signup-${field}-error`} className="field-error">{errors[field]}</small>}
     </div>
@@ -32,7 +34,7 @@ export default function EmailSignupScreen({draft,onChange,onNext,onLogin,verific
    <button className="primary-button" type="submit" disabled={!valid||auth.busy}>다음</button>
   </form>}
   {!googleSignup&&<div className="auth-method-divider"><span>또는</span></div>}
-  <GoogleAuthEntry onCancelSignupReady={onCancelSignupReady} rememberMe={true} onSignupModeChange={setGoogleSignup} buttonLabel="Google로 시작하기"/>
+  <GoogleAuthEntry consent={consent} onCancelSignupReady={onCancelSignupReady} rememberMe={true} onSignupModeChange={setGoogleSignup} buttonLabel="Google로 시작하기"/>
   {!googleSignup&&<p className="signup-login-link">이미 계정이 있으신가요? <button type="button" className="text-button" disabled={auth.busy} onClick={onLogin}>로그인</button></p>}
  </main>
 }

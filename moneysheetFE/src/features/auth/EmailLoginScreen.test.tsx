@@ -16,3 +16,11 @@ it('keeps login input on failure, toggles password and always requests persisten
 it('shows only the preparation dialog for password recovery and supports registration',async()=>{
  const onSignup=vi.fn();render(<EmailLoginScreen onSignup={onSignup}/>);fireEvent.click(screen.getByRole('button',{name:'비밀번호 찾기'}));expect(screen.getByRole('alertdialog')).toHaveTextContent('준비 중입니다.');fireEvent.click(screen.getByRole('button',{name:'확인'}));await waitFor(()=>expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());expect(auth.login).not.toHaveBeenCalled();fireEvent.click(screen.getByRole('button',{name:'계정 등록'}));expect(onSignup).toHaveBeenCalledTimes(1)
 })
+
+it('clears the email through the real field and leaves the password untouched without submitting',()=>{
+ render(<EmailLoginScreen onSignup={vi.fn()}/>);const email=screen.getByLabelText('이메일'),password=screen.getByLabelText('비밀번호')
+ fireEvent.change(email,{target:{value:'person@example.com'}});fireEvent.change(password,{target:{value:'keep password'}})
+ fireEvent.click(email.parentElement!.querySelector('button')!)
+ expect(email).toHaveValue('');expect(password).toHaveValue('keep password');expect(email).toHaveFocus()
+ expect(screen.getByRole('button',{name:'로그인'})).toBeDisabled();expect(auth.login).not.toHaveBeenCalled()
+})

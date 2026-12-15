@@ -536,9 +536,42 @@ button.account-method-row { cursor:pointer; }
 .email-login-card .field>span { position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0; }
 .email-login-card>.field { padding:0;border-bottom:1px solid var(--divider); }
 .email-login-password { padding-top:0; }
-:root .prototype .email-login-card .field>input { display:block;width:100%;min-height:64px;border:0;border-radius:0;background:transparent;box-shadow:none;padding:18px 0;font-size:calc(16px + var(--font-size-adjustment,0px)); }
+:root .prototype .email-login-card .field input { display:block;width:100%;min-height:64px;border:0;border-radius:0;background:transparent;box-shadow:none;padding:18px 0;font-size:calc(16px + var(--font-size-adjustment,0px)); }
 :root .prototype .email-login-card .email-login-password input { padding-right:48px; }
-:root .prototype .email-login-card .field>input:focus { outline:none;box-shadow:none; }
+:root .prototype .email-login-card .field input:focus { outline:none;box-shadow:none; }
 .email-login-card:focus-within { outline:2px solid var(--primary);outline-offset:2px; }
+/* Keep saved credentials on the login card's theme surface without disabling autofill. */
+:root .prototype .email-login-card .field input:autofill {
+  color:var(--text);
+  -webkit-text-fill-color:var(--text);
+  caret-color:var(--text);
+  box-shadow:inset 0 0 0 1000px var(--background) !important;
+  transition:none;
+}
+:root .prototype .email-login-card .field input:-webkit-autofill {
+  color:var(--text);
+  -webkit-text-fill-color:var(--text);
+  caret-color:var(--text);
+  box-shadow:inset 0 0 0 1000px var(--background) !important;
+  transition:none;
+}
+
 .prototype .email-login-password>.text-button { bottom:10px;right:0; }
 .email-login-screen>.auth-legal-links { margin: auto 0 0;padding-top:24px;gap:12px 24px; }
+
+/* Shared input actions preserve the existing login card and separate password eye buttons. */
+:root .prototype .email-login-card .clearable-input:has(>.input-clear-button)>input { padding-inline-end:44px; }
+:root .prototype .email-login-card .clearable-input[data-has-trailing="true"]>input { padding-inline-end:88px; }
+.prototype .signup-password-input .clearable-input[data-has-trailing="true"]>input { padding-inline-end:88px; }
+.prototype .budget-input div.clearable-input { flex:1;min-width:0;border:0;border-radius:0;padding:0;overflow:visible; }
+.prototype .budget-input .clearable-input>input { padding-inline-end:48px; }
+.prototype .budget-input>div { overflow:visible; }
+.prototype .quick-recommend-fields .clearable-input { flex:1;min-width:0; }
+.prototype .quick-recommend-fields .clearable-input>input { padding-inline-end:48px; }
+.prototype .quick-start-amount>.clearable-input { flex:1;min-width:0; }
+.prototype .quick-start-amount .clearable-input>input { padding-inline-end:48px; }
+.account-balance label>.balance-amount-field { grid-column:2 / -1;min-width:0; }
+.prototype .account-balance .clearable-input>input { padding-inline-end:48px; }
+
+/* Static reading/fallback targets retain focus for announcements without a browser box. */
+.prototype :is(h1,h2,h3,main,section)[tabindex="-1"]:focus { outline:none; }

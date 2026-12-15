@@ -1,0 +1,20 @@
+.clearable-input { position:relative;display:flex;align-items:center;width:100%;min-width:0; }
+.clearable-input>input { width:100%;min-width:0; }
+.clearable-input:has(>.input-clear-button)>input { padding-inline-end:44px; }
+.clearable-input[data-has-trailing="true"]>input { padding-inline-end:88px; }
+.prototype .clearable-input>.input-clear-button { position:absolute;inset-inline-end:0;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:44px;height:44px;min-height:44px;margin:0;padding:12px;border:0;border-radius:50%;box-shadow:none;background:transparent;color:var(--muted);cursor:pointer; }
+.prototype .clearable-input>.input-clear-button:hover { background:transparent;color:var(--secondary); }
+.clearable-input[data-has-trailing="true"]>.input-clear-button { inset-inline-end:44px; }
+.clearable-input:has(>input:disabled)>.input-clear-button,.clearable-input:has(>input[readonly])>.input-clear-button { display:none; }
+.input-trailing-action { position:absolute;inset-inline-end:0;top:50%;transform:translateY(-50%);width:44px;display:grid;place-items:center; }
+.prototype .input-trailing-action>button { display:grid;place-items:center;width:44px;height:44px;min-height:44px;margin:0;padding:10px;border:0;box-shadow:none;background:transparent;color:var(--secondary); }
+.money-input>.clearable-input { flex:1; }
+
+.prototype .clearable-input>.input-clear-button>svg { display:block;width:10px;height:10px;min-width:10px;max-width:10px;aspect-ratio:1;flex-shrink:0; }
+
+.clearable-input[data-has-unit="true"]>input { padding-inline-end:28px; }
+.clearable-input[data-has-unit="true"][data-has-clear="true"]>input { padding-inline-end:48px; }
+.clearable-input>.input-unit { position:absolute;inset-inline-end:0;top:50%;transform:translateY(-50%);color:var(--secondary);font-size:inherit;line-height:1;white-space:nowrap;pointer-events:none; }
+.clearable-input[data-has-clear="true"]>.input-unit { inset-inline-end:24px; }
+
+.prototype .clearable-input[data-has-unit="true"]>.input-clear-button { width:24px;padding:7px; }

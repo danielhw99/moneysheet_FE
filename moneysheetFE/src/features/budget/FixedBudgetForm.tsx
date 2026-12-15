@@ -1,3 +1,4 @@
+import ClearableInput from '../../components/ClearableInput'
 import { useUnsavedChanges } from '../../navigation/BackNavigation'
 import { budgetAmount } from './budgetInput'
 import MoneyInput from '../../components/MoneyInput'
@@ -53,9 +54,9 @@ export default function FixedBudgetForm({ item, refreshing, loadError, retry, on
       <QueryStatus loading={refreshing} error={loadError} retry={retry} quietLoading />
       <form className="record-form fixed-budget-form" onSubmit={submit} noValidate>
         <fieldset className="form-fields" disabled={pending || refreshing || !!loadError}>
-        <label className="field"><span>항목명</span><input required value={name} onChange={event => setName(event.target.value)} /></label>
+        <label className="field"><span>항목명</span><ClearableInput required value={name} onChange={event => setName(event.target.value)}  onClear={()=>setName('')}/></label>
         <CategoryPicker value={categoryId} onChange={setCategoryId} scope="fixedBudget" />
-        <label className="field"><span>예산 금액</span><div className="money-input"><MoneyInput required aria-label="예산 금액" value={amount} onValueChange={setAmount} /><b>원</b></div></label>
+        <label className="field"><span>예산 금액</span><div className="money-input"><MoneyInput required aria-label="예산 금액" value={amount} onValueChange={setAmount} /></div></label>
         {error && <p className="form-help" role="alert">{error}</p>}
         <div className="form-actions"><button className="secondary-button" type="button" data-discard-input onClick={onCancel}>취소</button><button className="primary-button" type="submit">저장</button></div>
         {item && <button type="button" className="delete-button" onClick={() => void remove()}>삭제</button>}

@@ -1,3 +1,4 @@
+import ClearableInput from './ClearableInput'
 import { useInlineCreation } from './InlineCreationGroup'
 import { useId, useState } from 'react'
 import { useUnsavedChanges } from '../navigation/BackNavigation'
@@ -104,7 +105,7 @@ export default function PaymentMethodPicker({
           <legend>{label} 추가</legend>
           <label className="field">
             <span>새 {label} 이름</span>
-            <input
+            <ClearableInput
               autoFocus
               value={name}
               onChange={event => setName(event.target.value)}
@@ -114,7 +115,7 @@ export default function PaymentMethodPicker({
                   void add()
                 }
               }}
-            />
+             onClear={()=>setName('')}/>
           </label>
           {error && (
             <p className="field-error" role="alert">

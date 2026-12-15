@@ -1,3 +1,4 @@
+import ClearableInput from '../../components/ClearableInput'
 import { useDataQuery } from '../../data/useDataQuery'
 import { useUnsavedChanges } from '../../navigation/BackNavigation'
 import { useOnboarding } from '../onboarding/OnboardingProvider'
@@ -144,9 +145,9 @@ export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: 
                   </div>
                 </div> : <>
 
-                <label className="field"><span>항목명</span><input autoFocus={!item.name && index === rows.length - 1} value={item.name} placeholder="예: 월세" onChange={event => change(key, { name: event.target.value })} /></label>
+                <label className="field"><span>항목명</span><ClearableInput clearLabel={`고정비 ${index + 1}번 항목명 지우기`} autoFocus={!item.name && index === rows.length - 1} value={item.name} placeholder="예: 월세" onChange={event => change(key, { name: event.target.value })}  onClear={()=>change(key, { name: '' })}/></label>
                 <CategoryPicker value={item.categoryId} onChange={categoryId => change(key, { categoryId })} scope="fixedBudget" />
-                <label className="field"><span>예산 금액</span><MoneyInput value={amount} onValueChange={amount => { setError(''); setRows(previous => previous.map(row => row.key === key ? { ...row, amount } : row)) }} /></label>
+                <label className="field"><span>예산 금액</span><MoneyInput clearLabel={`고정비 ${index + 1}번 예산 금액 지우기`} aria-label="예산 금액" value={amount} onValueChange={amount => { setError(''); setRows(previous => previous.map(row => row.key === key ? { ...row, amount } : row)) }} /></label>
                 <button className="secondary-button" type="button" disabled={blocked || confirmedItems[key] === itemSignature(item,amount)} onClick={event => { confirmItem(key); event.currentTarget.closest<HTMLElement>('.budget-setup-item')?.focus() }}>항목 저장</button>
 
                 <button className="delete-button" type="button" onClick={() => { setError(''); setRows(previous => previous.filter(row => row.key !== key)) }}>항목 삭제</button>

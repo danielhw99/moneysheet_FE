@@ -1,3 +1,4 @@
+import ClearableInput from '../../components/ClearableInput'
 import {useEffect,useRef,useState} from 'react'
 import {ApiError} from '../../api/httpClient'
 import Icon from '../../components/Icon'
@@ -44,7 +45,7 @@ export default function SignupProfileScreen({draft,consent,nickname,setNickname,
     {file&&<button type="button" className="text-button" disabled={auth.busy||recovery} onClick={()=>{setFile(null);setPhotoError('')}}>선택한 사진 삭제</button>}
     {photoError&&<p className="field-error" role="alert">{photoError}</p>}
    </section>
-   <label className="field"><span>닉네임</span><input name="nickname" autoComplete="nickname" required placeholder="닉네임을 입력해 주세요" value={nickname} disabled={auth.busy||recovery} onChange={event=>{setNickname(event.target.value);setNameError('');setFailure('')}} onBlur={()=>setTouched(true)} aria-invalid={!!shownNameError} aria-describedby={shownNameError?'signup-nickname-error':undefined}/></label>
+   <label className="field"><span>닉네임</span><ClearableInput name="nickname" autoComplete="nickname" required placeholder="닉네임을 입력해 주세요" value={nickname} disabled={auth.busy||recovery} onChange={event=>{setNickname(event.target.value);setNameError('');setFailure('')}} onBlur={()=>setTouched(true)} aria-invalid={!!shownNameError} aria-describedby={shownNameError?'signup-nickname-error':undefined} onClear={()=>{setNickname('');setNameError('');setFailure('')}}/></label>
    {shownNameError&&<small className="field-error" id="signup-nickname-error">{shownNameError}</small>}
    {!draft.verificationToken&&!recovery&&<p className="form-help" role="status">이메일 인증이 만료됐어요. 뒤로 돌아가 인증을 다시 진행해 주세요.</p>}
    {failure&&<p className="field-error" role="alert">{failure}</p>}

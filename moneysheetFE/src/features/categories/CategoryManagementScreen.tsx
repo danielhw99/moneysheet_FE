@@ -1,3 +1,4 @@
+import ClearableInput from '../../components/ClearableInput'
 import { useUnsavedChanges } from '../../navigation/BackNavigation'
 import { useEffect, useRef, useState } from 'react'
 import type { Category, Direction } from '../../data/models'
@@ -79,7 +80,7 @@ export default function CategoryManagementScreen({ scope, go }: Props) {
    {!adding && !editing && <button type="button" className="primary-button" disabled={blocked} onClick={() => { reset(); setAdding(true) }}>카테고리 추가</button>}
    {adding && <form onSubmit={save} noValidate>
     <fieldset className="form-fields" disabled={blocked}>
-     <label className="field"><span>새 카테고리 이름</span><input autoFocus value={newName} aria-describedby={error ? 'category-management-error' : undefined} onChange={event => { setNewName(event.target.value); setError('') }} /></label>
+     <label className="field"><span>새 카테고리 이름</span><ClearableInput autoFocus value={newName} aria-describedby={error ? 'category-management-error' : undefined} onChange={event => { setNewName(event.target.value); setError('') }}  onClear={()=>{ setNewName(''); setError('') }}/></label>
      <div className="form-actions"><button type="button" className="secondary-button" onClick={reset}>취소</button><button className="primary-button" type="submit">추가</button></div>
     </fieldset>
    </form>}
@@ -88,7 +89,7 @@ export default function CategoryManagementScreen({ scope, go }: Props) {
    <ul className="category-management-list">
     {rows.map(item => <li key={item.id}>
      {editing === item.id ? <form onSubmit={save} noValidate><fieldset className="form-fields" disabled={blocked}>
-      <label className="field"><span>카테고리 이름 수정</span><input autoFocus value={name} aria-describedby={error ? 'category-management-error' : undefined} onChange={event => { setName(event.target.value); setError('') }} /></label>
+      <label className="field"><span>카테고리 이름 수정</span><ClearableInput autoFocus value={name} aria-describedby={error ? 'category-management-error' : undefined} onChange={event => { setName(event.target.value); setError('') }}  onClear={()=>{ setName(''); setError('') }}/></label>
       <div className="form-actions"><button type="button" className="secondary-button" onClick={reset}>취소</button><button type="submit" className="primary-button">저장</button></div>
      </fieldset></form> : <div className="category-management-row"><span>{item.name}</span><div>
       <button type="button" className="text-button" disabled={blocked} aria-label={`${item.name} 수정`} onClick={() => { reset(); setEditing(item.id); setName(item.name) }}>수정</button>
