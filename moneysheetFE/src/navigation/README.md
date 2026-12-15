@@ -7,3 +7,8 @@ Chrome의 CloseWatcher가 있고 standalone/fullscreen으로 실행된 경우 �
 검증: CloseWatcher 모킹으로 history 미추가·하위 이동·취소 재등록·닫힘 거부 후 재확인 반복 방지·계속 사용을 확인합니다. 실제 Android의 홈 화면 설치 앱에서 OS 뒤로가기 및 종료 결과는 기기 검수가 필요합니다.
 
 참고: https://developer.mozilla.org/en-US/docs/Web/API/CloseWatcher
+
+
+## FE #135 인증 화면 종료
+
+비로그인 AuthFlow에도 공통 BackNavigation을 연결한다. 가입·로그인 상단 뒤로가기는 이전 화면으로 이동하지 않고 종료 확인을 요청하며, 시스템 Back은 열린 팝업을 먼저 닫는다. 계속 사용하면 현재 입력을 유지한다. Google 시작·가입·취소 처리 중에는 종료 이동을 차단하고, 종료 확정 시 대기 중 Google 가입 취소가 성공해야 종료한다. 실패하면 팝업에 오류를 표시한다. 종료는 로그아웃 API를 호출하지 않는다. 일반 브라우저·PWA의 실제 닫힘 제한과 기존 대체 안내는 유지한다. 예산 준비 내부 복귀는 별도 단계에서 다룬다.

@@ -1,7 +1,7 @@
 import { mockDialog } from '../test/mockDialog'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
-import { BackNavigation, useUnsavedChanges } from './BackNavigation'
+import { BackNavigation, useRequestExit, useUnsavedChanges } from './BackNavigation'
 
 mockDialog()
 function Editor({dirty=true}:{dirty?:boolean}){useUnsavedChanges(dirty);return null}
@@ -119,5 +119,30 @@ it('restores only a missing legacy history guard when continuing after a refused
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   view.rerender(ui(false));back()
   expect(screen.getByRole('dialog',{name:'Moneysheet를 정말 나가겠습니까?'})).toBeInTheDocument()
+ }finally{vi.unstubAllGlobals()}
+})
+
+it('runs asynchronous exit cleanup only on confirmation and retains the screen on failure',async()=>{
+ const cleanup=vi.fn().mockResolvedValue(false),close=vi.spyOn(window,'close').mockImplementation(()=>{})
+ function Exit(){const exit=useRequestExit();return <button onClick={exit}>종료 요청</button>}
+ render(<BackNavigation root busy={false} onHome={vi.fn()} beforeExit={cleanup}><Exit/></BackNavigation>)
+ fireEvent.click(screen.getByRole('button',{name:'종료 요청'}));expect(cleanup).not.toHaveBeenCalled()
+ fireEvent.click(screen.getByRole('button',{name:'계속 사용'}));expect(cleanup).not.toHaveBeenCalled()
+ fireEvent.click(screen.getByRole('button',{name:'종료 요청'}));fireEvent.click(screen.getByRole('button',{name:'종료'}))
+ expect(await screen.findByRole('alert')).toHaveTextContent('Google 가입을 취소하지 못했어요.')
+ expect(cleanup).toHaveBeenCalledOnce();expect(close).not.toHaveBeenCalled();expect(screen.getByRole('dialog')).toBeInTheDocument()
+})
+
+it('waits for exit cleanup before closing and never repeats it while pending',async()=>{
+ let finish!:(value:boolean)=>void
+ const cleanup=vi.fn(()=>new Promise<boolean>(resolve=>{finish=resolve}))
+ const close=vi.spyOn(window,'close').mockImplementation(()=>{})
+ vi.stubGlobal('matchMedia',vi.fn(()=>({matches:true})))
+ try{
+  function Exit(){const exit=useRequestExit();return <button onClick={exit}>종료 요청</button>}
+  render(<BackNavigation root busy={false} onHome={vi.fn()} beforeExit={cleanup}><Exit/></BackNavigation>)
+  fireEvent.click(screen.getByRole('button',{name:'종료 요청'}));fireEvent.click(screen.getByRole('button',{name:'종료'}))
+  expect(cleanup).toHaveBeenCalledOnce();expect(close).not.toHaveBeenCalled();expect(screen.getByRole('button',{name:'종료'})).toBeDisabled()
+  await act(async()=>finish(true));expect(close).toHaveBeenCalledOnce()
  }finally{vi.unstubAllGlobals()}
 })
