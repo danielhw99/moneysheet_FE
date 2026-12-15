@@ -1,3 +1,4 @@
+import ClearableInput from '../../components/ClearableInput'
 import { InlineCreationGroup } from '../../components/InlineCreationGroup'
 import { useUnsavedChanges } from '../../navigation/BackNavigation'
 import AppSelect from '../../components/AppSelect'
@@ -121,12 +122,12 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
     {kind === 'transactions' && <div className="record-selection-row"><CategoryPicker key={direction} value={categoryId} onChange={setCategoryId} scope="mainTransaction" direction={direction} /><PaymentMethodPicker key={`method:${methodDirection}`} direction={methodDirection} value={paymentMethodId} onChange={setPaymentMethodId} optional={isMemo} legacyUnset={!!item && item.paymentMethodId == null} /></div>}
 
     {(kind === 'income' || kind === 'extra') && <PaymentMethodPicker key={`method:${methodDirection}`} direction={methodDirection} value={paymentMethodId} onChange={setPaymentMethodId} legacyUnset={!!item && item.paymentMethodId == null} />}
-    <div className={isMemo ? "record-selection-row" : undefined}><label className="field"><span>{amountLabel}</span><div className="money-input"><MoneyInput aria-label={amountLabel} value={amount} onValueChange={setAmount} required /><b>원</b></div></label>{isMemo && <PaymentMethodPicker key={`method:${methodDirection}`} direction={methodDirection} value={paymentMethodId} onChange={setPaymentMethodId} optional={isMemo} legacyUnset={!!item && item.paymentMethodId == null} />}</div>
+    <div className={isMemo ? "record-selection-row" : undefined}><label className="field"><span>{amountLabel}</span><div className="money-input"><MoneyInput aria-label={amountLabel} value={amount} onValueChange={setAmount} required /></div></label>{isMemo && <PaymentMethodPicker key={`method:${methodDirection}`} direction={methodDirection} value={paymentMethodId} onChange={setPaymentMethodId} optional={isMemo} legacyUnset={!!item && item.paymentMethodId == null} />}</div>
     {isFixed && <button type="button" className="secondary-button" disabled={blocked || !selectedBudget || availablePayment <= 0} onClick={() => {
       if (blocked || !selectedBudget || availablePayment <= 0) return
       setAmount(won(availablePayment)); setError('')
     }}>잔액 모두 입력</button>}
-    {!isFixed && <label className="field"><span>내용</span><input ref={contentInput} type="text" lang="ko" inputMode="text" value={title} onChange={event => setTitle(event.target.value)} required /></label>}
+    {!isFixed && <label className="field"><span>내용</span><ClearableInput ref={contentInput} type="text" lang="ko" inputMode="text" value={title} onChange={event => setTitle(event.target.value)} required  onClear={()=>setTitle('')}/></label>}
     {isMemo && <p className="form-help">완료·취소는 메모 목록의 체크박스에서 처리해 주세요.{item?.completedOn ? ` 완료일: ${item.completedOn}` : ''}</p>}
     {error && <p className="field-error" role="alert">{error}</p>}
     {!isFixed && <p className="form-help">{isMemo ? '메모는 Main 잔액에만 반영돼요. 완료한 날짜의 완료 목록에 저장됩니다.' : kind === 'transactions' ? '카테고리는 비워둘 수 있어요. 저장한 기록은 다시 접속해도 확인할 수 있어요.' : '월별 수입·그 외 지출 기록입니다.'}</p>}

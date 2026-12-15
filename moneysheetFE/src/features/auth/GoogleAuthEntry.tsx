@@ -1,3 +1,4 @@
+import ClearableInput from '../../components/ClearableInput'
 import {useEffect,useRef,useState} from 'react'
 import type {GoogleApi,GoogleStatus} from './googleApi'
 import {googleApi} from './googleApi'
@@ -37,7 +38,7 @@ function GoogleSignupForm({initialConsent,status,busy,submit,cancel,failure}:{in
    {status.hasPhoto&&!photoFailed&&<label className="account-confirm"><input type="checkbox" checked={useGooglePhoto} disabled={busy} onChange={event=>setUseGooglePhoto(event.target.checked)}/>Google 프로필 사진 사용 (선택)</label>}
   </div>
   {photoFailed&&<p className="form-help">사진을 불러오지 못했어요. 기본 이미지로 가입할 수 있어요.</p>}
-  <label className="field"><span>닉네임</span><input value={nickname} maxLength={50} required disabled={busy} autoComplete="nickname" onChange={event=>setNickname(event.target.value)}/></label>
+  <label className="field"><span>닉네임</span><ClearableInput value={nickname} maxLength={50} required disabled={busy} autoComplete="nickname" onChange={event=>setNickname(event.target.value)} onClear={()=>setNickname('')}/></label>
   {status.emailVerificationRequired&&<><p className="form-help">이 이메일 주소는 추가 확인이 필요해요.</p><EmailVerificationFields email={status.email!} emailValid disabled={busy} request={auth.requestEmailVerification} confirm={auth.confirmEmailVerification} onVerified={setToken}/></>}
   {failure&&<p className="field-error" role="alert">{failure}</p>}
   <button type="submit" className="primary-button" disabled={busy||!valid}>{busy?'저장 중…':'저장'}</button>

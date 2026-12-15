@@ -1,6 +1,6 @@
 import {fireEvent,render,screen} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import {useState} from 'react'
+import {createRef,useState} from 'react'
 import {expect,it,vi} from 'vitest'
 import ClearableInput from './ClearableInput'
 function Field({disabled=false,readOnly=false}:{disabled?:boolean;readOnly?:boolean}){
@@ -28,4 +28,9 @@ it('keeps the password hidden and its trailing action separate from clearing',()
  const clear=vi.fn(),toggle=vi.fn();render(<ClearableInput aria-label="비밀번호" type="password" autoComplete="current-password" value="secret" onClear={clear} clearLabel="비밀번호 지우기" trailingAction={<button type="button" onClick={toggle}>비밀번호 표시</button>}/>)
  fireEvent.click(screen.getByRole('button',{name:'비밀번호 지우기'}));expect(clear).toHaveBeenCalledOnce();expect(toggle).not.toHaveBeenCalled()
  expect(screen.getByLabelText('비밀번호')).toHaveAttribute('type','password');expect(screen.getByLabelText('비밀번호')).toHaveAttribute('autocomplete','current-password')
+})
+
+it('forwards the input ref used by record forms to restore focus',()=>{
+ const ref=createRef<HTMLInputElement>();render(<ClearableInput ref={ref} aria-label="내용" value="keep" onClear={vi.fn()}/>)
+ expect(ref.current).toBe(screen.getByLabelText('내용'));ref.current?.focus();expect(screen.getByLabelText('내용')).toHaveFocus()
 })

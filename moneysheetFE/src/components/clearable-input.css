@@ -11,3 +11,10 @@
 .money-input>.clearable-input { flex:1; }
 
 .prototype .clearable-input>.input-clear-button>svg { display:block;width:10px;height:10px;min-width:10px;max-width:10px;aspect-ratio:1;flex-shrink:0; }
+
+.clearable-input[data-has-unit="true"]>input { padding-inline-end:28px; }
+.clearable-input[data-has-unit="true"][data-has-clear="true"]>input { padding-inline-end:48px; }
+.clearable-input>.input-unit { position:absolute;inset-inline-end:0;top:50%;transform:translateY(-50%);color:var(--secondary);font-size:inherit;line-height:1;white-space:nowrap;pointer-events:none; }
+.clearable-input[data-has-clear="true"]>.input-unit { inset-inline-end:24px; }
+
+.prototype .clearable-input[data-has-unit="true"]>.input-clear-button { width:24px;padding:7px; }

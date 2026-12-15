@@ -1,3 +1,4 @@
+import ClearableInput from '../../components/ClearableInput'
 import { useEffect, useRef, useState } from 'react'
 import { useUnsavedChanges } from '../../navigation/BackNavigation'
 import type { Screen } from '../../types/navigation'
@@ -106,7 +107,7 @@ export default function PaymentMethodManagementScreen({ go }: { go: (screen: Scr
             <fieldset className="form-fields" disabled={blocked}>
               <label className="field">
                 <span>새 {direction === 'income' ? '입금 방법' : '결제수단'} 이름</span>
-                <input
+                <ClearableInput
                   autoFocus
                   value={newName}
                   aria-describedby={error ? 'payment-method-management-error' : undefined}
@@ -114,7 +115,10 @@ export default function PaymentMethodManagementScreen({ go }: { go: (screen: Scr
                     setNewName(event.target.value)
                     setError('')
                   }}
-                />
+                 onClear={()=>{
+                    setNewName('')
+                    setError('')
+                  }}/>
               </label>
               <div className="form-actions">
                 <button type="button" className="secondary-button" onClick={reset}>
@@ -148,7 +152,7 @@ export default function PaymentMethodManagementScreen({ go }: { go: (screen: Scr
                   <fieldset className="form-fields" disabled={blocked}>
                     <label className="field">
                       <span>{direction === 'income' ? '입금 방법' : '결제수단'} 이름 수정</span>
-                      <input
+                      <ClearableInput
                         autoFocus
                         value={name}
                         aria-describedby={error ? 'payment-method-management-error' : undefined}
@@ -156,7 +160,10 @@ export default function PaymentMethodManagementScreen({ go }: { go: (screen: Scr
                           setName(event.target.value)
                           setError('')
                         }}
-                      />
+                       onClear={()=>{
+                          setName('')
+                          setError('')
+                        }}/>
                     </label>
                     <div className="form-actions">
                       <button type="button" className="secondary-button" onClick={reset}>

@@ -19,7 +19,6 @@ export default function QuickStartBudgetScreen({ amount, onAmountChange, onBack,
    <p id="quick-start-help" className="quick-start-help">월 예산은 언제든 변경할 수 있습니다.</p>
    <div className="quick-start-amount">
     <MoneyInput aria-labelledby="quick-start-title" aria-describedby="quick-start-help" value={amount} onValueChange={onAmountChange} placeholder="0" autoComplete="off" maxLength={14}/>
-    <span>원</span>
    </div>
    <button type="button" className="primary-button quick-start-complete" onClick={next}>다음</button>
    {failure && <p className="field-error" role="alert">{failure}</p>}

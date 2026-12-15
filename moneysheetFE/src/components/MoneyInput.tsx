@@ -7,11 +7,11 @@ const commaCount = (value: string) => (value.match(/,/g) ?? []).length
 const formatDigits = (value: string) => value.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
 
 type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'defaultValue' | 'onChange' | 'type' | 'inputMode'> & {
-  value?: string; defaultValue?: string; onValueChange?: (value: string) => void; clearable?:boolean; clearLabel?:string;
+  value?: string; defaultValue?: string; onValueChange?: (value: string) => void; clearable?:boolean; clearLabel?:string; unit?:string;
 }
 
 // Keep amounts as text to preserve integer precision and validate them at save boundaries.
-export default function MoneyInput({ clearable=false,clearLabel, value, defaultValue = '', onValueChange, onBlur, onPaste, ...props }: Props) {
+export default function MoneyInput({ clearable=true,clearLabel,unit='원', value, defaultValue = '', onValueChange, onBlur, onPaste, ...props }: Props) {
   const [localValue, setLocalValue] = useState(defaultValue)
   const inputRef = useRef<HTMLInputElement>(null)
   const collapsedBeforeEdit = useRef(false)
@@ -70,5 +70,5 @@ export default function MoneyInput({ clearable=false,clearLabel, value, defaultV
       update(formatDigits(event.target.value.replace(/,/g, '')))
       onBlur?.(event)
     }} />
-  return clearable?<InputClearControl inputRef={inputRef} value={value??localValue} onClear={()=>update('')} clearLabel={clearLabel??'금액 지우기'}>{input}</InputClearControl>:input
+  return clearable?<InputClearControl inputRef={inputRef} value={value??localValue} onClear={()=>update('')} clearLabel={clearLabel??'금액 지우기'} unit={unit}>{input}</InputClearControl>:input
 }

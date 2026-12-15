@@ -1,3 +1,4 @@
+import ClearableInput from '../../components/ClearableInput'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ApiError } from '../../api/httpClient'
 import type { VerificationSent, VerificationConfirmed, VerificationConfirmation } from './authApi'
@@ -79,9 +80,9 @@ export default function EmailVerificationFields({ email, emailValid, disabled, r
       {sent && <>
         <p className="form-help">메일로 보낸 6자리 번호를 10분 안에 입력해 주세요. 메일이 없으면 스팸함도 확인해 주세요.</p>
         <label className="field"><span id="verification-code-label">인증번호</span>
-          <input aria-labelledby="verification-code-label" autoComplete="one-time-code" inputMode="numeric" maxLength={6} value={code}
+          <ClearableInput aria-labelledby="verification-code-label" autoComplete="one-time-code" inputMode="numeric" maxLength={6} value={code}
             disabled={blocked} onChange={event => { setCode(event.target.value.replace(/[^0-9]/g, '').slice(0, 6)); setFailure('') }}
-            aria-invalid={!!failure} aria-describedby={failure ? 'verification-error' : undefined} />
+            aria-invalid={!!failure} aria-describedby={failure ? 'verification-error' : undefined}  onClear={()=>{ setCode(''.replace(/[^0-9]/g, '').slice(0, 6)); setFailure('') }}/>
         </label>
         <button className="secondary-button" type="button" disabled={blocked || !/^[0-9]{6}$/.test(code)} onClick={() => { void perform(true) }}>인증번호 확인</button>
       </>}

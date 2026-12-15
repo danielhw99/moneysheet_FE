@@ -1,3 +1,4 @@
+import ClearableInput from '../../components/ClearableInput'
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { ApiError } from '../../api/httpClient'
 import { useConfirmNavigation, useUnsavedChanges } from '../../navigation/BackNavigation'
@@ -26,7 +27,7 @@ export default function NicknameDialog({close,triggerRef}:{close:()=>void;trigge
  return <dialog ref={dialog} className="guide-dialog account-dialog nickname-dialog" aria-labelledby="nickname-title" onCancel={event=>{event.preventDefault();cancel()}}>
   <h2 id="nickname-title">닉네임 수정</h2>
   <form className="nickname-form" onSubmit={submit} aria-busy={auth.busy} noValidate>
-   <label className="field"><span>닉네임</span><input autoFocus autoComplete="nickname" value={nickname} disabled={auth.busy} aria-invalid={!valid||!!error} aria-describedby="nickname-help" onChange={event=>{setNickname(event.target.value);setError('')}}/></label>
+   <label className="field"><span>닉네임</span><ClearableInput autoFocus autoComplete="nickname" value={nickname} disabled={auth.busy} aria-invalid={!valid||!!error} aria-describedby="nickname-help" onChange={event=>{setNickname(event.target.value);setError('')}} onClear={()=>{setNickname('');setError('')}}/></label>
    <p id="nickname-help" className={error||!valid?'field-error':'form-help'} role={error?'alert':undefined}>{error || (!valid?'닉네임은 1~50자로 입력해 주세요.':'다른 사용자가 사용하지 않는 닉네임으로 설정해 주세요.')}</p>
    <button className="primary-button" disabled={!valid||auth.busy||nickname.trim()===auth.profile?.nickname}>닉네임 저장</button>
    <button className="secondary-button" type="button" disabled={auth.busy} onClick={cancel}>취소</button>

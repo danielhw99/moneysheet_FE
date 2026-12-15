@@ -1,3 +1,4 @@
+import ClearableInput from '../../components/ClearableInput'
 import type {SignupConsent} from './SignupConsentDialog'
 import GoogleAuthEntry from './GoogleAuthEntry'
 import { publicLegalPath } from '../legal/publicLegalLinks'
@@ -68,24 +69,27 @@ export default function AuthScreen({ go, signup = false, initialConsent }: { go:
     <GoogleAuthEntry rememberMe={rememberMe} onSignupModeChange={setGoogleSignup}/>
     {!googleSignup&&<><form className="form-stack" onSubmit={submit} noValidate aria-busy={auth.busy}>
       <label className="field"><span id="auth-email-label">이메일</span>
-        <input aria-labelledby="auth-email-label" type="email" name="email" autoComplete="email" placeholder="name@example.com" maxLength={254} required disabled={auth.busy} value={email} onChange={event => {
+        <ClearableInput aria-labelledby="auth-email-label" type="email" name="email" autoComplete="email" placeholder="name@example.com" maxLength={254} required disabled={auth.busy} value={email} onChange={event => {
           if (event.target.value.trim().toLowerCase() !== email.trim().toLowerCase()) setVerificationToken('')
           setEmail(event.target.value); edit('email')
-        }} onBlur={() => touch('email')} aria-invalid={!!fieldError('email')} aria-describedby={fieldError('email') ? 'auth-email-error' : undefined} />
+        }} onBlur={() => touch('email')} aria-invalid={!!fieldError('email')} aria-describedby={fieldError('email') ? 'auth-email-error' : undefined}  onClear={()=>{
+          if (''.trim().toLowerCase() !== email.trim().toLowerCase()) setVerificationToken('')
+          setEmail(''); edit('email')
+        }}/>
         {fieldError('email') && <small className="field-error" id="auth-email-error">{fieldError('email')}</small>}
       </label>
       {signup && <EmailVerificationFields key={verificationRevision} email={email} emailValid={!errors.email} disabled={auth.busy}
         request={auth.requestEmailVerification} confirm={auth.confirmEmailVerification} onVerified={setVerificationToken} />}
       {signup && <label className="field"><span id="auth-nickname-label">닉네임</span>
-        <input aria-labelledby="auth-nickname-label" name="nickname" autoComplete="nickname" placeholder="닉네임 입력" maxLength={50} required disabled={auth.busy} value={nickname} onChange={event => { setNickname(event.target.value); edit('nickname') }} onBlur={() => touch('nickname')} aria-invalid={!!fieldError('nickname')} aria-describedby={fieldError('nickname') ? 'auth-nickname-error' : undefined} />
+        <ClearableInput aria-labelledby="auth-nickname-label" name="nickname" autoComplete="nickname" placeholder="닉네임 입력" maxLength={50} required disabled={auth.busy} value={nickname} onChange={event => { setNickname(event.target.value); edit('nickname') }} onBlur={() => touch('nickname')} aria-invalid={!!fieldError('nickname')} aria-describedby={fieldError('nickname') ? 'auth-nickname-error' : undefined}  onClear={()=>{ setNickname(''); edit('nickname') }}/>
         {fieldError('nickname') && <small className="field-error" id="auth-nickname-error">{fieldError('nickname')}</small>}
       </label>}
       <label className="field"><span id="auth-password-label">비밀번호</span>
-        <input aria-labelledby="auth-password-label" type="password" name="password" autoComplete={signup ? 'new-password' : 'current-password'} placeholder={signup ? '10~20자, 공백·한글 사용 가능' : '비밀번호 입력'} required disabled={auth.busy} value={password} onChange={event => { setPassword(event.target.value); edit('password') }} onBlur={() => touch('password')} aria-invalid={!!fieldError('password')} aria-describedby={fieldError('password') ? 'auth-password-error' : undefined} />
+        <ClearableInput aria-labelledby="auth-password-label" type="password" name="password" autoComplete={signup ? 'new-password' : 'current-password'} placeholder={signup ? '10~20자, 공백·한글 사용 가능' : '비밀번호 입력'} required disabled={auth.busy} value={password} onChange={event => { setPassword(event.target.value); edit('password') }} onBlur={() => touch('password')} aria-invalid={!!fieldError('password')} aria-describedby={fieldError('password') ? 'auth-password-error' : undefined}  onClear={()=>{ setPassword(''); edit('password') }}/>
         {fieldError('password') && <small className="field-error" id="auth-password-error">{fieldError('password')}</small>}
       </label>
       {signup && <label className="field"><span id="auth-confirmation-label">비밀번호 확인</span>
-        <input aria-labelledby="auth-confirmation-label" type="password" name="passwordConfirmation" autoComplete="new-password" placeholder="비밀번호를 다시 입력해 주세요" required disabled={auth.busy} value={confirmation} onChange={event => { setConfirmation(event.target.value); touch('confirmation') }} onBlur={() => touch('confirmation')} aria-invalid={!!fieldError('confirmation')} aria-describedby={fieldError('confirmation') ? 'auth-confirmation-error' : undefined} />
+        <ClearableInput aria-labelledby="auth-confirmation-label" type="password" name="passwordConfirmation" autoComplete="new-password" placeholder="비밀번호를 다시 입력해 주세요" required disabled={auth.busy} value={confirmation} onChange={event => { setConfirmation(event.target.value); touch('confirmation') }} onBlur={() => touch('confirmation')} aria-invalid={!!fieldError('confirmation')} aria-describedby={fieldError('confirmation') ? 'auth-confirmation-error' : undefined}  onClear={()=>{ setConfirmation(''); touch('confirmation') }}/>
         {fieldError('confirmation') && <small className="field-error" id="auth-confirmation-error">{fieldError('confirmation')}</small>}
       </label>}
       {signup && !initialConsent && <div className="signup-legal-consents">
