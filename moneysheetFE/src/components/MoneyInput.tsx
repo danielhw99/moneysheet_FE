@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState, type InputHTMLAttributes } from 'react'
 
+import {InputClearControl} from './ClearableInput'
+
 const validAmountFormat = /^(?:\d+|\d{1,3}(?:,\d{3})+)$/
 const commaCount = (value: string) => (value.match(/,/g) ?? []).length
 const formatDigits = (value: string) => value.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
 
 type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'defaultValue' | 'onChange' | 'type' | 'inputMode'> & {
-  value?: string; defaultValue?: string; onValueChange?: (value: string) => void;
+  value?: string; defaultValue?: string; onValueChange?: (value: string) => void; clearable?:boolean; clearLabel?:string;
 }
 
 // Keep amounts as text to preserve integer precision and validate them at save boundaries.
-export default function MoneyInput({ value, defaultValue = '', onValueChange, onBlur, onPaste, ...props }: Props) {
+export default function MoneyInput({ clearable=false,clearLabel, value, defaultValue = '', onValueChange, onBlur, onPaste, ...props }: Props) {
   const [localValue, setLocalValue] = useState(defaultValue)
   const inputRef = useRef<HTMLInputElement>(null)
   const collapsedBeforeEdit = useRef(false)
@@ -29,7 +31,7 @@ export default function MoneyInput({ value, defaultValue = '', onValueChange, on
     if (value === undefined) setLocalValue(next)
     onValueChange?.(next)
   }
-  return <input {...props} ref={inputRef} type="text" inputMode="numeric" value={value ?? localValue}
+  const input = <input {...props} ref={inputRef} type="text" inputMode="numeric" value={value ?? localValue}
     onChange={event => {
       const input = event.currentTarget, raw = input.value, previous = value ?? localValue
       if (!/^[\d,]*$/.test(raw)) return
@@ -68,4 +70,5 @@ export default function MoneyInput({ value, defaultValue = '', onValueChange, on
       update(formatDigits(event.target.value.replace(/,/g, '')))
       onBlur?.(event)
     }} />
+  return clearable?<InputClearControl inputRef={inputRef} value={value??localValue} onClear={()=>update('')} clearLabel={clearLabel??'금액 지우기'}>{input}</InputClearControl>:input
 }
