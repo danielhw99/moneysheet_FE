@@ -122,7 +122,8 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
     {kind === 'transactions' && <div className="record-selection-row"><CategoryPicker key={direction} value={categoryId} onChange={setCategoryId} scope="mainTransaction" direction={direction} /><PaymentMethodPicker key={`method:${methodDirection}`} direction={methodDirection} value={paymentMethodId} onChange={setPaymentMethodId} optional={isMemo} legacyUnset={!!item && item.paymentMethodId == null} /></div>}
 
     {(kind === 'income' || kind === 'extra') && <PaymentMethodPicker key={`method:${methodDirection}`} direction={methodDirection} value={paymentMethodId} onChange={setPaymentMethodId} legacyUnset={!!item && item.paymentMethodId == null} />}
-    <div className={isMemo ? "record-selection-row" : undefined}><label className="field"><span>{amountLabel}</span><div className="money-input"><MoneyInput aria-label={amountLabel} value={amount} onValueChange={setAmount} required /></div></label>{isMemo && <PaymentMethodPicker key={`method:${methodDirection}`} direction={methodDirection} value={paymentMethodId} onChange={setPaymentMethodId} optional={isMemo} legacyUnset={!!item && item.paymentMethodId == null} />}</div>
+    {isMemo && <PaymentMethodPicker key={`method:${methodDirection}`} direction={methodDirection} value={paymentMethodId} onChange={setPaymentMethodId} optional legacyUnset={!!item && item.paymentMethodId == null} />}
+    <label className="field"><span>{amountLabel}</span><div className="money-input"><MoneyInput aria-label={amountLabel} value={amount} onValueChange={setAmount} required /></div></label>
     {isFixed && <button type="button" className="secondary-button" disabled={blocked || !selectedBudget || availablePayment <= 0} onClick={() => {
       if (blocked || !selectedBudget || availablePayment <= 0) return
       setAmount(won(availablePayment)); setError('')
