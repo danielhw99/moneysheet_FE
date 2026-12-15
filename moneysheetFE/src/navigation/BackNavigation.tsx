@@ -48,7 +48,7 @@ export function BackNavigation({children,root,busy,onHome,beforeExit}:{children:
    if(replay.current || !(event.target instanceof Element))return
    const button=event.target.closest<HTMLButtonElement>('button')
    if(!button || button.disabled || button.closest('dialog'))return
-   const back=button.getAttribute('aria-label')==='뒤로가기'
+   const back=button.getAttribute('aria-label')==='뒤로가기'||button.hasAttribute('data-back-navigation')
    if(back && button.closest('[data-back-preserves-input="true"]'))return
    const navigation=button.hasAttribute('data-discard-input') || back || button.closest('.bottom-nav, .date-strip, .category-direction-tabs') || (button.closest('form') && button.textContent?.trim()==='취소')
    if(!navigation || !dirty.current.size)return
@@ -65,7 +65,7 @@ export function BackNavigation({children,root,busy,onHome,beforeExit}:{children:
    if(dialog){const cancel=new Event('cancel',{cancelable:true});if(dialog.dispatchEvent(cancel))dialog.close();return}
    const menu=document.querySelector<HTMLElement>('.app-settings-dropdown, .home-quick-options')
    if(menu){menu.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));return}
-   const header=document.querySelector<HTMLButtonElement>('button[aria-label="뒤로가기"]')
+   const header=Array.from(document.querySelectorAll<HTMLButtonElement>('button[aria-label="뒤로가기"], button[data-back-navigation]')).find(button=>!button.closest('[hidden]'))
    if(header){header.click();return}
    request(()=>{if(current.current.root)setExitOpen(true);else current.current.onHome()})
   }

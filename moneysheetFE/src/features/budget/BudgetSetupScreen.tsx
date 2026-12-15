@@ -125,7 +125,7 @@ export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: 
       onDone(true)
     } finally { working.current = false; setSaving(false) }
   }
-  if(draft && guide?.stage==='setup' && !guide.welcomeSeen) return <BudgetStartScreen month={month} onDetailedSetup={guide.startSetup} onQuickComplete={saveQuick}/>
+  if(draft && guide?.stage==='setup' && !guide.welcomeSeen) return <BudgetStartScreen disabled={blocked} month={month} onDetailedSetup={guide.startSetup} onQuickComplete={saveQuick}/>
   return <div role={step === 0 ? 'main' : undefined} className="detail-shell budget-detail budget-setup-screen" data-setup-step={step} data-back-preserves-input={step === 1}>{step === 0 && <Header title="" onBack={() => { if (working.current) return; onCancel() }} />}
     {readOnly && <p role="alert">현재 월만 예산을 준비할 수 있어요.</p>}
     {!draft && !readOnly && <QueryStatus loading={loading} error={error} retry={() => setAttempt(value => value + 1)} />}
