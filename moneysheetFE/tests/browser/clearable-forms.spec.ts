@@ -24,6 +24,8 @@ test('real login inputs clear independently and retain the password eye action',
 })
 
 test('real basic budget amounts show unit then X and clearing preserves validation',async({page})=>{
+ const budgetWrites:string[]=[]
+ page.on('request',request=>{if(request.method()!=='GET'&&/\/months\/[^/]+\/living-budget$/.test(new URL(request.url()).pathname))budgetWrites.push(request.url())})
  await page.addInitScript(id=>localStorage.setItem(`moneysheet:onboarding:v1:${id}`,'done'),profile.id)
  await page.route('**/api/v{1,2}/**',async route=>{
   if(new URL(route.request().url()).pathname.endsWith('/auth/google/status'))return route.fulfill({json:{enabled:false,status:'idle',email:null,emailVerificationRequired:false}})
@@ -40,6 +42,9 @@ test('real basic budget amounts show unit then X and clearing preserves validati
   const a=(await unit.boundingBox())!,b=(await clear.boundingBox())!;expect(a.x+a.width).toBeLessThanOrEqual(b.x+1)
   await expect(control.locator('svg')).toHaveAttribute('width','10')
   await clear.tap();await expect(field).toHaveValue('');await expect(field).toBeFocused()
+  await page.getByRole('button',{name:'저장',exact:true}).tap()
+  await expect(page.getByRole('alert')).toHaveText('금액은 올바른 원 단위 정수로 입력해 주세요.')
+  await expect(field).toHaveValue('');expect(budgetWrites).toEqual([])
   await field.fill('11000');await page.screenshot({path:`test-results/real-budget-clear-${theme}.png`})
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
  }

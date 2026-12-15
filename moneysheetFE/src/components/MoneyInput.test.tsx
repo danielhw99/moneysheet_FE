@@ -71,3 +71,11 @@ it('clears a controlled amount through its existing value callback',()=>{
  function Amount(){const [value,setValue]=useState('1,000');return <MoneyInput clearable aria-label="예산" value={value} onValueChange={setValue}/>}
  render(<Amount/>);fireEvent.click(screen.getByRole('button',{name:'금액 지우기'}));expect(screen.getByLabelText('예산')).toHaveValue('')
 })
+
+it('announces the amount unit while preserving the field name and existing description',()=>{
+ render(<><span id="amount-help">하루 기준</span><MoneyInput aria-label="월 ~ 금 하루 예산" aria-describedby="amount-help" defaultValue="11,000"/><MoneyInput aria-label="계좌 잔액" clearable={false}/></>)
+ const amount=screen.getByRole('textbox',{name:'월 ~ 금 하루 예산'})
+ expect(amount).toHaveAccessibleDescription('하루 기준 금액 단위: 원')
+ expect(screen.getByRole('textbox',{name:'계좌 잔액'})).toHaveAccessibleDescription('금액 단위: 원')
+ expect(screen.getByRole('button',{name:'금액 지우기'})).toBeInTheDocument()
+})

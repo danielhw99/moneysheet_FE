@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type InputHTMLAttributes } from 'react'
+import { useEffect, useId, useRef, useState, type InputHTMLAttributes } from 'react'
 
 import {InputClearControl} from './ClearableInput'
 
@@ -12,6 +12,8 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'defaultValue
 
 // Keep amounts as text to preserve integer precision and validate them at save boundaries.
 export default function MoneyInput({ clearable=true,clearLabel,unit='원', value, defaultValue = '', onValueChange, onBlur, onPaste, ...props }: Props) {
+  const unitId = useId()
+  const description = [props['aria-describedby'], unit ? unitId : undefined].filter(Boolean).join(' ') || undefined
   const [localValue, setLocalValue] = useState(defaultValue)
   const inputRef = useRef<HTMLInputElement>(null)
   const collapsedBeforeEdit = useRef(false)
@@ -31,7 +33,7 @@ export default function MoneyInput({ clearable=true,clearLabel,unit='원', value
     if (value === undefined) setLocalValue(next)
     onValueChange?.(next)
   }
-  const input = <input {...props} ref={inputRef} type="text" inputMode="numeric" value={value ?? localValue}
+  const input = <input {...props} aria-describedby={description} ref={inputRef} type="text" inputMode="numeric" value={value ?? localValue}
     onChange={event => {
       const input = event.currentTarget, raw = input.value, previous = value ?? localValue
       if (!/^[\d,]*$/.test(raw)) return
@@ -70,5 +72,5 @@ export default function MoneyInput({ clearable=true,clearLabel,unit='원', value
       update(formatDigits(event.target.value.replace(/,/g, '')))
       onBlur?.(event)
     }} />
-  return clearable?<InputClearControl inputRef={inputRef} value={value??localValue} onClear={()=>update('')} clearLabel={clearLabel??'금액 지우기'} unit={unit}>{input}</InputClearControl>:input
+  return <>{clearable?<InputClearControl inputRef={inputRef} value={value??localValue} onClear={()=>update('')} clearLabel={clearLabel??'금액 지우기'} unit={unit}>{input}</InputClearControl>:input}{unit && <span id={unitId} hidden>금액 단위: {unit}</span>}</>
 }

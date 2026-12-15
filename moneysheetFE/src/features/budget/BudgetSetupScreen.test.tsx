@@ -287,3 +287,15 @@ it('uses the next month calendar for the notice when the selected start date red
 
  } finally { vi.useRealTimers() }
 })
+
+it('identifies each fixed budget clear button and clears only its own row',async()=>{
+ const api=createMockDataAccess()
+ api.prepareBudget=vi.fn().mockResolvedValue({month:currentMonth(),status:'draft',livingBudgetStartDateEditable:true,copiedFromMonth:null,items:[{id:null,name:'월세',categoryId:null,amount:100000},{id:null,name:'통신비',categoryId:null,amount:30000}],livingBudgetStartDate:currentMonth()+'-01',livingBudget:{paymentMode:'monthStart',weekday:11000,saturday:11000,sunday:11000}})
+ render(<DataProvider implementation={api}><BudgetSetupScreen month={currentMonth()} onDone={vi.fn()} onCancel={vi.fn()}/></DataProvider>)
+ fireEvent.click(await screen.findByRole('button',{name:'고정비 1번 항목명 지우기'}))
+ expect(screen.getAllByLabelText('항목명').map(input=>(input as HTMLInputElement).value)).toEqual(['','통신비'])
+ fireEvent.click(screen.getByRole('button',{name:'고정비 2번 예산 금액 지우기'}))
+ expect(screen.getAllByLabelText('예산 금액').map(input=>(input as HTMLInputElement).value)).toEqual(['100000',''])
+ expect(screen.getByRole('button',{name:'고정비 1번 예산 금액 지우기'})).toBeInTheDocument()
+ expect(screen.getByRole('button',{name:'고정비 2번 항목명 지우기'})).toBeInTheDocument()
+})
