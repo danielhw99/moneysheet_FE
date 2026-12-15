@@ -24,6 +24,7 @@ export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: 
   const { mutate, pending } = useDataAccess()
   const guide = useOnboarding()
   const beginSetup = guide?.beginSetup
+  const [choosing,setChoosing]=useState(()=>!guide?.welcomeSeen)
   const [draft, setDraft] = useState<BudgetPreparation | null>(null)
   const [rows, setRows] = useState<Row[]>([])
   const [confirmedItems, setConfirmedItems] = useState<Record<number,string>>({})
@@ -125,8 +126,16 @@ export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: 
       onDone(true)
     } finally { working.current = false; setSaving(false) }
   }
-  if(draft && guide?.stage==='setup' && !guide.welcomeSeen) return <BudgetStartScreen disabled={blocked} month={month} onDetailedSetup={guide.startSetup} onQuickComplete={saveQuick}/>
-  return <div role={step === 0 ? 'main' : undefined} className="detail-shell budget-detail budget-setup-screen" data-setup-step={step} data-back-preserves-input={step === 1}>{step === 0 && <Header title="" onBack={() => { if (working.current) return; onCancel() }} />}
+  const hasChoice=!!draft && guide?.stage==='setup'
+  const showChoice=hasChoice && choosing
+  const leaveFixed=()=>{
+    if(pending || saving || working.current)return
+    if(hasChoice){setError('');setChoosing(true)}else onCancel()
+  }
+  return <>
+  {hasChoice && <div hidden={!showChoice} style={{display:showChoice?'contents':'none'}}><BudgetStartScreen disabled={blocked} month={month} onDetailedSetup={()=>{if(blocked)return;guide?.startSetup();setChoosing(false)}} onQuickComplete={saveQuick}/></div>}
+  <div hidden={showChoice} style={showChoice?{display:'none'}:undefined} role={step === 0 ? 'main' : undefined} className="detail-shell budget-detail budget-setup-screen" data-setup-step={step} data-back-preserves-input={hasChoice || step === 1}>{step === 0 && <Header title="" onBack={leaveFixed} />}
+
     {readOnly && <p role="alert">현재 월만 예산을 준비할 수 있어요.</p>}
     {!draft && !readOnly && <QueryStatus loading={loading} error={error} retry={() => setAttempt(value => value + 1)} />}
     {draft && <form hidden={step !== 0} className="record-form setup-form" onSubmit={save} noValidate>
@@ -167,7 +176,7 @@ export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: 
       </fieldset>
     </form>}
     {draft && step === 1 && <DetailedLivingBudgetFlow month={month} target={target} setTarget={setTarget} livingBudget={livingBudget} setLivingBudget={value => { setError(''); setLivingBudget(value) }} mode={mode} modeSelected={modeSelected} setMode={value => { setError(''); setMode(value); setModeSelected(true) }} startDate={livingBudgetStartDate} setStartDate={value => { setError(''); setLivingBudgetStartDate(value) }} startEditable={draft.livingBudgetStartDateEditable} disabled={blocked} saving={saving} error={error} onBack={previous} onSave={event => { void save(event) }}/>}
-  </div>
+  </div></>
 }
 
 function SavedCategoryName({id}:{id:string}) {

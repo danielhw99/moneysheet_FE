@@ -37,8 +37,8 @@ export default function DetailedLivingBudgetFlow(props: Props) {
   previousTarget.current = String(amount)
   setPage('daily')
  }
- if (page === 'target') return <QuickStartBudgetScreen title="한 달 생활 예산을 적어주세요" screenLabel="생활 예산 입력" backLabel="뒤로가기" amount={target} onAmountChange={setTarget} onBack={onBack} onNext={recommend}/>
- if (page === 'daily') return <QuickBudgetRecommendationScreen month={month} target={budgetAmount(target)} values={livingBudget} onValuesChange={setLivingBudget} showTransferNotice={false} enforceMonthlyLimit={false} onAdvanceLayout={height => {recommendationHeight.current=height}} backLabel="뒤로가기" onBack={() => setPage('target')} onComplete={async () => { setPage('payment') }}/>
+ if (page === 'target') return <QuickStartBudgetScreen title="한 달 생활 예산을 적어주세요" screenLabel="생활 예산 입력" backLabel="뒤로가기" amount={target} onAmountChange={setTarget} disabled={disabled} onBack={onBack} onNext={recommend}/>
+ if (page === 'daily') return <QuickBudgetRecommendationScreen disabled={disabled} month={month} target={budgetAmount(target)} values={livingBudget} onValuesChange={setLivingBudget} showTransferNotice={false} enforceMonthlyLimit={false} onAdvanceLayout={height => {recommendationHeight.current=height}} backLabel="뒤로가기" onBack={() => setPage('target')} onComplete={async () => { setPage('payment') }}/>
  if (page === 'payment') return <main className="detail-shell budget-payment-screen" aria-label="예산 분배 방식">
   <button type="button" className="icon-button quick-start-back" aria-label="뒤로가기" disabled={disabled} onClick={() => setPage('daily')}><svg viewBox="0 0 24 24" width="24" height="24" className="icon" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
   <form onSubmit={event => { event.preventDefault(); if (!disabled && modeSelected) { if (mode === 'monthStart') { if (startEditable) setStartDate(month + '-01'); setPage('transfer') } else setPage('start') } }} noValidate className="budget-payment-content">

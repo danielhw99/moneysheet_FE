@@ -35,6 +35,7 @@ import { currentMonth } from './utils/date'
 
 function Screens() {
   const [screen, setScreen] = useState<Screen>(()=>new URLSearchParams(window.location.search).get('google')==='account'?'account':'home')
+  const [setupReturnMonth,setSetupReturnMonth]=useState<string|null>(null)
   const [patchVersion,setPatchVersion]=useState<string|undefined>()
   const [patchOrigin,setPatchOrigin]=useState<Screen>('app-version')
   const [recordEntry, setRecordEntry] = useState<RecordEntry | undefined>()
@@ -64,7 +65,7 @@ function Screens() {
     if (next <= currentMonth()) changeDate(next + '-01')
   }
   const setupNotice = <><p className="notice">이 월에는 완료된 예산이 없어요. 이번 달 예산을 먼저 설정해 주세요.</p><button className="primary-button" onClick={() => { changeDate(localDateValue(new Date())); go('basic') }}>이번 달 예산 설정</button></>
-  const basic = <BasicBudget key={month} go={go} month={month} locked={budgetLocks[month] ?? true} setLocked={locked => setBudgetLocks(previous => ({ ...previous, [month]: locked }))} />
+  const basic = <BasicBudget key={month} onCancelSetup={()=>{setSetupReturnMonth(month);go('monthly')}} go={go} month={month} locked={budgetLocks[month] ?? true} setLocked={locked => setBudgetLocks(previous => ({ ...previous, [month]: locked }))} />
   const business = !['my','account','profile','profile-photo','settings','display-settings','service-terms','app-version','patch-notes','living-budget-settings','categories','fixed-categories','transaction-categories','payment-methods','analysis'].includes(screen)
   let view: React.ReactNode, ownNavigation = false
   if (screen === 'my') { view = <My go={go} showNavigation={false} reserveNavigationSpace />; ownNavigation = true }
@@ -77,6 +78,7 @@ function Screens() {
   else if (screen === 'fixed-categories' || screen === 'transaction-categories') view = <CategoryManagement key={screen} scope={screen === 'fixed-categories' ? 'fixedBudget' : 'mainTransaction'} go={go} />
   else if (screen === 'payment-methods') view = <PaymentMethodManagement go={go} />
   else if (screen === 'analysis') view = <MonthlyAnalysisScreen go={go} month={month} changeMonth={value=>changeDate(value+'-01')}/>
+  else if (screen === 'monthly' && setupReturnMonth === month) { view = <Monthly showNavigation={false} go={go} month={month} changeMonth={changeMonth} />; ownNavigation = true }
   else if (business && readiness.lastErrorCode === 'BUDGET_NOT_READY' && month === currentMonth()) view = basic
   else if (business && (!readiness.data || (readiness.error && screen !== 'basic'))) {
     if (screen === 'home') {
