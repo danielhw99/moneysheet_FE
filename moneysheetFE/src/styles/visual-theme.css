@@ -540,5 +540,21 @@ button.account-method-row { cursor:pointer; }
 :root .prototype .email-login-card .email-login-password input { padding-right:48px; }
 :root .prototype .email-login-card .field>input:focus { outline:none;box-shadow:none; }
 .email-login-card:focus-within { outline:2px solid var(--primary);outline-offset:2px; }
+/* Keep saved credentials on the login card's theme surface without disabling autofill. */
+:root .prototype .email-login-card .field>input:autofill {
+  color:var(--text);
+  -webkit-text-fill-color:var(--text);
+  caret-color:var(--text);
+  box-shadow:inset 0 0 0 1000px var(--background) !important;
+  transition:none;
+}
+:root .prototype .email-login-card .field>input:-webkit-autofill {
+  color:var(--text);
+  -webkit-text-fill-color:var(--text);
+  caret-color:var(--text);
+  box-shadow:inset 0 0 0 1000px var(--background) !important;
+  transition:none;
+}
+
 .prototype .email-login-password>.text-button { bottom:10px;right:0; }
 .email-login-screen>.auth-legal-links { margin: auto 0 0;padding-top:24px;gap:12px 24px; }
