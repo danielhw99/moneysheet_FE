@@ -1,3 +1,4 @@
+import {useSlideMotion} from '../../navigation/useSlideMotion'
 import LoadingSpinner from '../../components/LoadingSpinner'
 import { useEffect, useState } from 'react'
 import type { Screen, RecordEntry } from '../../types/navigation'
@@ -47,6 +48,7 @@ export default function RecordList({ kind, go, date, changeDate, initialEntry, o
   const data=query.data
   const editing = continuation !== null || entry === 'new' ? 'new' : entry ? data?.entryRecord ?? null : listEditing
   const showingEditor = !!initialEntry || !!editing
+  const transitionRef=useSlideMotion<HTMLElement>(showingEditor?'editor':'list',()=>showingEditor?'forward':'back')
   const recordTone = kind === 'fixed-pay' ? 'fixed' : kind === 'transactions' || kind === 'memos' ? kind : undefined
   const finish = () => { if (initialEntry) { if (onCloseEntry) onCloseEntry(); else go('daily') } else { setEditing(null); setContinuation(null) } }
   const pages=useRecordPages(recordQuery,data?.list ?? undefined,pending || query.loading || !!query.error)
@@ -60,7 +62,7 @@ export default function RecordList({ kind, go, date, changeDate, initialEntry, o
     try { await mutate(api => item.completedOn === date ? api.cancelMemoCompletion(month, item.id) : api.completeMemo(month, item.id, date)) }
     catch (error) { setActionError(errorMessage(error)) }
   }
-  return <main className={`detail-shell records-detail ${showingEditor ? 'is-editing' : ''}`} data-record-tone={recordTone}>
+  return <main ref={transitionRef} className={`detail-shell records-detail ${showingEditor ? 'is-editing' : ''}`} data-record-tone={recordTone}>
     <Header title={showingEditor ? `${cfg.title} ${initialEntry === 'new' || editing === 'new' ? '추가' : '편집'}` : cfg.title} onBack={() => { if (!pending) showingEditor ? finish() : go(monthly ? 'monthly' : 'daily') }} />
     {showingEditor && <QueryStatus {...query} quietLoading={!!query.data} />}
     {actionError && <p className="query-status" role="alert">{actionError}</p>}

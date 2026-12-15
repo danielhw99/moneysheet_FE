@@ -1,3 +1,5 @@
+import {useSlideMotion} from './navigation/useSlideMotion'
+import {screenSlideDirection} from './navigation/screenTransition'
 import { PromotionVisibilityProvider } from './features/promotions/PromotionVisibility'
 import PatchNotesScreen from './features/releaseNotes/PatchNotesScreen'
 import { AppVersionProvider } from './version/AppVersionProvider'
@@ -7,7 +9,7 @@ import { BackNavigation } from './navigation/BackNavigation'
 import { InstallPromptProvider } from './pwa/AutoInstallPrompt'
 import { OnboardingProvider, useOnboarding } from './features/onboarding/OnboardingProvider'
 import GuideDialog from './features/onboarding/GuideDialog'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { Screen, DailyRecordKind, RecordEntry } from './types/navigation'
 import AuthFlow from './features/auth/AuthFlow'
 import My from './features/account/MyScreen'
@@ -44,16 +46,20 @@ function Screens() {
   const { pending } = useDataAccess()
   const auth = useAuth(), guide = useOnboarding(), month = recordDate.slice(0, 7)
   const readiness = useBudgetQuery(month)
+  const viaTab=useRef(false)
+  const transitionRef=useSlideMotion<HTMLDivElement>(screen,previous=>{const skip=viaTab.current;viaTab.current=false;return screenSlideDirection(previous as Screen,screen,skip,patchOrigin)},true)
   const go = (next: Screen, menu = false) => {
     if (pending || auth.busy || next === 'login' || next === 'signup') return
+    viaTab.current=menu
     if(next==='patch-notes'){setPatchOrigin(screen);setPatchVersion(undefined)}
     setRecordEntry(undefined)
     if (menu && next === 'daily') setRecordDate(localDateValue(new Date()))
     setScreen(next)
   }
-  const openPatchNotes=(version:string)=>{if(pending||auth.busy)return;setPatchOrigin(screen);setPatchVersion(version);setScreen('patch-notes')}
+  const openPatchNotes=(version:string)=>{if(pending||auth.busy)return;viaTab.current=false;setPatchOrigin(screen);setPatchVersion(version);setScreen('patch-notes')}
   const openRecord = (kind: DailyRecordKind, entry: RecordEntry) => {
     if (pending) return
+    viaTab.current=false
     setRecordEntry(entry)
     setScreen(kind)
   }
@@ -105,7 +111,7 @@ function Screens() {
   return <BackNavigation root={screen === 'home'} busy={pending || auth.busy} onHome={() => go('home')}><div className="prototype"><div className="phone-frame signed-in-frame">
     {screen !== 'my' && <AppSettings key={screen} disabled={pending || auth.busy} openGuide={() => guide?.openManual()} openCategories={() => go('categories')} openPaymentMethods={() => go('payment-methods')} openLivingBudget={() => go('living-budget-settings')} openFixed={() => go('basic')} />}
     {auth.notice && <p className="session-note" role="status">{auth.notice}</p>}
-    <div className={`workspace-content ${ownNavigation ? '' : 'with-workspace-nav'}`}>{view}<BottomNav screen={navScreen} go={go} /></div>
+    <div ref={transitionRef} className={`workspace-content ${ownNavigation ? '' : 'with-workspace-nav'}`}>{view}<BottomNav screen={navScreen} go={go} /></div>
     <AppUpdateNotice busy={pending || auth.busy} allowed={!guide?.guideOpen} />
     <GuideDialog paymentMode={!readiness.loading&&!readiness.error?readiness.data?.livingBudget.paymentMode:undefined} paymentLoading={readiness.loading} paymentError={readiness.error} onPaymentRetry={readiness.retry} onFinish={() => go('home')} />
   </div></div></BackNavigation>
