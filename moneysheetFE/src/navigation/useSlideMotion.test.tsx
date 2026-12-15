@@ -9,10 +9,13 @@ it('keeps the DOM and input while cancelling unfinished slides on rapid navigati
  Object.defineProperty(HTMLElement.prototype,'animate',{value:animate,configurable:true})
  try{
   function View({route}:{route:string}){const ref=useSlideMotion<HTMLDivElement>(route,()=>route==='detail'?'forward':'back');return <div ref={ref}><input aria-label="draft" defaultValue="kept"/></div>}
-  const view=render(<View route="list"/>),input=screen.getByLabelText('draft')
-  input.focus();view.rerender(<View route="detail"/>);expect(animate.mock.calls[0][0]).toEqual([{transform:'translateX(-100%)'},{transform:'translateX(0)'}])
-  view.rerender(<View route="list"/>);expect(animations[0].cancel).toHaveBeenCalledOnce();expect(screen.getByLabelText('draft')).toBe(input);expect(input).toHaveFocus()
-  view.unmount();expect(animations[1].cancel).toHaveBeenCalledOnce()
+  const view=render(<View route="list"/>),input=screen.getByRole('textbox',{name:'draft'})
+  input.focus();view.rerender(<View route="detail"/>);expect(animate.mock.calls[0][0]).toEqual([{transform:'translateX(100%)'},{transform:'translateX(0)'}])
+  expect(document.querySelector('[data-slide-snapshot]')).toHaveAttribute('inert');expect(document.querySelector('[data-slide-snapshot]')).toHaveAttribute('aria-hidden','true')
+  expect(animate.mock.calls[1][0]).toEqual([{transform:'translateX(0)'},{transform:'translateX(-100%)'}])
+  view.rerender(<View route="list"/>);expect(animations[0].cancel).toHaveBeenCalledOnce();expect(screen.getByRole('textbox',{name:'draft'})).toBe(input);expect(input).toHaveFocus()
+  expect(animations[1].cancel).toHaveBeenCalledOnce();expect(document.querySelectorAll('[data-slide-snapshot]')).toHaveLength(1)
+  view.unmount();expect(animations[2].cancel).toHaveBeenCalledOnce();expect(animations[3].cancel).toHaveBeenCalledOnce();expect(document.querySelector('[data-slide-snapshot]')).toBeNull()
  }finally{if(descriptor)Object.defineProperty(HTMLElement.prototype,'animate',descriptor);else Reflect.deleteProperty(HTMLElement.prototype,'animate');vi.unstubAllGlobals()}
 })
 it('does not animate for reduced motion or missing animation support',()=>{

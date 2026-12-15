@@ -10,7 +10,14 @@ const parents: Partial<Record<Screen,Screen>> = {
  transactions:'daily',memos:'daily','fixed-pay':'daily',income:'monthly',extra:'monthly',
 }
 export function screenSlideDirection(from:Screen,to:Screen,viaTab=false,patchOrigin?:Screen):SlideDirection {
- if(from===to || viaTab || (roots.includes(from)&&roots.includes(to)))return 'none'
+ if(from===to)return 'none'
+ if(roots.includes(to)&&(viaTab||roots.includes(from))){
+  let origin:Screen|undefined=from
+  while(origin&&!roots.includes(origin))origin=origin==='patch-notes'?patchOrigin??parents[origin]:parents[origin]
+  const before=origin?roots.indexOf(origin):-1,after=roots.indexOf(to)
+  if(before>=0&&before!==after)return after>before?'forward':'back'
+  return 'back'
+ }
  let parent:Screen|undefined=from==='patch-notes'?patchOrigin??parents[from]:parents[from]
  while(parent){if(parent===to)return 'back';parent=parents[parent]}
  return roots.includes(to)?'back':'forward'

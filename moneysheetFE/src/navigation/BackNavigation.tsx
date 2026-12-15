@@ -65,7 +65,7 @@ export function BackNavigation({children,root,busy,onHome,beforeExit}:{children:
    if(dialog){const cancel=new Event('cancel',{cancelable:true});if(dialog.dispatchEvent(cancel))dialog.close();return}
    const menu=document.querySelector<HTMLElement>('.app-settings-dropdown, .home-quick-options')
    if(menu){menu.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));return}
-   const header=Array.from(document.querySelectorAll<HTMLButtonElement>('button[aria-label="뒤로가기"], button[data-back-navigation]')).find(button=>!button.closest('[hidden]'))
+   const header=Array.from(document.querySelectorAll<HTMLButtonElement>('button[aria-label="뒤로가기"], button[data-back-navigation]')).find(button=>!button.closest('[hidden], [inert]'))
    if(header){header.click();return}
    request(()=>{if(current.current.root)setExitOpen(true);else current.current.onHome()})
   }

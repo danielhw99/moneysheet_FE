@@ -119,7 +119,6 @@
 .auth-loading { color: var(--secondary); font-size: calc(13px + var(--font-size-adjustment, 0px)); }
 .prototype :is(button, input, select) { transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease, color 140ms ease; }
 .prototype :is(.primary-button, .secondary-button, .profile-settings-button):not(:disabled):active { filter: brightness(.96); }
-.workspace-content > main { animation: ms-appear 160ms ease-out; }
 .app-settings-dropdown, .home-quick-options, .time-picker-panel, .feedback-dialog[open], .guide-dialog[open], .month-picker-dialog[open] { animation: ms-appear 140ms ease-out; }
 @keyframes ms-spin { to { transform: rotate(360deg); } }
 @keyframes ms-appear { from { opacity: 0; } to { opacity: 1; } }
