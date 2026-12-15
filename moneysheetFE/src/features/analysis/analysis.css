@@ -23,7 +23,8 @@
 .analysis-row-copy small, .analysis-row-value small { color: var(--secondary); font-size: calc(11px + var(--font-size-adjustment, 0px)); line-height: 1.6; }
 .analysis-row-value { display: grid; gap: 4px; text-align: right; font-size: calc(13px + var(--font-size-adjustment, 0px)); font-variant-numeric: tabular-nums; }
 .analysis-filter { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--secondary); font-size: calc(13px + var(--font-size-adjustment, 0px)); margin: 12px 0; }
-.analysis-filter select { max-width: 65%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--divider); border-radius: 12px; color: var(--text); background: var(--surface); }
+.analysis-filter > span { flex-shrink: 0; white-space: nowrap; }
+.analysis-filter > .app-select-trigger { width: auto; flex: 0 1 auto; max-width: 65%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--divider); border-radius: 12px; color: var(--text); background: var(--surface); }
 .analysis-direction { margin: 8px 0 12px; }
 .analysis-chart-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 12px 0; }
 .analysis-chart-heading h2 { margin: 0; min-width: 0; }
