@@ -17,7 +17,7 @@ test('email login keeps fields across the preparation dialog and sends rememberM
  for(const theme of ['light','dark','retro'])for(const size of [-2,3]){await page.evaluate(({theme,size})=>{document.documentElement.dataset.theme=theme;document.documentElement.style.setProperty('--font-size-adjustment',size+'px')},{theme,size});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)}
  await page.getByRole('button',{name:'로그인',exact:true}).tap();await expect(page.getByRole('navigation',{name:'하단 메뉴'})).toBeVisible();expect(writes).toBe(1);expect(body).toEqual({email:profile.email,password:' password1234 ',rememberMe:true})
 })
-test('back from the Google profile cancels its server flow before returning to start',async({page})=>{
+test('Google profile exit cancellation preserves its server flow',async({page})=>{
  let cancelled=false,cancels=0
  await page.route('http://127.0.0.1:18444/api/v{1,2}/**',async route=>{
   const p=new URL(route.request().url()).pathname
@@ -26,7 +26,7 @@ test('back from the Google profile cancels its server flow before returning to s
   if(p==='/api/v1/me'||p==='/api/v1/auth/session')return route.fulfill({status:401,json:{code:'UNAUTHENTICATED',message:'Login required',fieldErrors:[]}})
   const response=financeResponse(route.request().url());return route.fulfill({status:response.status,body:await response.text(),contentType:'application/json'})
  })
- await page.goto('/?google=login');await page.getByRole('checkbox',{name:'모두 동의합니다'}).check();await page.getByRole('button',{name:'동의하고 계속하기'}).tap();await expect(page.getByRole('textbox',{name:'닉네임'})).toHaveValue('Google User');await page.getByRole('button',{name:'뒤로가기',exact:true}).tap();await expect(page.getByRole('main',{name:'머니시트 시작'})).toBeVisible();expect(cancels).toBe(1)
+ await page.goto('/?google=login');await page.getByRole('checkbox',{name:'모두 동의합니다'}).check();await page.getByRole('button',{name:'동의하고 계속하기'}).tap();await expect(page.getByRole('textbox',{name:'닉네임'})).toHaveValue('Google User');await page.getByRole('button',{name:'뒤로가기',exact:true}).tap();await expect(page.getByRole('dialog',{name:'Moneysheet를 정말 나가겠습니까?'})).toBeVisible();expect(cancels).toBe(0);await page.getByRole('button',{name:'계속 사용',exact:true}).tap();await expect(page.getByRole('textbox',{name:'닉네임'})).toHaveValue('Google User');expect(cancels).toBe(0)
 })
 test('account rows keep Google unlink inside a password-confirmed dialog',async({page})=>{
  await page.addInitScript(()=>{localStorage.setItem('moneysheet:onboarding:v1:1','done');localStorage.setItem('moneysheet:onboarding:v1:1:welcome','seen')})
@@ -36,7 +36,7 @@ test('account rows keep Google unlink inside a password-confirmed dialog',async(
   if(p==='/api/v1/me/authentication-methods')return route.fulfill({json:{passwordEnabled:true,googleLinked:true,googleEmail:'google@example.com'}})
   const response=financeResponse(route.request().url());return route.fulfill({status:response.status,body:await response.text(),contentType:'application/json'})
  })
- await page.goto('/');await page.getByRole('button',{name:'MY',exact:true}).tap();await page.getByRole('button',{name:'계정관리',exact:true}).tap();await expect(page.getByText(profile.email,{exact:true})).toBeVisible();await page.getByRole('button',{name:/이메일 주소 변경/}).tap();await expect(page.getByRole('alertdialog',{name:'이메일 주소 변경'})).toContainText('기능 준비 중입니다.');await page.getByRole('button',{name:'확인',exact:true}).tap();
- const positions=await page.locator('.account-method-row').evaluateAll(rows=>rows.map(row=>{const rect=row.getBoundingClientRect();return {top:rect.top,bottom:rect.bottom}}));expect(positions).toHaveLength(4);for(let i=1;i<positions.length;i++)expect(Math.abs(positions[i].top-positions[i-1].bottom)).toBeLessThan(1);
+ await page.goto('/');await page.getByRole('button',{name:'MY',exact:true}).tap();await page.getByRole('button',{name:'계정관리',exact:true}).tap();await expect(page.getByRole('button',{name:/이메일 주소 변경/}).getByText(profile.email,{exact:true})).toBeVisible();await page.getByRole('button',{name:/이메일 주소 변경/}).tap();await expect(page.getByRole('alertdialog',{name:'이메일 주소 변경'})).toContainText('기능 준비 중입니다.');await page.getByRole('button',{name:'확인',exact:true}).tap();
+ const positions=await page.locator('.account-method-row:not([inert] *)').evaluateAll(rows=>rows.map(row=>{const rect=row.getBoundingClientRect();return {top:rect.top,bottom:rect.bottom}}));expect(positions).toHaveLength(4);for(let i=1;i<positions.length;i++)expect(Math.abs(positions[i].top-positions[i-1].bottom)).toBeLessThan(1);
  await expect(page.getByRole('button',{name:'Google 연결 정보',exact:true})).toContainText(profile.nickname);await page.getByRole('button',{name:'Google 연결 정보',exact:true}).tap();await expect(page.getByRole('dialog')).toHaveText(/google@example.com/);await page.getByRole('button',{name:'Google 연결 해제',exact:true}).tap();await expect(page.getByRole('button',{name:'연결 해제 확인'})).toBeDisabled();await page.getByRole('button',{name:'닫기',exact:true}).tap();await expect(page.getByRole('button',{name:'Google 연결 정보',exact:true})).toBeFocused()
 })

@@ -1,4 +1,5 @@
-import {act,render,screen} from '@testing-library/react'
+import * as React from 'react'
+import {act,fireEvent,render,screen} from '@testing-library/react'
 import {expect,it,vi} from 'vitest'
 import {useSlideMotion} from './useSlideMotion'
 it('keeps the DOM and input while cancelling unfinished slides on rapid navigation',()=>{
@@ -26,5 +27,21 @@ it('does not animate for reduced motion or missing animation support',()=>{
   function View({route}:{route:string}){const ref=useSlideMotion<HTMLDivElement>(route,()=> 'forward');return <div ref={ref}/>}
   const view=render(<View route="list"/>);view.rerender(<View route="detail"/>);expect(animate).not.toHaveBeenCalled()
   Reflect.deleteProperty(HTMLElement.prototype,'animate');view.rerender(<View route="other"/>)
+ }finally{if(descriptor)Object.defineProperty(HTMLElement.prototype,'animate',descriptor);else Reflect.deleteProperty(HTMLElement.prototype,'animate');vi.unstubAllGlobals()}
+})
+
+it('captures the latest input and scroll when a sibling tab is clicked',()=>{
+ const animate=vi.fn(()=>({cancel:vi.fn(),finished:new Promise<void>(()=>{})}))
+ vi.stubGlobal('matchMedia',vi.fn(()=>({matches:false})))
+ const descriptor=Object.getOwnPropertyDescriptor(HTMLElement.prototype,'animate')
+ Object.defineProperty(HTMLElement.prototype,'animate',{value:animate,configurable:true})
+ try{
+  function View(){const [route,setRoute]=React.useState('home');const ref=useSlideMotion<HTMLDivElement>(route,()=> 'forward',true);return <div ref={ref}><main><input aria-label="capture draft" defaultValue="old"/></main><button onClick={()=>setRoute('daily')}>tab</button></div>}
+  const view=render(<View/>),input=screen.getByRole('textbox',{name:'capture draft'}) as HTMLInputElement
+  fireEvent.change(input,{target:{value:'latest'}});input.parentElement!.scrollTop=45
+  fireEvent.click(screen.getByRole('button',{name:'tab'}))
+  const snapshot=document.querySelector('[data-slide-snapshot]')!
+  expect(snapshot.querySelector('input')).toHaveValue('latest');expect(snapshot.scrollTop).toBe(45)
+  view.unmount()
  }finally{if(descriptor)Object.defineProperty(HTMLElement.prototype,'animate',descriptor);else Reflect.deleteProperty(HTMLElement.prototype,'animate');vi.unstubAllGlobals()}
 })

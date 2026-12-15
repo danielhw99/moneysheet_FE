@@ -39,6 +39,7 @@ export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: 
   const [step, setStep] = useState<0 | 1>(0)
   const working = useRef(false)
   const content = useRef<HTMLDivElement>(null)
+  const choice = useRef<HTMLDivElement>(null)
   const fixedTitle = useRef<HTMLHeadingElement>(null)
   const sequence = useRef(0)
   const readOnly = month !== currentMonth()
@@ -71,11 +72,14 @@ export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: 
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [month, readOnly, attempt, mutate, beginSetup])
+  const hasChoice=!!draft && guide?.stage==='setup'
+  const showChoice=hasChoice && choosing
   useEffect(() => {
     if (!draft) return
+    if (showChoice) { choice.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus({preventScroll:true}); return }
     if (content.current) content.current.scrollTop = 0
     if (step === 0) fixedTitle.current?.focus({ preventScroll: true })
-  }, [step, draft, guide?.welcomeSeen])
+  }, [step, draft, guide?.welcomeSeen, showChoice])
   const fixedItems = () => rows.map(({ item, amount }, index) => {
     if (!item.name.trim() || [...item.name.trim()].length > 100) throw new Error(`고정비 ${index + 1}: 항목명을 1~100자로 입력해 주세요.`)
     try { return { ...item, name: item.name.trim(), amount: budgetAmount(amount) } }
@@ -126,14 +130,12 @@ export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: 
       onDone(true)
     } finally { working.current = false; setSaving(false) }
   }
-  const hasChoice=!!draft && guide?.stage==='setup'
-  const showChoice=hasChoice && choosing
   const leaveFixed=()=>{
     if(pending || saving || working.current)return
     if(hasChoice){setError('');setChoosing(true)}else onCancel()
   }
   return <>
-  {hasChoice && <div hidden={!showChoice} style={{display:showChoice?'contents':'none'}}><BudgetStartScreen disabled={blocked} month={month} onDetailedSetup={()=>{if(blocked)return;guide?.startSetup();setChoosing(false)}} onQuickComplete={saveQuick}/></div>}
+  {hasChoice && <div ref={choice} hidden={!showChoice} style={{display:showChoice?'contents':'none'}}><BudgetStartScreen disabled={blocked} month={month} onDetailedSetup={()=>{if(blocked)return;guide?.startSetup();setChoosing(false)}} onQuickComplete={saveQuick}/></div>}
   <div hidden={showChoice} style={showChoice?{display:'none'}:undefined} role={step === 0 ? 'main' : undefined} className="detail-shell budget-detail budget-setup-screen" data-setup-step={step} data-back-preserves-input={hasChoice || step === 1}>{step === 0 && <Header title="" onBack={leaveFixed} />}
 
     {readOnly && <p role="alert">현재 월만 예산을 준비할 수 있어요.</p>}

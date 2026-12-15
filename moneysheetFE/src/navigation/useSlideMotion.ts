@@ -49,8 +49,8 @@ export function useSlideMotion<T extends HTMLElement>(key:string,direction:(prev
   const remember=()=>{frame.current=capture(target)}
   remember()
   // Capture input values and scroll immediately before a navigation click mutates the DOM.
-  target.addEventListener('click',remember,true)
-  return()=>target.removeEventListener('click',remember,true)
+  host?.addEventListener('click',remember,true)
+  return()=>host?.removeEventListener('click',remember,true)
  })
  return ref
 }

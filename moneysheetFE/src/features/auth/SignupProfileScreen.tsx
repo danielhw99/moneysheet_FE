@@ -11,8 +11,12 @@ import type {SignupConsent} from './SignupConsentDialog'
 export default function SignupProfileScreen({draft,consent,nickname,setNickname,file,setFile,onReverify,onLogin}:{draft:EmailSignupDraft;consent?:SignupConsent;nickname:string;setNickname:(value:string)=>void;file:File|null;setFile:(value:File|null)=>void;onReverify:()=>void;onLogin:()=>void}){
  const auth=useAuth(),input=useRef<HTMLInputElement>(null),working=useRef(false)
  const [preview,setPreview]=useState<string|null>(null),[photoError,setPhotoError]=useState(''),[failure,setFailure]=useState(''),[nameError,setNameError]=useState(''),[touched,setTouched]=useState(false),[recovery,setRecovery]=useState(false)
+ const [now,setNow]=useState(Date.now)
+ const expiresAt=Date.parse(draft.verificationExpiresAt)
+ const verified=!!draft.verificationToken&&expiresAt>now
+ useEffect(()=>{setNow(Date.now());if(!Number.isFinite(expiresAt))return;const timer=window.setTimeout(()=>setNow(Date.now()),Math.max(0,expiresAt-Date.now()));return()=>window.clearTimeout(timer)},[expiresAt,draft.verificationToken])
  const name=nickname.trim(),length=Array.from(name).length,validName=length>=1&&length<=50
- const valid=validName&&!!draft.verificationToken&&Date.parse(draft.verificationExpiresAt)>Date.now()&&consent?.termsAgreed&&consent.privacyAgreed&&consent.ageConfirmed&&!recovery
+ const valid=validName&&verified&&consent?.termsAgreed&&consent.privacyAgreed&&consent.ageConfirmed&&!recovery
  useEffect(()=>{if(!file){setPreview(null);return}const url=URL.createObjectURL(file);setPreview(url);return()=>URL.revokeObjectURL(url)},[file])
  const choose=(event:React.ChangeEvent<HTMLInputElement>)=>{
   const selected=event.target.files?.[0];event.target.value='';if(!selected)return
@@ -47,7 +51,7 @@ export default function SignupProfileScreen({draft,consent,nickname,setNickname,
    </section>
    <label className="field"><span>닉네임</span><ClearableInput name="nickname" autoComplete="nickname" required placeholder="닉네임을 입력해 주세요" value={nickname} disabled={auth.busy||recovery} onChange={event=>{setNickname(event.target.value);setNameError('');setFailure('')}} onBlur={()=>setTouched(true)} aria-invalid={!!shownNameError} aria-describedby={shownNameError?'signup-nickname-error':undefined} onClear={()=>{setNickname('');setNameError('');setFailure('')}}/></label>
    {shownNameError&&<small className="field-error" id="signup-nickname-error">{shownNameError}</small>}
-   {!draft.verificationToken&&!recovery&&<p className="form-help" role="status">이메일 인증이 만료됐어요. 뒤로 돌아가 인증을 다시 진행해 주세요.</p>}
+   {!verified&&!recovery&&<><p className="form-help" role="status">이메일 인증이 만료됐어요. 인증을 다시 진행해 주세요.</p><button type="button" className="secondary-button" disabled={auth.busy} onClick={onReverify}>이메일 재인증</button></>}
    {failure&&<p className="field-error" role="alert">{failure}</p>}
    {recovery?<button type="button" className="primary-button" disabled={auth.busy} onClick={onLogin}>이메일 로그인으로 계속</button>:<button type="submit" className="primary-button" disabled={!valid||auth.busy}>{auth.busy?'가입 중…':'가입 완료'}</button>}
   </form>

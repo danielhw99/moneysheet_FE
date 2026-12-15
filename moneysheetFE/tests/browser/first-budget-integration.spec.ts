@@ -53,6 +53,7 @@ test('first budget retries a failed save and opens the guide from Home after suc
   const guide = page.getByRole('dialog', { name: '사용 가이드' })
   await guide.getByRole('button', { name: '이번 달 현황을 확인해요' }).click()
   await expect(page.getByRole('region', { name: '이번 달 현황 사용 방법' })).toBeVisible()
+  await page.getByRole('button', { name: '‹ 목록', exact: true }).click()
   await page.getByRole('button', { name: '닫기', exact: true }).click()
   await expect(page.getByRole('button', { name: '홈', exact: true })).toHaveAttribute('aria-current', 'page')
   expect(writes).toBe(2)
