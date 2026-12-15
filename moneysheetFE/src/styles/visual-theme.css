@@ -572,3 +572,6 @@ button.account-method-row { cursor:pointer; }
 .prototype .quick-start-amount .clearable-input>input { padding-inline-end:48px; }
 .account-balance label>.balance-amount-field { grid-column:2 / -1;min-width:0; }
 .prototype .account-balance .clearable-input>input { padding-inline-end:48px; }
+
+/* Static reading/fallback targets retain focus for announcements without a browser box. */
+.prototype :is(h1,h2,h3,main,section)[tabindex="-1"]:focus { outline:none; }
