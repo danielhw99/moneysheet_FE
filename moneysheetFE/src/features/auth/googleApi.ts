@@ -3,6 +3,9 @@ export type GoogleStatus = {resultId?:string|null;identityEnabled?:boolean;enabl
 export type AuthenticationMethods = {userId?:string;passwordEnabled:boolean;googleLinked:boolean;googleEmail:string|null}
 export type GoogleSignup = {resultId?:string;nickname:string;termsAgreed:boolean;termsVersion:string;privacyAgreed:boolean;privacyPolicyVersion:string;ageConfirmed:boolean;verificationToken?:string;useGooglePhoto?:boolean}
 export const GOOGLE_AUTHORIZATION_URL='/api/v1/auth/google/authorization/google'
+export function isGoogleAuthorizationUrl(value:unknown):value is string {
+ return typeof value==='string'&&(value===GOOGLE_AUTHORIZATION_URL||new RegExp('^'+GOOGLE_AUTHORIZATION_URL+'\\?attempt=[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$','i').test(value)&&!value.endsWith('\n'))
+}
 const invalid=()=>new ApiError(0,'PROTOCOL','Google 로그인 응답을 확인하지 못했어요.')
 export function createGoogleApi(client:HttpClient=httpClient){
  return {
@@ -21,7 +24,7 @@ export function createGoogleApi(client:HttpClient=httpClient){
   async session(){try{await client.get('/me',{notifyUnauthorized:false});return true}catch(error){if(error instanceof ApiError&&error.status===401)return false;throw error}},
   async start(input:{purpose:'login'|'link'|'reauth';rememberMe?:boolean;currentPassword?:string;loginHint?:string}){
    const value=await client.post<{authorizationUrl:string}>('/auth/google/start',{...input,rememberMe:input.rememberMe??false})
-   if(value?.authorizationUrl!==GOOGLE_AUTHORIZATION_URL)throw invalid()
+   if(!isGoogleAuthorizationUrl(value?.authorizationUrl))throw invalid()
    return value.authorizationUrl
   },
   async signup(input:GoogleSignup){await client.post('/auth/google/signup',input);client.invalidateCsrf()},
