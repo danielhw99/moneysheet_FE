@@ -89,7 +89,7 @@ export function AuthProvider({ children, api: implementation }: { children: Reac
       if (ticket === epoch.current && sequence === checkSequence.current) { accept(value)
         if (saveGoogle) {
           void googleApi.methods().then(methods => {
-            if (ticket === epoch.current && current.current?.id === value.id && methods.googleLinked && methods.googleEmail)
+            if (ticket === epoch.current && sequence === checkSequence.current && current.current?.id === value.id && methods.googleLinked && methods.googleEmail)
               saveAccount({id:value.id,nickname:value.nickname,email:methods.googleEmail})
           }).catch(() => { /* Saving a shortcut is optional. */ })
         }

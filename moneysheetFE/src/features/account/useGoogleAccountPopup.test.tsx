@@ -36,3 +36,13 @@ it('offers current-window continuation for blocked popups and can cancel',async(
 it('does not navigate when an authorization response arrives after unmount',async()=>{
  const a=api();let resolve!:(url:string)=>void;vi.mocked(a.start).mockReturnValue(new Promise(done=>{resolve=done}));const complete=vi.fn(),view=render(<View a={a} complete={complete}/>);fireEvent.click(screen.getByText('시작'));view.unmount();await act(async()=>resolve('/api/v1/auth/google/authorization/google'));expect(popup.navigate).not.toHaveBeenCalled();expect(complete).not.toHaveBeenCalled()
 })
+
+it('restarts a severed flow on explicit continuation and reports a failed restart',async()=>{
+ const a=api(),complete=vi.fn();render(<View a={a} complete={complete}/>);fireEvent.click(screen.getByText('시작'));await waitFor(()=>expect(popup.navigate).toHaveBeenCalledOnce());await act(async()=>finish('unavailable'))
+ expect(a.cancel).toHaveBeenCalledOnce();vi.mocked(a.start).mockRejectedValueOnce(new Error('network'))
+ fireEvent.click(screen.getByText('현재 화면에서 계속'));await screen.findByRole('alert');expect(a.start).toHaveBeenCalledTimes(2);expect(complete).not.toHaveBeenCalled()
+})
+it('serializes cancellation and preserves the flow when cancellation fails',async()=>{
+ vi.mocked(openGoogleLoginPopup).mockReturnValue(null);const a=api(),complete=vi.fn();let reject!:(error:Error)=>void;vi.mocked(a.cancel).mockReturnValue(new Promise((_,fail)=>{reject=fail}))
+ render(<View a={a} complete={complete}/>);fireEvent.click(screen.getByText('시작'));await waitFor(()=>expect(screen.getByText('취소')).toBeEnabled());fireEvent.click(screen.getByText('취소'));fireEvent.click(screen.getByText('취소'));expect(a.cancel).toHaveBeenCalledOnce();await act(async()=>reject(new Error('network')));expect(screen.getByRole('dialog')).toBeVisible();expect(complete).not.toHaveBeenCalled()
+})

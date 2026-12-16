@@ -10,7 +10,7 @@ type Input={purpose:'link'|'reauth';currentPassword?:string}
 export function useGoogleAccountPopup(api:GoogleApi,complete:(purpose:Input['purpose'])=>Promise<void>,navigate?:((url:string)=>void)){
  const [state,setState]=useState<GoogleAuthDialogState|null>(null),[starting,setStarting]=useState(false),[failure,setFailure]=useState('')
  const child=useRef<GoogleLoginPopup|null>(null),url=useRef<string|null>(null),last=useRef<Input|null>(null),working=useRef(false),active=useRef(true)
- useEffect(()=>{active.current=true;return()=>{active.current=false;child.current?.cancel()}},[])
+ useEffect(()=>{active.current=true;return()=>{active.current=false;child.current?.cancel();last.current=null}},[])
  const authorize=async(input:Input)=>{
   if(working.current)return
   working.current=true;last.current=input;setFailure('');setStarting(true)
@@ -37,11 +37,22 @@ export function useGoogleAccountPopup(api:GoogleApi,complete:(purpose:Input['pur
   }catch(error){popup?.cancel();child.current=null;if(active.current){setState('error');setFailure(authErrorMessage(error))}}
   finally{working.current=false;if(active.current)setStarting(false)}
  }
+ const continueHere=async()=>{
+  if(working.current||!last.current)return
+  working.current=true;setStarting(true);setFailure('')
+  try{
+   const destination=url.current??await api.start(last.current)
+   if(active.current){url.current=destination;window.location.assign(destination)}
+  }catch(error){if(active.current){setState('error');setFailure(authErrorMessage(error))}}
+  finally{working.current=false;if(active.current)setStarting(false)}
+ }
  const cancel=async()=>{
-  if(starting)return
+  if(starting||working.current&&!child.current)return
   if(child.current){child.current.cancel();return}
+  working.current=true;setStarting(true)
   try{await api.cancel();if(active.current){setState(null);setFailure('');url.current=null;last.current=null}}
   catch(error){if(active.current){setState('error');setFailure(authErrorMessage(error))}}
+  finally{working.current=false;if(active.current)setStarting(false)}
  }
- return {authorize,busy:state!==null,failure,dialog:state&&<GoogleAuthDialog state={state} disabled={starting} onCancel={()=>void cancel()} onContinue={()=>{if(url.current)window.location.assign(url.current)}} onRetry={()=>{if(last.current)void authorize(last.current)}}/>}
+ return {authorize,busy:state!==null,failure,dialog:state&&<GoogleAuthDialog state={state} disabled={starting} onCancel={()=>void cancel()} onContinue={()=>void continueHere()} onRetry={()=>{if(last.current)void authorize(last.current)}}/>}
 }

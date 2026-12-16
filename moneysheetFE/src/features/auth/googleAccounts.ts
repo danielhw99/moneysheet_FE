@@ -5,7 +5,7 @@ export function readAccounts(): SavedAccount[] {
   try {
     const values: unknown = JSON.parse(localStorage.getItem(key) ?? '[]')
     if (!Array.isArray(values)) return []
-    return values.filter(item => item && typeof item.id === 'string' && typeof item.nickname === 'string'
+    return values.filter(item => item && typeof item.id === 'string' && item.id.length>0 && item.id.length<=128 && typeof item.nickname === 'string' && Array.from(item.nickname).length<=50
       && typeof item.email === 'string' && item.email.length <= 254 && /^[^@\s]+@[^@\s]+$/.test(item.email)).slice(0,5)
   } catch { return [] }
 }
