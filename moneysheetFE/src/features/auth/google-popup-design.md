@@ -54,3 +54,7 @@ Chromium 데스크톱 및 Android는 별도 창 왕복을 검증한다. iOS/Safa
 - https://developers.google.com/identity/oauth2/web/guides/use-code-model
 
 GIS 문서는 GIS의 지원 조건이며 기존 OIDC 팝업의 지원 증거로 사용하지 않는다. OAuth code model은 Google API 권한 부여 흐름이므로 로그인 전용 GIS와 구분한다. 이번 커밋은 설계만 기록하며 앱 버전 및 완료 패치노트는 구현 완료 커밋에서 함께 갱신한다.
+
+## 2026-12-17 추가 구현 결정
+
+기존 커밋1의 대안 중 GIS/One Tap/FedCM을 로그인·신규 가입의 기본 경로로 추가했다. BE #87의 /identity/start·credential·cancel과 status.identityEnabled로 연결하며, 실제 Google 목록은 공식 SDK/브라우저가 표시한다. 이 결정은 위의 “기존 OIDC 우선” 시안을 보완한다. 기존 OIDC는 SDK 차단/미지원 시 명시적 대체 경로 및 연결·재인증에 유지한다. 브라우저별 위치와 모양을 동일하게 보장하지 않는다. DB migration 및 새 패키지 의존성은 없다. SDK·동일 origin CSRF·서명/issuer/audience/expiry/nonce 검증과 세션별 단일 사용을 구현했다. 릴리스 버전·패치노트 마무리는 #140 후속 단계다.

@@ -45,3 +45,11 @@ GoogleAuthEntry는 클릭 시 빈 창을 먼저 열고 기존 start 응답의 �
 Windows CodeIntegrity 이벤트 3077/3033에서 WebKit nghttp3.dll 로드 차단을 확인했다. 프로젝트의 브라우저 버전 1.65.0과 같은 공식 Linux 이미지 mcr.microsoft.com/playwright:v1.65.0-noble에서 검증한다. Windows 보안 설정은 변경하지 않는다. Linux의 Playwright run-server 포트는 127.0.0.1에만 게시하고 SSH로 전달한다.
 
 playwright.config.ts는 MONEYSHEET_PLAYWRIGHT_WS_ENDPOINT가 있으면 connectOptions로 해당 서버에 연결한다. exposeNetwork는 loopback으로 제한하며, 기존 로컬 Vite와 API fixture를 그대로 사용한다. 환경변수가 없으면 기존 로컬 브라우저 실행을 유지한다. 원격 브라우저 테스트 성공은 Windows 네이티브 WebKit 실행이나 실제 iOS 기기 확인을 의미하지 않는다.
+
+## FE #140 / BE #87 — Google 공식 계정 선택
+
+목표 릴리스는 1.13.0이며 버전·공개 패치노트는 남은 #140 작업의 릴리스 마무리에서 갱신한다. 로그인/가입의 status.identityEnabled가 true이면 GoogleIdentityDialog에서 공식 GIS SDK를 사용자 클릭 후 지연 로드한다. 서버에서 받은 clientId·10분 단일 시도·nonce로 SDK를 초기화한다. One Tap/FedCM과 공식 Google 버튼을 사용하며 자동 계정 선택은 끈다. Google/브라우저가 실제 계정 목록과 위치를 관리하므로 하단 표시를 보장하지 않는다. 자체 계정 목록을 저장하거나 복제하지 않는다.
+
+credential은 기존 CSRF가 붙는 동일 origin POST로만 BE에 전달하고 저장·로그·URL에 남기지 않는다. 성공 후 CSRF를 무효화하고 기존 status/실제 세션을 다시 조회한다. 신규 가입은 기존 동의 인계와 프로필 편집/저장을 유지하며 이메일만 같다고 연결하지 않는다. 취소·언마운트·새 시도 뒤 늦은 SDK 응답은 무시하고 해당 attemptId만 취소한다. StrictMode에서도 시작 요청은 중복하지 않는다. SDK 차단/실패 시 사용자 선택으로 기존 OIDC 팝업/redirect에 전환한다. 이전 BE처럼 identityEnabled가 없으면 기존 OIDC 경로를 사용한다. 계정 연결·탈퇴 재확인은 기존 서버 OIDC를 유지한다.
+
+개발용 Google OAuth 클라이언트의 승인된 JavaScript 원본에는 http://127.0.0.1:8460, 운영용에는 https://moneysheet.site가 필요하다. 기존 callback 리디렉션 URI도 유지한다. Client Secret은 FE에 넣지 않는다. GoogleIdentityDialog/googleIdentity 단위 테스트와 google-identity.spec.ts는 실제 Google 계정 대신 SDK/서버 fixture를 사용한다. 실제 SDK 로드 확인과 실계정 로그인 완료 검수는 별개다.

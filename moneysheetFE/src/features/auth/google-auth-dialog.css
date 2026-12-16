@@ -13,3 +13,6 @@
 .google-auth-dialog button:disabled { opacity:.55; }
 @keyframes google-auth-spin { to { transform:rotate(360deg); } }
 @media (prefers-reduced-motion:reduce) { .google-auth-dialog-spinner { animation:none; } }
+
+.google-identity-button { display:flex; justify-content:center; margin-top:20px; min-height:44px; }
+.google-identity-button[hidden] { display:none; }

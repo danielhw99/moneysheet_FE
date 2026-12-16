@@ -1,5 +1,5 @@
 import { ApiError, httpClient, type HttpClient } from '../../api/httpClient'
-export type GoogleStatus = {enabled:boolean;status:'idle'|'signup_required'|'link_required'|'reauthenticated'|'error';email:string|null;emailVerificationRequired:boolean;name?:string|null;hasPhoto?:boolean;photoDataUrl?:string|null}
+export type GoogleStatus = {identityEnabled?:boolean;enabled:boolean;status:'idle'|'signup_required'|'link_required'|'reauthenticated'|'error';email:string|null;emailVerificationRequired:boolean;name?:string|null;hasPhoto?:boolean;photoDataUrl?:string|null}
 export type AuthenticationMethods = {passwordEnabled:boolean;googleLinked:boolean;googleEmail:string|null}
 export type GoogleSignup = {nickname:string;termsAgreed:boolean;termsVersion:string;privacyAgreed:boolean;privacyPolicyVersion:string;ageConfirmed:boolean;verificationToken?:string;useGooglePhoto?:boolean}
 export const GOOGLE_AUTHORIZATION_URL='/api/v1/auth/google/authorization/google'
@@ -9,6 +9,7 @@ export function createGoogleApi(client:HttpClient=httpClient){
   async status():Promise<GoogleStatus>{
    const value=await client.get<GoogleStatus>('/auth/google/status',{notifyUnauthorized:false})
    if(!value||typeof value.enabled!=='boolean'||!['idle','signup_required','link_required','reauthenticated','error'].includes(value.status)||!(value.email===null||typeof value.email==='string')||typeof value.emailVerificationRequired!=='boolean')throw invalid()
+   if(value.identityEnabled!==undefined&&typeof value.identityEnabled!=='boolean')throw invalid()
    if(value.status==='signup_required'&&!value.email)throw invalid()
    if(value.name!==undefined&&value.name!==null&&(typeof value.name!=='string'||value.name.length>50))throw invalid()
    if(value.hasPhoto!==undefined&&typeof value.hasPhoto!=='boolean')throw invalid()

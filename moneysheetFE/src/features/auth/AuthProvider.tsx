@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import {disableGoogleIdentityAutoSelect} from './googleIdentity'
 import { ApiError } from '../../api/httpClient'
 import type { UserProfile } from '../../data/models'
 import { SignupNotSentError, createAuthApi, type AuthApi, type LoginInput, type SignupInput, type VerificationSent, type VerificationConfirmed, type VerificationConfirmation } from './authApi'
@@ -192,7 +193,7 @@ export function AuthProvider({ children, api: implementation }: { children: Reac
     changePassword: input => run(() => api.changePassword(input), () => { api.resetCsrf(); clear('비밀번호가 변경됐어요. 다시 로그인해 주세요.') }),
     deleteAccount: input => run(() => api.deleteAccount(input), completeAccountDeletion),
     completeAccountDeletion,
-    logout: () => run(() => api.logout(), () => clear()),
+    logout: () => run(() => api.logout(), () => {disableGoogleIdentityAutoSelect();clear()}),
   }}>{children}</Context.Provider>
 }
 export function useAuth() {
