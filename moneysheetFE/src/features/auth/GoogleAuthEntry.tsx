@@ -15,7 +15,7 @@ import {SIGNUP_PRIVACY_VERSION,SIGNUP_TERMS_VERSION} from '../legal/legalDocumen
 
 export default function GoogleAuthEntry({consent,rememberMe,onBusyChange,onSignupModeChange,buttonLabel,onCancelSignupReady,api=googleApi,navigate}:{consent?:SignupConsent;onBusyChange?:(busy:boolean)=>void;rememberMe:boolean;buttonLabel?:string;onCancelSignupReady?:(cancel:(()=>Promise<boolean>)|null)=>void;onSignupModeChange:(value:boolean)=>void;api?:GoogleApi;navigate?:(url:string)=>void}){
  const auth=useAuth(),[status,setStatus]=useState<GoogleStatus|null>(null),[failure,setFailure]=useState(''),[busy,setBusy]=useState(false),[attempt,setAttempt]=useState(0),[recovering,setRecovering]=useState(false)
- const saveShortcut=useRef(false)
+ const saveShortcut=useRef(true)
  const [identityOpen,setIdentityOpen]=useState(false)
  const [restoredConsent,setRestoredConsent]=useState<SignupConsent|null>(null)
  const [popupState,setPopupState]=useState<GoogleAuthDialogState|null>(null),[starting,setStarting]=useState(false)
@@ -27,7 +27,7 @@ export default function GoogleAuthEntry({consent,rememberMe,onBusyChange,onSignu
  const run=async(operation:()=>Promise<void>)=>{if(working.current||auth.busy)return false;working.current=true;setBusy(true);setFailure('');try{await operation();return true}catch(error){if(active.current)setFailure(authErrorMessage(error));return false}finally{working.current=false;if(active.current)setBusy(false)}}
  const cancelSignup=()=>run(async()=>{saveShortcut.current=false;await api.cancel();clearGoogleSignupConsent();setRestoredConsent(null);setStatus(null);cancelled.current=true;setRecovering(true);onSignupModeChange(false);setAttempt(n=>n+1)})
  useEffect(()=>{onCancelSignupReady?.(status?.enabled&&status.status==='signup_required'?cancelSignup:null);return()=>onCancelSignupReady?.(null)},[status,busy,auth.busy,onCancelSignupReady])
- const startGoogle=(prepared?:GoogleLoginPopup|null,save=false)=>{
+ const startGoogle=(prepared?:GoogleLoginPopup|null,save=true)=>{
   saveShortcut.current=save
   if(working.current||auth.busy)return
   const child=navigate?null:prepared!==undefined?prepared:openGoogleLoginPopup()

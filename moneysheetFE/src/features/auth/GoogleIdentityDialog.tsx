@@ -12,7 +12,6 @@ export default function GoogleIdentityDialog({rememberMe,onComplete,onClose,onFa
  const [accounts,setAccounts]=useState(readAccounts)
  const [choosing,setChoosing]=useState(accounts.length>0)
  const [hint,setHint]=useState<string>()
- const save=useRef(false)
  const preparation=useRef<{api:GoogleIdentityApi;rememberMe:boolean;promise:Promise<IdentityStart>}|null>(null)
  const challenge=useRef<IdentityStart|null>(null),release=useRef<(()=>void)|null>(null),active=useRef(false),working=useRef(false),finished=useRef(false)
  useEffect(()=>{
@@ -38,7 +37,7 @@ export default function GoogleIdentityDialog({rememberMe,onComplete,onClose,onFa
   async function submit(value:string){
    if(!active.current||working.current||!challenge.current)return
    working.current=true;setPhase('submitting');setFailure('')
-   try{await api.credential(challenge.current.attemptId,value);if(active.current){finished.current=true;release.current?.();onComplete(save.current)}}
+   try{await api.credential(challenge.current.attemptId,value);if(active.current){finished.current=true;release.current?.();onComplete(true)}}
    catch(error){if(active.current){setFailure(authErrorMessage(error));setPhase('error')}}
    finally{working.current=false}
   }
@@ -51,7 +50,7 @@ export default function GoogleIdentityDialog({rememberMe,onComplete,onClose,onFa
   // Reserve the fallback window while the click still has browser user activation.
   const popup=fallback?openGoogleLoginPopup():null
   working.current=true;setPhase('cancelling');release.current?.()
-  try{if(challenge.current)await api.cancel(challenge.current.attemptId);if(!active.current){popup?.cancel();return}finished.current=true;if(fallback)onFallback(popup,save.current);else onClose()}
+  try{if(challenge.current)await api.cancel(challenge.current.attemptId);if(!active.current){popup?.cancel();return}finished.current=true;if(fallback)onFallback(popup,true);else onClose()}
   catch(error){popup?.cancel();if(active.current){setFailure(authErrorMessage(error));setPhase('error')}}
   finally{working.current=false}
  }
@@ -77,7 +76,6 @@ export default function GoogleIdentityDialog({rememberMe,onComplete,onClose,onFa
   {hint&&<p className="selected-google">{hint}</p>}
   <p role="status">{phase==='loading'?'Google 계정 선택창을 준비하고 있어요.':phase==='submitting'?'Google 계정을 확인하고 있어요.':phase==='cancelling'?'인증 요청을 정리하고 있어요.':phase==='ready'&&!hint?'Google 버튼을 눌러 계정을 선택해 주세요.':null}</p>
   <div ref={buttonHost} className="google-identity-button" hidden={phase!=='ready'}/>
-  {!hint&&(phase==='ready'||phase==='error')&&<label className="saved-opt"><input type="checkbox" defaultChecked={save.current} onChange={e=>{save.current=e.target.checked}}/>이 브라우저에 닉네임과 Google 이메일 저장</label>}
   </>}
   {failure&&<p role="alert" className="field-error">{failure}</p>}
   <div className="google-auth-dialog-actions">{!choosing&&phase==='error'&&<button type="button" className="secondary-button" disabled={blocked} onClick={()=>void cancel(true)}>Google 창에서 다시 시도</button>}<button type="button" className="secondary-button" disabled={blocked} onClick={()=>void cancel(false)}>취소</button></div>

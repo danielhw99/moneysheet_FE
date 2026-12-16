@@ -29,7 +29,7 @@ for(const mode of ['login','signup','cancel','fallback'] as const){
   }else if(mode==='cancel'){
    await expect(dialog.getByRole('button',{name:'취소',exact:true})).toBeEnabled();await dialog.getByRole('button',{name:'취소',exact:true}).tap();await expect(dialog).toHaveCount(0);await page.evaluate(()=>{(window as unknown as {gisTestConfig:{callback:(value:{credential:string})=>void}}).gisTestConfig.callback({credential:'late-token'})});expect(credentials).toBe(0);expect(cancels).toBe(1)
   }else{
-   if(mode==='login')await dialog.getByRole('checkbox').check()
+   await expect(dialog.getByRole('checkbox')).toHaveCount(0)
    await dialog.getByRole('button',{name:'Google 계정 선택 (검증용)'}).tap()
    if(mode==='login')await expect(page.getByRole('navigation',{name:'하단 메뉴'})).toBeVisible()
    else{await expect(page.getByRole('textbox',{name:'닉네임'})).toHaveValue('Google Name');await expect(page.getByRole('dialog',{name:'이용약관에 동의해 주세요.'})).toHaveCount(0)}

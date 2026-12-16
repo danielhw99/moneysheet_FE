@@ -48,8 +48,12 @@ playwright.config.ts는 MONEYSHEET_PLAYWRIGHT_WS_ENDPOINT가 있으면 connectOp
 
 ## FE #140 / BE #87 — Google 공식 계정 선택
 
-목표 릴리스는 1.13.0이며 버전·공개 패치노트는 남은 #140 작업의 릴리스 마무리에서 갱신한다. 로그인/가입의 status.identityEnabled가 true이면 GoogleIdentityDialog에서 공식 GIS SDK를 사용자 클릭 후 지연 로드한다. 서버에서 받은 clientId·10분 단일 시도·nonce로 SDK를 초기화한다. One Tap/FedCM과 공식 Google 버튼을 사용하며 자동 계정 선택은 끈다. Google/브라우저가 실제 계정 목록과 위치를 관리하므로 하단 표시를 보장하지 않는다. Google의 전체 계정 목록에 접근하지 않는다. 사용자가 저장을 선택하면 로그인 성공 후 확인한 머니시트 ID·닉네임·연결 Google 이메일만 현재 브라우저에 최대 5개 보관한다. 로그아웃 후에도 표시하며 ×로 개별 삭제한다. 이 브라우저에서 연결 해제·회원 탈퇴 시 해당 항목을 지운다. 선택한 이메일은 login_hint로만 전달하며 인증은 서버에서 다시 검증한다.
+목표 릴리스는 1.13.0이며 버전·공개 패치노트는 남은 #140 작업의 릴리스 마무리에서 갱신한다. 로그인/가입의 status.identityEnabled가 true이면 GoogleIdentityDialog에서 공식 GIS SDK를 사용자 클릭 후 지연 로드한다. 서버에서 받은 clientId·10분 단일 시도·nonce로 SDK를 초기화한다. 하단 창이 열릴 때 One Tap을 자동 호출하지 않는다. 공식 Google 버튼을 눌러 인증을 진행하며 자동 계정 선택은 끈다. Google/브라우저가 실제 계정 목록과 위치를 관리하므로 하단 표시를 보장하지 않는다. Google의 전체 계정 목록에 접근하지 않는다. 로그인 또는 연결 성공 후 확인한 머니시트 ID·닉네임·연결 Google 이메일만 현재 브라우저에 최대 5개 보관한다. 로그아웃 후에도 표시하며 ×로 개별 삭제한다. 이 브라우저에서 연결 해제·회원 탈퇴 시 해당 항목을 지운다. 선택한 이메일은 login_hint로만 전달하며 인증은 서버에서 다시 검증한다.
 
 credential은 기존 CSRF가 붙는 동일 origin POST로만 BE에 전달하고 저장·로그·URL에 남기지 않는다. 성공 후 CSRF를 무효화하고 기존 status/실제 세션을 다시 조회한다. 신규 가입은 기존 동의 인계와 프로필 편집/저장을 유지하며 이메일만 같다고 연결하지 않는다. 취소·언마운트·새 시도 뒤 늦은 SDK 응답은 무시하고 해당 attemptId만 취소한다. StrictMode에서도 시작 요청은 중복하지 않는다. SDK 차단/실패 시 사용자 선택으로 기존 OIDC 팝업/redirect에 전환한다. 이전 BE처럼 identityEnabled가 없으면 기존 OIDC 경로를 사용한다. 계정 연결·탈퇴 재확인은 기존 서버 OIDC를 유지한다.
 
 개발용 Google OAuth 클라이언트의 승인된 JavaScript 원본에는 http://127.0.0.1:8460, 운영용에는 https://moneysheet.site가 필요하다. 기존 callback 리디렉션 URI도 유지한다. Client Secret은 FE에 넣지 않는다. GoogleIdentityDialog/googleIdentity 단위 테스트와 google-identity.spec.ts는 실제 Google 계정 대신 SDK/서버 fixture를 사용한다. 실제 SDK 로드 확인과 실계정 로그인 완료 검수는 별개다.
+
+Google 인증 준비가 완료되면 공식 Google 버튼 하나를 노출한다. SDK 준비 또는 인증 요청 실패 시에만 “Google 창에서 다시 시도”를 표시해 기존 OIDC 복구로 연결한다. 하단 창 열림 시 One Tap을 자동 호출하지 않는다.
+
+Google 연결 계정의 닉네임·Google 이메일·앱 ID는 로그인 세션 확인 후 현재 브라우저에 자동 저장한다. 별도 저장 승인 체크박스는 표시하지 않는다. 로그아웃 후 목록은 유지하고, 목록에서 개별 삭제하거나 연결 해제·탈퇴 시 지운다.

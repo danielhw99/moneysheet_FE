@@ -1,4 +1,4 @@
-import {forgetAccount,readAccounts,saveAccount} from '../auth/googleAccounts'
+import {forgetAccount} from '../auth/googleAccounts'
 import ClearableInput from '../../components/ClearableInput'
 import {ApiError} from '../../api/httpClient'
 import {useEffect,useRef,useState,type ReactNode,type RefObject} from 'react'
@@ -27,7 +27,6 @@ export default function GoogleAccountPanel({onPasswordEnabled,api=googleApi,navi
   return()=>{current=false;active.current=false}
  },[api,onPasswordEnabled,attempt])
  const run=async(operation:()=>Promise<void>)=>{if(working.current||auth.busy)return;working.current=true;setBusy(true);setFailure('');try{await operation()}catch(error){if(active.current){if(methods&&!methods.passwordEnabled&&error instanceof ApiError&&error.status===401){setReady(false);setAgreed(false);setFailure('Google 확인이 만료됐거나 계정을 확인하지 못했어요. 다시 확인해 주세요.')}else setFailure(authErrorMessage(error))}}finally{working.current=false;if(active.current)setBusy(false)}}
- const [saved,setSaved]=useState(()=>readAccounts().some(item=>item.id===auth.profile?.id))
  const blocked=busy||auth.busy
  const open=(next:NonNullable<typeof mode>,element:HTMLElement)=>{if(blocked)return;trigger.current=element;setMode(next);setFailure('');setPassword('');setAgreed(false)}
  const close=()=>{if(!blocked){setMode(null);setPassword('');setAgreed(false)}}
@@ -39,14 +38,6 @@ export default function GoogleAccountPanel({onPasswordEnabled,api=googleApi,navi
   {!methods.passwordEnabled&&<button type="button" className="account-method-row account-delete" disabled={blocked} onClick={event=>open('deletion',event.currentTarget)}><span>회원 탈퇴</span><Icon name="chevron"/></button>}
   {mode&&<GoogleDialog title={mode==='deletion'?'회원 탈퇴':mode==='link'?'Google 계정 연결':mode==='unlink'?'Google 연결 해제':'Google 연결 정보'} blocked={blocked} close={close} trigger={trigger}>
    {mode==='details'&&<><p className="form-help">{methods.googleEmail}</p>
-    {methods.googleEmail&&auth.profile&&<label className="account-confirm">
-     <input type="checkbox" checked={saved} disabled={blocked} onChange={event=>{
-      if(!auth.profile||!methods.googleEmail)return
-      const checked=event.target.checked
-      const ok=checked?saveAccount({id:auth.profile.id,nickname:auth.profile.nickname,email:methods.googleEmail}):forgetAccount(auth.profile.id)
-      if(ok){setSaved(checked);setFailure('')}else setFailure('이 브라우저에서 계정 목록을 변경할 수 없어요.')
-     }}/>이 브라우저의 로그인 목록에 닉네임과 Google 이메일 저장
-    </label>}
     {methods.passwordEnabled?<button type="button" className="secondary-button" disabled={blocked} onClick={()=>{setMode('unlink');setPassword('')}}>Google 연결 해제</button>:<p className="form-help">Google로 가입한 계정입니다. 별도 비밀번호가 없으며 마지막 로그인 방법은 해제할 수 없어요.</p>}</>}
    {(mode==='link'||mode==='unlink')&&methods.passwordEnabled&&<form className="form-stack" onSubmit={event=>{event.preventDefault();if(!passwordValid||blocked)return;void run(async()=>{if(mode==='link')navigate(await api.start({purpose:'link',currentPassword:password}));else{await api.unlink(password);if(auth.profile)forgetAccount(auth.profile.id);void auth.logout().catch(()=>auth.retry())}})}}>
     <label className="field"><span>연결 확인 비밀번호</span><ClearableInput type="password" autoFocus={mode==='unlink'} autoComplete="current-password" maxLength={256} disabled={blocked} value={password} onChange={event=>setPassword(event.target.value)} onClear={()=>setPassword('')}/></label>

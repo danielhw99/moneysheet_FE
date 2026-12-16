@@ -67,7 +67,7 @@ export function AuthProvider({ children, api: implementation }: { children: Reac
     current.current = value; setProfile(value)
   }, [api])
 
-  const check = useCallback(async (bootstrap = false, entry = false, saveGoogle = false):Promise<void> => {
+  const check = useCallback(async (bootstrap = false, entry = false, saveGoogle = true):Promise<void> => {
     if (working.current) return
     const ticket = epoch.current
     if (checking.current?.epoch === ticket) {if(entry&&!checking.current.entry)pendingEntry.current=true;return}
