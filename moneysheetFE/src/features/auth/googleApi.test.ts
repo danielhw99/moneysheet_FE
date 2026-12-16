@@ -1,6 +1,6 @@
 import {expect,it,vi} from 'vitest'
 import {createHttpClient} from '../../api/httpClient'
-import {createGoogleApi,GOOGLE_AUTHORIZATION_URL} from './googleApi'
+import {createGoogleApi,GOOGLE_AUTHORIZATION_URL,isGoogleAuthorizationUrl} from './googleApi'
 const json=(value:unknown)=>new Response(JSON.stringify(value),{headers:{'Content-Type':'application/json'}})
 it('only follows the fixed server authorization path and uses CSRF for start',async()=>{
  const fetcher=vi.fn().mockResolvedValueOnce(json({token:'csrf',headerName:'X-CSRF-TOKEN'})).mockResolvedValueOnce(json({authorizationUrl:GOOGLE_AUTHORIZATION_URL}))
@@ -51,4 +51,10 @@ it.each(['wrong',123,'11111111-1111-4111-8111-111111111111\n','-'.repeat(36),'a'
 it.each(['abcdef12-3456-789a-bcde-f0123456789a','ABCDEF12-3456-789A-BCDE-F0123456789A'])('accepts hexadecimal UUID separators and preserves the result ID %s',async resultId=>{
  const status={enabled:true,status:'signup_required',email:'person@gmail.com',emailVerificationRequired:false,resultId}
  const api=createGoogleApi(createHttpClient({fetcher:vi.fn().mockResolvedValue(json(status))}));expect(await api.status()).toEqual(status)
+})
+
+it('accepts only the fixed Google path with one UUID attempt',()=>{
+ const url=GOOGLE_AUTHORIZATION_URL+'?attempt=12345678-1234-4234-8234-123456789012'
+ expect(isGoogleAuthorizationUrl(url)).toBe(true)
+ for(const invalid of [url+'&extra=x',url+'&attempt=x',url+'#x',url+'\n',url.replace('?attempt=','?other='),url.replace('12345678-1234','bad'), 'https://evil.example'+url])expect(isGoogleAuthorizationUrl(invalid)).toBe(false)
 })

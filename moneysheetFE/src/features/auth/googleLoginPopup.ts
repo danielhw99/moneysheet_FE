@@ -1,4 +1,4 @@
-import {GOOGLE_AUTHORIZATION_URL} from './googleApi'
+import {isGoogleAuthorizationUrl} from './googleApi'
 
 const key='moneysheet:google-popup:v1'
 const lifetime=10*60*1000
@@ -36,7 +36,7 @@ export function openGoogleLoginPopup(returnType:'login'|'account'='login'):Googl
    }catch{/* Google is cross-origin until the server callback returns. */}
   },400)
   return {result,cancel:()=>complete('cancelled'),navigate:url=>{
-   if(url!==GOOGLE_AUTHORIZATION_URL)throw new Error('Unexpected Google authorization URL')
+   if(!isGoogleAuthorizationUrl(url))throw new Error('Unexpected Google authorization URL')
    if(!done)child!.location.replace(url)
   }}
  }catch{try{child?.close()}catch{/* No usable window. */}return null}
