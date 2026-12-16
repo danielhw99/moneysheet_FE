@@ -35,3 +35,13 @@ GoogleAuthDialog는 waiting/blocked/error 표시와 취소·계속·재시도 �
 GoogleAuthEntry는 클릭 시 빈 창을 먼저 열고 기존 start 응답의 허용된 주소로 이동한다. 차단되면 start 응답 주소를 재사용해 현재 창에서 계속할 수 있다. Google 복귀 창은 main에서 앱 부팅 전에 감지해 status를 소비하지 않는다. 부모는 직접 보관한 창 참조의 동일 origin 루트 복귀와 해당 창 sessionStorage의 시도 표식을 확인한 뒤 기존 서버 상태/세션을 재조회한다. 창 메시지와 토큰 전달은 사용하지 않는다. 가입 동의는 부모 탭에서 보존하고 기존 프로필 편집으로 인계한다.
 
 취소 및 창 핸들 단절은 기존 cancel API를 거치며, 실패하면 오류 안내에서 다시 시도하거나 취소한다. 계정 연결 및 재인증 팝업 전환과 환경별 redirect 선택 정책은 후속 커밋이다. 실제 Google 서비스 왕복 및 모바일 실기기 확인은 자동화 검증과 별도로 기록한다. 목표 릴리스 1.13.0의 버전/패치노트 공개는 릴리스 마무리에서 진행한다.
+
+## FE #140 추가 검수 수정 — 가입/로그인 첫 화면 복귀
+
+상단 뒤로가기는 가입 입력·로그인 선택에서 첫 회원가입/로그인 선택 화면으로 돌아가고, 메일주소 로그인에서는 로그인 선택으로 돌아간다. Google 가입 대기 상태는 기존 취소 콜백의 성공을 확인한 뒤 이동한다. 인증 처리 중에는 이동을 막고, 돌아올 때 Google callback query 및 인계 동의를 정리한다. 시스템 Back도 현재 상단 뒤로가기를 따르며, 첫 화면에서 종료 확인을 제공한다. 프로필 편집의 기존 종료 경로는 유지한다.
+
+## WebKit 검증 환경
+
+Windows CodeIntegrity 이벤트 3077/3033에서 WebKit nghttp3.dll 로드 차단을 확인했다. 프로젝트의 브라우저 버전 1.65.0과 같은 공식 Linux 이미지 mcr.microsoft.com/playwright:v1.65.0-noble에서 검증한다. Windows 보안 설정은 변경하지 않는다. Linux의 Playwright run-server 포트는 127.0.0.1에만 게시하고 SSH로 전달한다.
+
+playwright.config.ts는 MONEYSHEET_PLAYWRIGHT_WS_ENDPOINT가 있으면 connectOptions로 해당 서버에 연결한다. exposeNetwork는 loopback으로 제한하며, 기존 로컬 Vite와 API fixture를 그대로 사용한다. 환경변수가 없으면 기존 로컬 브라우저 실행을 유지한다. 원격 브라우저 테스트 성공은 Windows 네이티브 WebKit 실행이나 실제 iOS 기기 확인을 의미하지 않는다.

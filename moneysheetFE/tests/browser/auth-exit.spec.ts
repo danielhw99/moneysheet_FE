@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test'
 import {financeResponse} from '../../src/test/financeFixtures'
 
-test('auth Back opens exit confirmation and preserves login input without logout',async({page})=>{
+test('auth Back returns to the initial choice and asks exit only there without logout',async({page})=>{
  const writes:string[]=[]
  await page.route('**/api/v{1,2}/**',async route=>{
   const request=route.request(),path=new URL(request.url()).pathname
@@ -11,15 +11,17 @@ test('auth Back opens exit confirmation and preserves login input without logout
   const r=financeResponse(request.url());return route.fulfill({status:r.status,contentType:'application/json',body:await r.text()})
  })
  await page.goto('/');await page.getByRole('button',{name:'로그인',exact:true}).tap();await page.getByRole('button',{name:'메일주소로 로그인'}).tap()
- const email=page.getByRole('textbox',{name:'이메일',exact:true});await email.fill('exit-preview@example.com');writes.length=0
+ writes.length=0
  for(const theme of ['light','dark','retro']){
   await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme)
-  await page.getByRole('button',{name:'뒤로가기'}).tap()
-  await expect(page.getByRole('dialog',{name:'Moneysheet를 정말 나가겠습니까?'})).toBeVisible()
-  await page.getByRole('button',{name:'계속 사용',exact:true}).tap();await expect(email).toHaveValue('exit-preview@example.com')
+  await page.getByRole('textbox',{name:'이메일',exact:true}).fill('exit-preview@example.com')
+  await page.getByRole('button',{name:'뒤로가기'}).tap();await expect(page.getByRole('button',{name:'메일주소로 로그인'})).toBeVisible()
+  await page.getByRole('button',{name:'뒤로가기'}).tap();await expect(page.getByRole('main',{name:'머니시트 시작'})).toBeVisible()
+  await page.goBack();await expect(page.getByRole('dialog',{name:'Moneysheet를 정말 나가겠습니까?'})).toBeVisible()
+  await page.getByRole('button',{name:'계속 사용',exact:true}).tap();await expect(page.getByRole('main',{name:'머니시트 시작'})).toBeVisible()
+  await page.getByRole('button',{name:'로그인',exact:true}).tap();await page.getByRole('button',{name:'메일주소로 로그인'}).tap()
  }
- await page.goBack();await expect(page.getByRole('dialog',{name:'Moneysheet를 정말 나가겠습니까?'})).toBeVisible()
- await page.getByRole('button',{name:'계속 사용',exact:true}).tap();await expect(email).toHaveValue('exit-preview@example.com');expect(writes).toEqual([])
+ expect(writes).toEqual([])
 })
 
 test('Google start blocks Back until the pending operation finishes',async({page})=>{
@@ -33,8 +35,8 @@ test('Google start blocks Back until the pending operation finishes',async({page
  })
  await page.goto('/');await page.getByRole('button',{name:'로그인',exact:true}).tap();await page.getByRole('button',{name:'Google로 로그인'}).tap()
  await expect(page.getByRole('button',{name:'뒤로가기'})).toBeDisabled()
- await page.goBack();await expect(page.getByRole('dialog')).toHaveCount(0)
+ await page.goBack();await expect(page.getByRole('dialog',{name:'Google 로그인 중이에요'})).toBeVisible()
  await expect.poll(()=>!!finish).toBe(true);finish!()
  await expect(page.getByRole('button',{name:'뒤로가기'})).toBeEnabled()
- await page.getByRole('button',{name:'뒤로가기'}).tap();await expect(page.getByRole('dialog',{name:'Moneysheet를 정말 나가겠습니까?'})).toBeVisible()
+ await page.getByRole('dialog',{name:'로그인을 완료하지 못했어요'}).getByRole('button',{name:'취소',exact:true}).tap();await page.getByRole('button',{name:'뒤로가기'}).tap();await expect(page.getByRole('main',{name:'머니시트 시작'})).toBeVisible()
 })
