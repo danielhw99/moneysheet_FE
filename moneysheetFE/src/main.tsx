@@ -12,12 +12,16 @@ import { initializeFontSize } from './theme/fontSize'
 initializeTheme()
 initializeFontSize()
 
+const root=document.getElementById('root')!
+const renderApp=()=>{
+ root.removeAttribute('role')
+ ReactDOM.createRoot(root).render(<React.StrictMode><App /></React.StrictMode>)
+}
 if(isGooglePopupReturn()){
- const root=document.getElementById('root')!
  root.setAttribute('role','status')
  root.textContent='Google 확인을 마쳤어요. 원래 창으로 돌아가 주세요.'
-}else ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>,
-)
+ const timer=window.setInterval(()=>{
+  if(!isGooglePopupReturn()){window.clearInterval(timer);renderApp()}
+ },400)
+ window.addEventListener('pagehide',()=>window.clearInterval(timer),{once:true})
+}else renderApp()

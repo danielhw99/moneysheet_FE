@@ -12,7 +12,7 @@ for(const mode of ['login','signup','cancel','fallback'] as const){
   await context.route('**/api/v{1,2}/**',async route=>{
    const path=new URL(route.request().url()).pathname
    if((path==='/api/v1/me'||path==='/api/v1/auth/session')&&!authenticated)return route.fulfill({status:401,json:{code:'UNAUTHENTICATED'}})
-   if(path.endsWith('/authentication-methods'))return route.fulfill({json:{googleLinked:true,googleEmail:'saved@example.com',passwordEnabled:false}})
+   if(path.endsWith('/authentication-methods'))return route.fulfill({json:{userId:profile.id,googleLinked:true,googleEmail:'saved@example.com',passwordEnabled:false}})
    if(path.endsWith('/google/status'))return route.fulfill({json:{enabled:true,identityEnabled:true,status:returned?'signup_required':'idle',email:returned?'new@gmail.com':null,emailVerificationRequired:false,...(returned?{name:'Google Name'}:{})}})
    if(path.endsWith('/identity/start')){starts++;return route.fulfill({json:{clientId:'client.apps.googleusercontent.com',attemptId,nonce:'a'.repeat(43)}})}
    if(path.endsWith('/identity/credential')){credentials++;expect(route.request().postDataJSON()).toEqual({attemptId,credential:'synthetic-id-token'});if(mode==='login')authenticated=true;else returned=true;return route.fulfill({status:204,body:''})}

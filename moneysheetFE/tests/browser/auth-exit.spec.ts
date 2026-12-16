@@ -35,7 +35,10 @@ test('Google start blocks Back until the pending operation finishes',async({page
  })
  await page.goto('/');await page.getByRole('button',{name:'로그인',exact:true}).tap();await page.getByRole('button',{name:'Google로 로그인'}).tap()
  await expect(page.getByRole('button',{name:'뒤로가기'})).toBeDisabled()
- await page.goBack();await expect(page.getByRole('dialog',{name:'Google 로그인 중이에요'})).toBeVisible()
+ const redirect=await page.evaluate(()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)||matchMedia('(display-mode: standalone)').matches)
+ await page.goBack()
+ if(redirect){await expect(page.getByRole('dialog',{name:'Google 로그인 중이에요'})).toHaveCount(0);await expect(page.getByRole('button',{name:'뒤로가기'})).toBeDisabled();await expect(page.getByRole('button',{name:'Google로 로그인'})).toBeVisible()}
+ else await expect(page.getByRole('dialog',{name:'Google 로그인 중이에요'})).toBeVisible()
  await expect.poll(()=>!!finish).toBe(true);finish!()
  await expect(page.getByRole('button',{name:'뒤로가기'})).toBeEnabled()
  await page.getByRole('dialog',{name:'로그인을 완료하지 못했어요'}).getByRole('button',{name:'취소',exact:true}).tap();await page.getByRole('button',{name:'뒤로가기'}).tap();await expect(page.getByRole('main',{name:'머니시트 시작'})).toBeVisible()

@@ -14,7 +14,7 @@ for(const kind of ['ios-login','pwa-login','ios-link','pwa-reauth'] as const){
    const path=new URL(route.request().url()).pathname
    if((path==='/api/v1/me'||path==='/api/v1/auth/session')&&!authenticated)return route.fulfill({status:401,json:{code:'UNAUTHENTICATED'}})
    if(path.endsWith('/google/status'))return route.fulfill({json:{enabled:true,identityEnabled:true,status:returned&&kind.endsWith('reauth')?'reauthenticated':'idle',email:null,emailVerificationRequired:false}})
-   if(path.endsWith('/authentication-methods'))return route.fulfill({json:{passwordEnabled:!kind.endsWith('reauth'),googleLinked:returned||kind.endsWith('reauth'),googleEmail:returned||kind.endsWith('reauth')?'redirect@example.com':null}})
+   if(path.endsWith('/authentication-methods'))return route.fulfill({json:{userId:profile.id,passwordEnabled:!kind.endsWith('reauth'),googleLinked:returned||kind.endsWith('reauth'),googleEmail:returned||kind.endsWith('reauth')?'redirect@example.com':null}})
    if(path.endsWith('/google/start')){starts++;expect(route.request().postDataJSON()).toMatchObject({purpose:kind.endsWith('login')?'login':kind.endsWith('link')?'link':'reauth'});return route.fulfill({json:{authorizationUrl:'/api/v1/auth/google/authorization/google'}})}
    if(path.endsWith('/authorization/google')){returned=true;authenticated=true;return route.fulfill({contentType:'text/html',body:`<script>location.replace('/?google=${kind.endsWith('login')?'login':'account'}')</script>`})}
    if(path.endsWith('/google-deletion')){deletions++;return route.fulfill({status:204,body:''})}

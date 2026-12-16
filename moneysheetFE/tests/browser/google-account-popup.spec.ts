@@ -9,7 +9,7 @@ for(const purpose of ['link','reauth','cancel'] as const){
   await context.route('**/api/v{1,2}/**',async route=>{
    const path=new URL(route.request().url()).pathname
    if(path.endsWith('/google/status'))return route.fulfill({json:{enabled:true,status:returned&&purpose==='reauth'?'reauthenticated':'idle',email:null,emailVerificationRequired:false}})
-   if(path.endsWith('/authentication-methods'))return route.fulfill({json:{passwordEnabled:purpose!=='reauth',googleLinked:purpose==='reauth'||returned,googleEmail:purpose==='reauth'||returned?'test@example.com':null}})
+   if(path.endsWith('/authentication-methods'))return route.fulfill({json:{userId:profile.id,passwordEnabled:purpose!=='reauth',googleLinked:purpose==='reauth'||returned,googleEmail:purpose==='reauth'||returned?'test@example.com':null}})
    if(path.endsWith('/google/start')){starts++;expect(route.request().postDataJSON()).toMatchObject({purpose:purpose==='reauth'?'reauth':'link'});return route.fulfill({json:{authorizationUrl:'/api/v1/auth/google/authorization/google'}})}
    if(path.endsWith('/google/cancel')){cancels++;return route.fulfill({status:204,body:''})}
    if(path.endsWith('/google-deletion')){deletions++;return route.fulfill({status:204,body:''})}
@@ -26,7 +26,7 @@ for(const purpose of ['link','reauth','cancel'] as const){
   await expect(page.getByRole('dialog',{name:'Google 로그인 중이에요'})).toBeVisible()
   if(purpose==='cancel'){
    await page.getByRole('button',{name:'취소',exact:true}).tap()
-   await expect(page.getByLabel('연결 확인 비밀번호')).toHaveValue('test-password');expect(cancels).toBe(1)
+   await expect(page.getByLabel('연결 확인 비밀번호')).toHaveValue('test-password');await expect.poll(()=>cancels).toBe(1)
   }else{
    returned=true;await popup.bringToFront();await popup.locator('#complete').tap()
    if(purpose==='link'){await expect(page.getByRole('button',{name:'Google 연결 정보'})).toBeVisible();await expect.poll(()=>page.evaluate(()=>localStorage.getItem('moneysheet:google-accounts:v1'))).toContain('test@example.com')}

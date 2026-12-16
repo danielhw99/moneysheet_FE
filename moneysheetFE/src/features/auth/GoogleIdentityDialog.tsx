@@ -1,4 +1,5 @@
 import {useEffect,useId,useRef,useState} from 'react'
+import {ApiError,httpClient} from '../../api/httpClient'
 import {authErrorMessage} from './AuthProvider'
 import {googleIdentityApi,showGoogleIdentity,type GoogleIdentityApi,type IdentityStart} from './googleIdentity'
 import {openGoogleLoginPopup,type GoogleLoginPopup} from './googleLoginPopup'
@@ -50,7 +51,7 @@ export default function GoogleIdentityDialog({rememberMe,onComplete,onClose,onFa
   // Reserve the fallback window while the click still has browser user activation.
   const popup=fallback?openGoogleLoginPopup():null
   working.current=true;setPhase('cancelling');release.current?.()
-  try{if(challenge.current)await api.cancel(challenge.current.attemptId);if(!active.current){popup?.cancel();return}finished.current=true;if(fallback)onFallback(popup,true);else onClose()}
+  try{if(challenge.current){try{await api.cancel(challenge.current.attemptId)}catch(error){if(!(error instanceof ApiError)||![404,405,500,501,502,503,504].includes(error.status))throw error;await httpClient.post('/auth/google/cancel',undefined,{notifyUnauthorized:false})}}if(!active.current){popup?.cancel();return}finished.current=true;if(fallback)onFallback(popup,true);else onClose()}
   catch(error){popup?.cancel();if(active.current){setFailure(authErrorMessage(error));setPhase('error')}}
   finally{working.current=false}
  }

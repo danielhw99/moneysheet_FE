@@ -10,6 +10,7 @@ export type GoogleLoginPopup={navigate:(url:string)=>void;result:Promise<PopupRe
 export function isGooglePopupReturn():boolean{
  try{
   const value=JSON.parse(sessionStorage.getItem(key)??'null') as Marker|null
+  if(value&&(!window.opener||window.opener.closed)){sessionStorage.removeItem(key);return false}
   const age=value?Date.now()-value.createdAt:-1
   return !!value&&typeof value.id==='string'&&age>=0&&age<lifetime&&location.pathname==='/'&&new URLSearchParams(location.search).get('google')===(value.returnType??'login')
  }catch{return false}

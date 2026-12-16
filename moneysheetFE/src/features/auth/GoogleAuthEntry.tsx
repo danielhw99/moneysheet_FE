@@ -1,4 +1,5 @@
 import {useGoogleRedirect} from './googleAuthEnvironment'
+import {googlePopupCompleted} from './googlePopupCompleted'
 import ClearableInput from '../../components/ClearableInput'
 import {useEffect,useRef,useState} from 'react'
 import type {GoogleApi,GoogleStatus} from './googleApi'
@@ -50,7 +51,8 @@ export default function GoogleAuthEntry({consent,rememberMe,onBusyChange,onSignu
     const result=await child.result
     popup.current=null
     if(!active.current)return
-    if(result==='returned'){
+    if(result==='returned'||(result==='unavailable'&&await googlePopupCompleted(api,'login'))){
+     if(!active.current)return
      const returned=new URL(window.location.href);returned.searchParams.set('google','login');history.replaceState(history.state,'',returned)
      setPopupState(null);pendingUrl.current=null;setStatus(null);setRecovering(true);cancelled.current=true;setAttempt(n=>n+1);save && auth.retryGoogle ? auth.retryGoogle() : auth.retry()
     }else{

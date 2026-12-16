@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import {forgetAccount,saveAccount} from './googleAccounts'
+import {forgetAccount,saveAccount,accountListRevision} from './googleAccounts'
 import {googleApi} from './googleApi'
 import {disableGoogleIdentityAutoSelect} from './googleIdentity'
 import { ApiError } from '../../api/httpClient'
@@ -27,7 +27,7 @@ type AuthState = {
   changePassword: (input: { currentPassword: string; newPassword: string }) => Promise<void>;
   deleteAccount: (input: { currentPassword: string }) => Promise<void>;
   completeAccountDeletion: () => void;
-  login: (input: LoginInput) => Promise<void>; signup: (input: SignupInput, avatar?:File) => Promise<void>; logout: () => Promise<void>;
+  login: (input: LoginInput) => Promise<void>; signup: (input: SignupInput, avatar?:File) => Promise<void>; logout: (message?:string) => Promise<void>;
   requestEmailVerification: (email: string) => Promise<VerificationSent>;
   confirmEmailVerification: (input: VerificationConfirmation) => Promise<VerificationConfirmed>;
 }
@@ -56,9 +56,9 @@ export function AuthProvider({ children, api: implementation }: { children: Reac
   }, [])
   const completeAccountDeletion = useCallback(() => {
     epoch.current++
-    if (current.current) forgetAccount(current.current.id)
+    const cleaned=!current.current||forgetAccount(current.current.id)
     if (current.current) try { localStorage.removeItem(`moneysheet:onboarding:v1:${current.current.id}`) } catch { /* In-memory session still ends. */ }
-    api.resetCsrf(); clear('회원 탈퇴가 완료됐어요.')
+    api.resetCsrf(); clear(cleaned?'회원 탈퇴가 완료됐어요.':'회원 탈퇴가 완료됐어요. 이 브라우저의 저장 계정 정리를 마치지 못했어요. 계정 목록을 다시 열면 정리를 재시도합니다.')
   }, [api, clear])
   const accept = useCallback((value: UserProfile, newSession = false) => {
     if (newSession || current.current?.id !== value.id) {
@@ -70,6 +70,7 @@ export function AuthProvider({ children, api: implementation }: { children: Reac
   const check = useCallback(async (bootstrap = false, entry = false, saveGoogle = true):Promise<void> => {
     if (working.current) return
     const ticket = epoch.current
+    const listRevision=accountListRevision()
     if (checking.current?.epoch === ticket) {if(entry&&!checking.current.entry)pendingEntry.current=true;return}
     if(entry)pendingEntry.current=false
     const sequence = ++checkSequence.current
@@ -89,8 +90,8 @@ export function AuthProvider({ children, api: implementation }: { children: Reac
       if (ticket === epoch.current && sequence === checkSequence.current) { accept(value)
         if (saveGoogle) {
           void googleApi.methods().then(methods => {
-            if (ticket === epoch.current && sequence === checkSequence.current && current.current?.id === value.id && methods.googleLinked && methods.googleEmail)
-              saveAccount({id:value.id,nickname:value.nickname,email:methods.googleEmail})
+            if (ticket === epoch.current && sequence === checkSequence.current && current.current?.id === value.id && methods.userId === value.id && methods.googleLinked && methods.googleEmail)
+              saveAccount({id:value.id,nickname:value.nickname,email:methods.googleEmail},listRevision)
           }).catch(() => { /* Saving a shortcut is optional. */ })
         }
         setNotice(''); setValidationRevision(previous => previous + 1) }
@@ -203,7 +204,7 @@ export function AuthProvider({ children, api: implementation }: { children: Reac
     changePassword: input => run(() => api.changePassword(input), () => { api.resetCsrf(); clear('비밀번호가 변경됐어요. 다시 로그인해 주세요.') }),
     deleteAccount: input => run(() => api.deleteAccount(input), completeAccountDeletion),
     completeAccountDeletion,
-    logout: () => run(() => api.logout(), () => {disableGoogleIdentityAutoSelect();clear()}),
+    logout: message => run(() => api.logout(), () => {disableGoogleIdentityAutoSelect();clear(message)}),
   }}>{children}</Context.Provider>
 }
 export function useAuth() {

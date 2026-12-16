@@ -1,6 +1,8 @@
-import {afterEach,expect,it,vi} from 'vitest'
+import {beforeEach,afterEach,expect,it,vi} from 'vitest'
 import {GOOGLE_AUTHORIZATION_URL} from './googleApi'
 import {isGooglePopupReturn,openGoogleLoginPopup} from './googleLoginPopup'
+beforeEach(()=>{vi.stubGlobal('opener',{closed:false})})
+afterEach(()=>{vi.unstubAllGlobals()});
 afterEach(()=>{vi.useRealTimers();vi.restoreAllMocks();sessionStorage.clear();history.replaceState(null,'','/')})
 function child(){const values=new Map<string,string>();return {closed:false,close:vi.fn(),document:{title:'',body:{textContent:''}},sessionStorage:{setItem:(k:string,v:string)=>values.set(k,v),getItem:(k:string)=>values.get(k)??null},location:{href:'about:blank',replace:vi.fn()}}}
 it('opens before navigation, restricts the URL and accepts only the owned same-origin callback',async()=>{
@@ -32,4 +34,10 @@ it('account popups reject login callbacks and only intercept their account retur
  c.location.href=location.origin+'/?google=account';await vi.advanceTimersByTimeAsync(400);expect(returned).toHaveBeenCalledWith('returned')
  history.replaceState(null,'','/?google=account');sessionStorage.setItem('moneysheet:google-popup:v1',JSON.stringify({id:'attempt',createdAt:Date.now(),returnType:'account'}));expect(isGooglePopupReturn()).toBe(true)
  history.replaceState(null,'','/?google=login');expect(isGooglePopupReturn()).toBe(false)
+})
+
+it('clears callback markers when the parent is closed or missing',()=>{
+ for(const parent of [null,{closed:true}]){
+  vi.stubGlobal('opener',parent);history.replaceState(null,'','/?google=login');sessionStorage.setItem('moneysheet:google-popup:v1',JSON.stringify({id:'attempt',createdAt:Date.now()}));expect(isGooglePopupReturn()).toBe(false);expect(sessionStorage.getItem('moneysheet:google-popup:v1')).toBeNull()
+ }
 })
