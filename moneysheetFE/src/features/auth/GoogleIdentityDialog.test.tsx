@@ -74,3 +74,13 @@ it('keeps the selected account when switching from GIS to the server',async()=>{
   await waitFor(()=>expect(fallback).toHaveBeenCalledWith(null,true,'a@example.com'))
  }finally{localStorage.removeItem(key)}
 })
+
+it('does not redirect using an account removed while the dialog was open',()=>{
+ const key='moneysheet:google-accounts:v1'
+ localStorage.setItem(key,JSON.stringify([{id:'removed-in-other-tab',nickname:'Removed',email:'removed@example.com'}]))
+ const redirect=vi.fn()
+ render(<GoogleIdentityDialog rememberMe redirect onRedirect={redirect} onClose={vi.fn()} onComplete={vi.fn()} onFallback={vi.fn()}/>)
+ localStorage.setItem(key+':removed',JSON.stringify(['removed-in-other-tab']))
+ try{fireEvent.click(screen.getByRole('button',{name:/Removed/}));expect(redirect).not.toHaveBeenCalled();expect(screen.queryByText('removed@example.com')).not.toBeInTheDocument()}
+ finally{localStorage.removeItem(key);localStorage.removeItem(key+':removed')}
+})

@@ -1,3 +1,4 @@
+import {readAccounts} from './googleAccounts'
 import {useGoogleRedirect} from './googleAuthEnvironment'
 import {googlePopupCompleted} from './googlePopupCompleted'
 import ClearableInput from '../../components/ClearableInput'
@@ -49,6 +50,7 @@ export default function GoogleAuthEntry({consent,rememberMe,onBusyChange,onSignu
  const startGoogle=(prepared?:GoogleLoginPopup|null,save=true,loginHint?:string)=>{
   if(working.current||auth.busy)return
   saveShortcut.current=save
+  loginHint=readAccounts().some(account=>account.email===loginHint)?loginHint:undefined
   retryHint.current=loginHint
   const redirect=useGoogleRedirect()
   const child=navigate||redirect?null:prepared!==undefined?prepared:openGoogleLoginPopup()
@@ -84,13 +86,13 @@ export default function GoogleAuthEntry({consent,rememberMe,onBusyChange,onSignu
  }
  const cancelPopup=()=>{
   if(starting)return
-  retryHint.current=undefined
   if(popup.current){popup.current.cancel();return}
-  void run(async()=>{await api.cancel();clearGoogleSignupConsent();pendingUrl.current=null;setPopupState(null)}).then(ok=>{if(!ok&&active.current)setPopupState('error')})
+  void run(async()=>{await api.cancel();retryHint.current=undefined;clearGoogleSignupConsent();pendingUrl.current=null;setPopupState(null)}).then(ok=>{if(!ok&&active.current)setPopupState('error')})
  }
  const continueHere=()=>{
   if(working.current||auth.busy)return
   if(pendingUrl.current){window.location.assign(pendingUrl.current);return}
+  if(!readAccounts().some(account=>account.email===retryHint.current))retryHint.current=undefined
   void run(async()=>{const url=await api.start({purpose:'login',rememberMe,...(retryHint.current?{loginHint:retryHint.current}:{})});if(active.current){if(consent)saveGoogleSignupConsent(consent);window.location.assign(url)}}).then(ok=>{if(!ok&&active.current)setPopupState('error')})
  }
  if(!status?.enabled)return recovering?<section className="google-auth" aria-label="Google 로그인"><p role="status">{failure||'Google 상태를 확인하고 있어요.'}</p><button type="button" disabled={busy||auth.busy} onClick={()=>setAttempt(n=>n+1)}>Google 상태 다시 확인</button></section>:null

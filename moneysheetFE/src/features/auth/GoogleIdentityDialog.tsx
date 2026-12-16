@@ -61,7 +61,7 @@ export default function GoogleIdentityDialog({rememberMe,onComplete,onClose,onFa
   {choosing?<div className="saved-accounts">
    <p>이 브라우저에 저장한 계정</p>
    {accounts.map(account=><div className="saved-row" key={account.id}>
-    <button type="button" className="saved-choice" onClick={()=>{if(redirect){onRedirect?.(account.email);return}setHint(account.email);setChoosing(false)}}>
+    <button type="button" className="saved-choice" onClick={()=>{const latest=readAccounts();if(!latest.some(value=>value.id===account.id&&value.email===account.email)){setAccounts(latest);setChoosing(latest.length>0);return}if(redirect){onRedirect?.(account.email);return}setHint(account.email);setChoosing(false)}}>
      <span aria-hidden="true">{Array.from(account.nickname||account.email)[0]}</span>
      <span><strong>{account.nickname}</strong><small>{account.email}</small></span>
     </button>
