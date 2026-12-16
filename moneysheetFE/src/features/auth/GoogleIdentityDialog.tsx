@@ -7,8 +7,8 @@ import GoogleMark from './GoogleMark'
 import './google-auth-dialog.css'
 
 export default function GoogleIdentityDialog({rememberMe,onComplete,onClose,onFallback,api=googleIdentityApi}:{rememberMe:boolean;onComplete:(save:boolean)=>void;onClose:()=>void;onFallback:(popup:GoogleLoginPopup|null,save:boolean)=>void;api?:GoogleIdentityApi}){
- const dialog=useRef<HTMLDialogElement>(null),promptHost=useRef<HTMLDivElement>(null),buttonHost=useRef<HTMLDivElement>(null),id=useId()
- const [phase,setPhase]=useState<'loading'|'ready'|'submitting'|'cancelling'|'error'>('loading'),[failure,setFailure]=useState(''),[skipped,setSkipped]=useState(false)
+ const dialog=useRef<HTMLDialogElement>(null),buttonHost=useRef<HTMLDivElement>(null),id=useId()
+ const [phase,setPhase]=useState<'loading'|'ready'|'submitting'|'cancelling'|'error'>('loading'),[failure,setFailure]=useState('')
  const [accounts,setAccounts]=useState(readAccounts)
  const [choosing,setChoosing]=useState(accounts.length>0)
  const [hint,setHint]=useState<string>()
@@ -31,7 +31,7 @@ export default function GoogleIdentityDialog({rememberMe,onComplete,onClose,onFa
     const start=await promise
     if(disposed){if(!active.current||preparation.current?.promise!==promise)void api.cancel(start.attemptId).catch(()=>{});return}
     owned=start;challenge.current=start
-    const cancel=await showGoogleIdentity(start,promptHost.current!,buttonHost.current!,value=>void submit(value),()=>{if(active.current)setSkipped(true)},()=>!disposed,hint)
+    const cancel=await showGoogleIdentity(start,buttonHost.current!,value=>void submit(value),()=>!disposed,hint)
     if(disposed){cancel();return}release.current=cancel;if(!working.current&&!finished.current)setPhase('ready')
    }catch(error){if(!disposed){setFailure(authErrorMessage(error));setPhase('error')}}
   })()
@@ -75,12 +75,11 @@ export default function GoogleIdentityDialog({rememberMe,onComplete,onClose,onFa
    <button type="button" className="saved-other" onClick={()=>setChoosing(false)}>다른 Google 계정 사용</button>
   </div>:<>
   {hint&&<p className="selected-google">{hint}</p>}
-  <p role="status">{phase==='loading'?'Google 계정 선택창을 준비하고 있어요.':phase==='submitting'?'Google 계정을 확인하고 있어요.':phase==='cancelling'?'인증 요청을 정리하고 있어요.':skipped?'아래 Google 버튼에서 계정을 선택해 주세요.':'머니시트에서 사용할 Google 계정을 선택해 주세요.'}</p>
-  <div ref={promptHost} id={`${id}-prompt`}/>
+  <p role="status">{phase==='loading'?'Google 계정 선택창을 준비하고 있어요.':phase==='submitting'?'Google 계정을 확인하고 있어요.':phase==='cancelling'?'인증 요청을 정리하고 있어요.':phase==='ready'&&!hint?'Google 버튼을 눌러 계정을 선택해 주세요.':null}</p>
   <div ref={buttonHost} className="google-identity-button" hidden={phase!=='ready'}/>
   {!hint&&(phase==='ready'||phase==='error')&&<label className="saved-opt"><input type="checkbox" defaultChecked={save.current} onChange={e=>{save.current=e.target.checked}}/>이 브라우저에 닉네임과 Google 이메일 저장</label>}
   </>}
   {failure&&<p role="alert" className="field-error">{failure}</p>}
-  <div className="google-auth-dialog-actions">{!choosing&&<button type="button" className="secondary-button" disabled={blocked} onClick={()=>void cancel(true)}>다른 방식으로 Google 로그인</button>}<button type="button" className="secondary-button" disabled={blocked} onClick={()=>void cancel(false)}>취소</button></div>
+  <div className="google-auth-dialog-actions">{!choosing&&phase==='error'&&<button type="button" className="secondary-button" disabled={blocked} onClick={()=>void cancel(true)}>Google 창에서 다시 시도</button>}<button type="button" className="secondary-button" disabled={blocked} onClick={()=>void cancel(false)}>취소</button></div>
  </dialog>
 }

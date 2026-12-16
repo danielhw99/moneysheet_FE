@@ -7,8 +7,7 @@ export function createGoogleIdentityApi(client:HttpClient=httpClient){return {
 }}
 export const googleIdentityApi=createGoogleIdentityApi()
 export type GoogleIdentityApi=ReturnType<typeof createGoogleIdentityApi>
-type Moment={isSkippedMoment:()=>boolean;isDismissedMoment:()=>boolean}
-type IdentityClient={initialize:(value:Record<string,unknown>)=>void;renderButton:(parent:HTMLElement,value:Record<string,unknown>)=>void;prompt:(listener:(value:Moment)=>void)=>void;cancel:()=>void;disableAutoSelect?:()=>void}
+type IdentityClient={initialize:(value:Record<string,unknown>)=>void;renderButton:(parent:HTMLElement,value:Record<string,unknown>)=>void;disableAutoSelect?:()=>void}
 declare global {interface Window{google?:{accounts:{id:IdentityClient}}}}
 const sdkUrl='https://accounts.google.com/gsi/client'
 let loading:Promise<IdentityClient>|undefined
@@ -24,15 +23,14 @@ export function loadGoogleIdentity():Promise<IdentityClient>{
  return loading
 }
 let owner:symbol|undefined
-export async function showGoogleIdentity(start:IdentityStart,promptHost:HTMLElement,buttonHost:HTMLElement,credential:(value:string)=>void,skipped:()=>void,isCurrent:()=>boolean=()=>true,loginHint?:string){
+export async function showGoogleIdentity(start:IdentityStart,buttonHost:HTMLElement,credential:(value:string)=>void,isCurrent:()=>boolean=()=>true,loginHint?:string){
  const sdk=await loadGoogleIdentity();if(!isCurrent())return ()=>{}
  const ticket=Symbol();owner=ticket
  try{
- sdk.initialize({...(loginHint?{login_hint:loginHint}:{}),client_id:start.clientId,nonce:start.nonce,auto_select:false,button_auto_select:false,use_fedcm_for_button:true,context:'signin',prompt_parent_id:promptHost.id,callback:(response:{credential?:unknown})=>{if(owner===ticket&&typeof response.credential==='string')credential(response.credential)}})
+ sdk.initialize({...(loginHint?{login_hint:loginHint}:{}),client_id:start.clientId,nonce:start.nonce,auto_select:false,button_auto_select:false,use_fedcm_for_button:true,context:'signin',callback:(response:{credential?:unknown})=>{if(owner===ticket&&typeof response.credential==='string')credential(response.credential)}})
  sdk.renderButton(buttonHost,{type:'standard',theme:'outline',size:'large',shape:'pill',text:'continue_with',locale:'ko',width:Math.min(360,buttonHost.clientWidth||280)})
- sdk.prompt(moment=>{if(owner===ticket&&(moment.isSkippedMoment()||moment.isDismissedMoment()))skipped()})
- return ()=>{if(owner===ticket){owner=undefined;sdk.cancel()}}
- }catch(error){if(owner===ticket){owner=undefined;sdk.cancel()}throw error}
+ return ()=>{if(owner===ticket){owner=undefined}}
+ }catch(error){if(owner===ticket){owner=undefined}throw error}
 }
 
 export function disableGoogleIdentityAutoSelect(){try{window.google?.accounts.id.disableAutoSelect?.()}catch{/* Local authentication must end even when the optional SDK fails. */}}

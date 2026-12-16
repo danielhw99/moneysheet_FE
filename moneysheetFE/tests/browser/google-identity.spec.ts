@@ -23,8 +23,9 @@ for(const mode of ['login','signup','cancel','fallback'] as const){
   if(mode==='signup'){await page.getByRole('button',{name:'회원가입',exact:true}).tap();await page.getByRole('checkbox',{name:'모두 동의합니다'}).check();await page.getByRole('button',{name:'동의하고 계속하기'}).tap();await page.getByRole('button',{name:'Google로 시작하기'}).tap()}
   else{await page.getByRole('button',{name:'로그인',exact:true}).tap();await page.getByRole('button',{name:'Google로 로그인'}).tap()}
   const dialog=page.getByRole('dialog',{name:'Google 계정으로 계속하기'});await expect(dialog).toBeVisible()
+  if(mode!=='fallback')await expect(dialog.getByRole('button',{name:'Google 창에서 다시 시도'})).toHaveCount(0)
   if(mode==='fallback'){
-   await expect(dialog.getByRole('alert')).toBeVisible();const opened=page.waitForEvent('popup');await dialog.getByRole('button',{name:'다른 방식으로 Google 로그인'}).tap();const popup=await opened;await expect(popup.getByRole('heading',{name:'OIDC fallback'})).toBeVisible();expect(cancels).toBe(1);expect(legacyStarts).toBe(1)
+   await expect(dialog.getByRole('alert')).toBeVisible();const opened=page.waitForEvent('popup');await dialog.getByRole('button',{name:'Google 창에서 다시 시도'}).tap();const popup=await opened;await expect(popup.getByRole('heading',{name:'OIDC fallback'})).toBeVisible();expect(cancels).toBe(1);expect(legacyStarts).toBe(1)
   }else if(mode==='cancel'){
    await expect(dialog.getByRole('button',{name:'취소',exact:true})).toBeEnabled();await dialog.getByRole('button',{name:'취소',exact:true}).tap();await expect(dialog).toHaveCount(0);await page.evaluate(()=>{(window as unknown as {gisTestConfig:{callback:(value:{credential:string})=>void}}).gisTestConfig.callback({credential:'late-token'})});expect(credentials).toBe(0);expect(cancels).toBe(1)
   }else{

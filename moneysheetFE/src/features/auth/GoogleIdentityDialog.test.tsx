@@ -13,7 +13,7 @@ afterEach(()=>{delete window.google})
 const api=():GoogleIdentityApi=>({start:vi.fn().mockResolvedValue(start),credential:vi.fn().mockResolvedValue(undefined),cancel:vi.fn().mockResolvedValue(undefined)})
 it('prepares one server attempt in StrictMode and renders the official FedCM button',async()=>{
  const a=api();const view=render(<StrictMode><GoogleIdentityDialog rememberMe api={a} onClose={vi.fn()} onComplete={vi.fn()} onFallback={vi.fn()}/></StrictMode>)
- await waitFor(()=>expect(sdk.renderButton).toHaveBeenCalledOnce());expect(a.start).toHaveBeenCalledOnce();expect(config).toMatchObject({client_id:start.clientId,nonce:start.nonce,auto_select:false,use_fedcm_for_button:true,button_auto_select:false});view.unmount();expect(a.cancel).toHaveBeenCalledWith(start.attemptId)
+ await waitFor(()=>expect(sdk.renderButton).toHaveBeenCalledOnce());expect(sdk.prompt).not.toHaveBeenCalled();expect(a.start).toHaveBeenCalledOnce();expect(config).toMatchObject({client_id:start.clientId,nonce:start.nonce,auto_select:false,use_fedcm_for_button:true,button_auto_select:false});view.unmount();expect(a.cancel).toHaveBeenCalledWith(start.attemptId)
 })
 it('submits a credential once and ignores duplicate callbacks',async()=>{
  const a=api(),complete=vi.fn();let finish!:()=>void;vi.mocked(a.credential).mockReturnValue(new Promise<void>(resolve=>{finish=resolve}));render(<GoogleIdentityDialog rememberMe api={a} onClose={vi.fn()} onComplete={complete} onFallback={vi.fn()}/>);await waitFor(()=>expect(sdk.renderButton).toHaveBeenCalledOnce())
