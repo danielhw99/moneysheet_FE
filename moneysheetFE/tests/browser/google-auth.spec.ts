@@ -29,7 +29,7 @@ test('Google signup accepts explicit consent and age and keeps theme layouts wit
  await context.route('http://127.0.0.1:18444/api/v{1,2}/**',async route=>{
   const path=new URL(route.request().url()).pathname
   if((path==='/api/v1/me'||path==='/api/v1/auth/session')&&!authenticated)return route.fulfill({status:401,json:{code:'UNAUTHENTICATED',message:'Login required',fieldErrors:[]}})
-  if(path==='/api/v1/auth/google/status')return route.fulfill({json:{enabled:true,status:'signup_required',email:'person@gmail.com',emailVerificationRequired:false,name:'Suggested Name',hasPhoto:true,photoDataUrl}})
+  if(path==='/api/v1/auth/google/status')return route.fulfill({json:{enabled:true,status:'signup_required',email:'person@gmail.com',emailVerificationRequired:false,name:'Suggested Name',hasPhoto:true,photoDataUrl,resultId:'11111111-1111-4111-8111-111111111111'}})
   if(path==='/api/v1/auth/google/signup'){submitted=route.request().postDataJSON();authenticated=true;return route.fulfill({json:profile})}
   const response=financeResponse(route.request().url());await route.fulfill({status:response.status,contentType:'application/json',body:await response.text()})
  })
@@ -47,17 +47,18 @@ test('Google signup accepts explicit consent and age and keeps theme layouts wit
  }
  await submit.tap()
  await expect(page.getByRole('navigation',{name:'하단 메뉴'})).toBeVisible()
- expect(submitted).toMatchObject({nickname:'Google User',termsAgreed:true,privacyAgreed:true,ageConfirmed:true,useGooglePhoto:false})
+ expect(submitted).toMatchObject({resultId:'11111111-1111-4111-8111-111111111111',nickname:'Google User',termsAgreed:true,privacyAgreed:true,ageConfirmed:true,useGooglePhoto:false})
  expect(submitted).not.toHaveProperty('password');expect(submitted).not.toHaveProperty('credential')
 })
 
 test('signup consent is asked once across the Google round trip and a profile refresh',async({page,context})=>{
+ const reloadTimeout=process.env.MONEYSHEET_PLAYWRIGHT_WS_ENDPOINT?60000:5000
  let returned=false,authenticated=false,submitted:Record<string,unknown>|undefined
  await page.addInitScript(id=>localStorage.setItem(`moneysheet:onboarding:v1:${id}`,'done'),profile.id)
  await context.route('http://127.0.0.1:18444/api/v{1,2}/**',async route=>{
   const path=new URL(route.request().url()).pathname
   if((path==='/api/v1/me'||path==='/api/v1/auth/session')&&!authenticated)return route.fulfill({status:401,json:{code:'UNAUTHENTICATED',message:'Login required',fieldErrors:[]}})
-  if(path==='/api/v1/auth/google/status')return route.fulfill({json:{enabled:true,status:returned?'signup_required':'idle',email:returned?'new@gmail.com':null,emailVerificationRequired:false,...(returned?{name:'New User'}:{})}})
+  if(path==='/api/v1/auth/google/status')return route.fulfill({json:{enabled:true,status:returned?'signup_required':'idle',email:returned?'new@gmail.com':null,emailVerificationRequired:false,...(returned?{name:'New User',resultId:'22222222-2222-4222-8222-222222222222'}:{})}})
   if(path==='/api/v1/auth/google/start')return route.fulfill({json:{authorizationUrl:'/api/v1/auth/google/authorization/google'}})
   if(path==='/api/v1/auth/google/authorization/google'){returned=true;return route.fulfill({contentType:'text/html',body:'<script>location.replace("/?google=login")</script>'})}
   if(path==='/api/v1/auth/google/signup'){submitted=route.request().postDataJSON();authenticated=true;return route.fulfill({status:204,body:''})}
@@ -68,14 +69,14 @@ test('signup consent is asked once across the Google round trip and a profile re
  await consent.getByRole('checkbox',{name:'모두 동의합니다'}).check()
  await consent.getByRole('button',{name:'동의하고 계속하기'}).tap()
  await page.getByRole('button',{name:'Google로 시작하기'}).tap()
- await expect(page.getByRole('textbox',{name:'닉네임'})).toHaveValue('New User')
+ await expect(page.getByRole('textbox',{name:'닉네임'})).toHaveValue('New User',{timeout:reloadTimeout})
  await expect(consent).toHaveCount(0)
  await page.reload()
- await expect(page.getByRole('textbox',{name:'닉네임'})).toHaveValue('New User')
+ await expect(page.getByRole('textbox',{name:'닉네임'})).toHaveValue('New User',{timeout:reloadTimeout})
  await expect(consent).toHaveCount(0)
  await page.getByRole('button',{name:'저장',exact:true}).tap()
  await expect(page.getByRole('navigation',{name:'하단 메뉴'})).toBeVisible()
- expect(submitted).toMatchObject({termsAgreed:true,privacyAgreed:true,ageConfirmed:true})
+ expect(submitted).toMatchObject({resultId:'22222222-2222-4222-8222-222222222222',termsAgreed:true,privacyAgreed:true,ageConfirmed:true})
  expect(await page.evaluate(()=>sessionStorage.getItem('moneysheet:google-signup-consent:v1'))).toBeNull()
 })
 

@@ -26,7 +26,23 @@ export default function GoogleAuthEntry({consent,rememberMe,onBusyChange,onSignu
  const working=useRef(false),active=useRef(true),cancelled=useRef(false)
  useEffect(()=>{onBusyChange?.(busy||identityOpen);return()=>onBusyChange?.(false)},[busy,identityOpen,onBusyChange])
  useEffect(()=>{active.current=true;let current=true;void api.status().then(value=>{if(current){if(value.enabled&&value.status==='signup_required'&&value.email)setRestoredConsent(restoreGoogleSignupConsent(value.email));else{clearGoogleSignupConsent();setRestoredConsent(null)}setStatus(value);setRecovering(false);cancelled.current=false;setFailure('');onSignupModeChange(value.enabled&&value.status==='signup_required')}}).catch(()=>{if(current&&cancelled.current)setFailure('Google 상태를 확인하지 못했어요. 다시 확인해 주세요.')});return()=>{current=false;active.current=false;onSignupModeChange(false)}},[api,onSignupModeChange,attempt])
- const run=async(operation:()=>Promise<void>)=>{if(working.current||auth.busy)return false;working.current=true;setBusy(true);setFailure('');try{await operation();return true}catch(error){if(active.current)setFailure(authErrorMessage(error));return false}finally{working.current=false;if(active.current)setBusy(false)}}
+ const run=async(operation:()=>Promise<void>,refreshSignupOnFailure=false)=>{
+  if(working.current||auth.busy)return false
+  working.current=true;setBusy(true);setFailure('')
+  try{await operation();return true}catch(error){
+   if(active.current)setFailure(authErrorMessage(error))
+   if(refreshSignupOnFailure&&active.current){
+    try{
+     const value=await api.status()
+     if(active.current){
+      setRestoredConsent(value.enabled&&value.status==='signup_required'&&value.email?restoreGoogleSignupConsent(value.email):null)
+      setStatus(value);onSignupModeChange(value.enabled&&value.status==='signup_required')
+     }
+    }catch{/* Preserve the signup error and editable values when status cannot be refreshed. */}
+   }
+   return false
+  }finally{working.current=false;if(active.current)setBusy(false)}
+ }
  const cancelSignup=()=>run(async()=>{saveShortcut.current=false;await api.cancel();clearGoogleSignupConsent();setRestoredConsent(null);setStatus(null);cancelled.current=true;setRecovering(true);onSignupModeChange(false);setAttempt(n=>n+1)})
  useEffect(()=>{onCancelSignupReady?.(status?.enabled&&status.status==='signup_required'?cancelSignup:null);return()=>onCancelSignupReady?.(null)},[status,busy,auth.busy,onCancelSignupReady])
  const startGoogle=(prepared?:GoogleLoginPopup|null,save=true)=>{
@@ -78,7 +94,7 @@ export default function GoogleAuthEntry({consent,rememberMe,onBusyChange,onSignu
  return <section className="google-auth" aria-label="Google 로그인" aria-busy={busy}>
   {status.status==='error'&&<p role="status" className="form-help">Google 로그인을 완료하지 못했어요. 다시 시도해 주세요.</p>}
   {status.status==='link_required'&&<p role="status" className="form-help">이미 가입한 이메일이에요. 기존 비밀번호로 로그인한 뒤 MY → 계정관리에서 Google 계정을 연결해 주세요.</p>}
-  {signup?<GoogleSignupForm initialConsent={restoredConsent} status={status} busy={busy||auth.busy} failure={failure} submit={input=>run(async()=>{await api.signup(input);clearGoogleSignupConsent();saveShortcut.current && auth.retryGoogle ? auth.retryGoogle() : auth.retry()})} cancel={()=>void cancelSignup()}/>:<GoogleButton disabled={busy||auth.busy} onClick={()=>{if(status.identityEnabled&&!navigate&&!useGoogleRedirect()){clearGoogleSignupConsent();if(consent)saveGoogleSignupConsent(consent);setIdentityOpen(true)}else startGoogle()}}>{buttonLabel}</GoogleButton>}
+  {signup?<GoogleSignupForm key={status.resultId??status.email} initialConsent={restoredConsent} status={status} busy={busy||auth.busy} failure={failure} submit={input=>run(async()=>{await api.signup(input);clearGoogleSignupConsent();saveShortcut.current && auth.retryGoogle ? auth.retryGoogle() : auth.retry()},true)} cancel={()=>void cancelSignup()}/>:<GoogleButton disabled={busy||auth.busy} onClick={()=>{if(status.identityEnabled&&!navigate&&!useGoogleRedirect()){clearGoogleSignupConsent();if(consent)saveGoogleSignupConsent(consent);setIdentityOpen(true)}else startGoogle()}}>{buttonLabel}</GoogleButton>}
   {identityOpen&&<GoogleIdentityDialog rememberMe={rememberMe} onClose={()=>{clearGoogleSignupConsent();setIdentityOpen(false)}} onFallback={(prepared,save)=>{setIdentityOpen(false);startGoogle(prepared,save)}} onComplete={save=>{saveShortcut.current=save;const returned=new URL(window.location.href);returned.searchParams.set('google','login');history.replaceState(history.state,'',returned);setIdentityOpen(false);setStatus(null);setRecovering(true);cancelled.current=true;setAttempt(n=>n+1);save && auth.retryGoogle ? auth.retryGoogle() : auth.retry()}}/>}
   {popupState&&<GoogleAuthDialog state={popupState} disabled={starting||auth.busy||(busy&&popupState!=='waiting')} onCancel={cancelPopup} onContinue={continueHere} onRetry={()=>startGoogle()}/>}
   {failure&&!signup&&<p className="field-error" role="alert">{failure}</p>}
@@ -88,7 +104,7 @@ function GoogleSignupForm({initialConsent,status,busy,submit,cancel,failure}:{in
  const auth=useAuth(),[nickname,setNickname]=useState(status.name??''),[useGooglePhoto,setUseGooglePhoto]=useState(status.hasPhoto===true),[photoFailed,setPhotoFailed]=useState(false),[consent,setConsent]=useState<SignupConsent|null>(initialConsent),[token,setToken]=useState('')
  const valid=!!nickname.trim()&&nickname.trim().length<=50&&!!consent&&(!status.emailVerificationRequired||!!token)
  if(!consent)return <SignupConsentDialog disabled={busy} failure={failure} onClose={cancel} onContinue={setConsent}/>
- return <form className="form-stack google-signup-profile" onSubmit={event=>{event.preventDefault();if(valid&&!busy)void submit({nickname:nickname.trim(),...consent,termsVersion:SIGNUP_TERMS_VERSION,privacyPolicyVersion:SIGNUP_PRIVACY_VERSION,useGooglePhoto:useGooglePhoto&&!photoFailed,...(token?{verificationToken:token}:{})})}}>
+ return <form className="form-stack google-signup-profile" onSubmit={event=>{event.preventDefault();if(valid&&!busy)void submit({...(status.resultId?{resultId:status.resultId}:{}),nickname:nickname.trim(),...consent,termsVersion:SIGNUP_TERMS_VERSION,privacyPolicyVersion:SIGNUP_PRIVACY_VERSION,useGooglePhoto:useGooglePhoto&&!photoFailed,...(token?{verificationToken:token}:{})})}}>
   <h1>프로필 편집</h1><p className="form-help google-signup-email">{status.email}</p>
   <div className="google-profile-preview">
    {status.hasPhoto&&status.photoDataUrl&&useGooglePhoto&&!photoFailed?<img src={status.photoDataUrl} alt="Google에서 가져온 프로필 사진" referrerPolicy="no-referrer" onError={()=>{setPhotoFailed(true);setUseGooglePhoto(false)}}/>:<ProfileAvatar nickname={nickname}/>}

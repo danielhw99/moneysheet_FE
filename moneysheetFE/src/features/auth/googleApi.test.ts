@@ -17,10 +17,10 @@ it('rejects malformed status rather than inventing authenticated state',async()=
  await expect(api.status()).rejects.toMatchObject({code:'PROTOCOL'})
 })
 it('loads signup status and keeps Google proofs out of request bodies',async()=>{
- const status={enabled:true,status:'signup_required',email:'person@gmail.com',emailVerificationRequired:false}
+ const status={enabled:true,status:'signup_required',email:'person@gmail.com',emailVerificationRequired:false,resultId:'11111111-1111-4111-8111-111111111111'}
  const fetcher=vi.fn().mockResolvedValueOnce(json(status)).mockResolvedValueOnce(json({token:'csrf',headerName:'X-CSRF-TOKEN'})).mockResolvedValueOnce(json({id:'7'}))
  const api=createGoogleApi(createHttpClient({fetcher}));expect(await api.status()).toEqual(status)
- const input={nickname:'Name',termsAgreed:true,termsVersion:'2026-12-01',privacyAgreed:true,privacyPolicyVersion:'2026-12-01',ageConfirmed:true}
+ const input={resultId:status.resultId,nickname:'Name',termsAgreed:true,termsVersion:'2026-12-01',privacyAgreed:true,privacyPolicyVersion:'2026-12-01',ageConfirmed:true}
  await api.signup(input);expect(JSON.parse(fetcher.mock.calls[2][1].body)).toEqual(input)
 })
 
@@ -42,4 +42,13 @@ it('uses the same UTF-16 name boundary as the server and signup inputs',async()=
   const a=createGoogleApi(createHttpClient({fetcher:vi.fn().mockResolvedValue(json(value))}));
   if(count===25)await expect(a.status()).resolves.toEqual(value);else await expect(a.status()).rejects.toMatchObject({code:'PROTOCOL'})
  }
+})
+
+it.each(['wrong',123,'11111111-1111-4111-8111-111111111111\n','-'.repeat(36),'a'.repeat(36),'1111111-11111-4111-8111-111111111111','11111111-1111-4111-8111-11111111111g'])('rejects invalid signup result identifier %s',async resultId=>{
+ const api=createGoogleApi(createHttpClient({fetcher:vi.fn().mockResolvedValue(json({enabled:true,status:'signup_required',email:'person@gmail.com',emailVerificationRequired:false,resultId}))}));await expect(api.status()).rejects.toMatchObject({code:'PROTOCOL'});
+})
+
+it.each(['abcdef12-3456-789a-bcde-f0123456789a','ABCDEF12-3456-789A-BCDE-F0123456789A'])('accepts hexadecimal UUID separators and preserves the result ID %s',async resultId=>{
+ const status={enabled:true,status:'signup_required',email:'person@gmail.com',emailVerificationRequired:false,resultId}
+ const api=createGoogleApi(createHttpClient({fetcher:vi.fn().mockResolvedValue(json(status))}));expect(await api.status()).toEqual(status)
 })

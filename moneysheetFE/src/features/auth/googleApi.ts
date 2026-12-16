@@ -1,7 +1,7 @@
 import { ApiError, httpClient, type HttpClient } from '../../api/httpClient'
-export type GoogleStatus = {identityEnabled?:boolean;enabled:boolean;status:'idle'|'signup_required'|'link_required'|'reauthenticated'|'error';email:string|null;emailVerificationRequired:boolean;name?:string|null;hasPhoto?:boolean;photoDataUrl?:string|null}
+export type GoogleStatus = {resultId?:string|null;identityEnabled?:boolean;enabled:boolean;status:'idle'|'signup_required'|'link_required'|'reauthenticated'|'error';email:string|null;emailVerificationRequired:boolean;name?:string|null;hasPhoto?:boolean;photoDataUrl?:string|null}
 export type AuthenticationMethods = {userId?:string;passwordEnabled:boolean;googleLinked:boolean;googleEmail:string|null}
-export type GoogleSignup = {nickname:string;termsAgreed:boolean;termsVersion:string;privacyAgreed:boolean;privacyPolicyVersion:string;ageConfirmed:boolean;verificationToken?:string;useGooglePhoto?:boolean}
+export type GoogleSignup = {resultId?:string;nickname:string;termsAgreed:boolean;termsVersion:string;privacyAgreed:boolean;privacyPolicyVersion:string;ageConfirmed:boolean;verificationToken?:string;useGooglePhoto?:boolean}
 export const GOOGLE_AUTHORIZATION_URL='/api/v1/auth/google/authorization/google'
 const invalid=()=>new ApiError(0,'PROTOCOL','Google 로그인 응답을 확인하지 못했어요.')
 export function createGoogleApi(client:HttpClient=httpClient){
@@ -9,6 +9,7 @@ export function createGoogleApi(client:HttpClient=httpClient){
   async status():Promise<GoogleStatus>{
    const value=await client.get<GoogleStatus>('/auth/google/status',{notifyUnauthorized:false})
    if(!value||typeof value.enabled!=='boolean'||!['idle','signup_required','link_required','reauthenticated','error'].includes(value.status)||!(value.email===null||typeof value.email==='string')||typeof value.emailVerificationRequired!=='boolean')throw invalid()
+   if(value.resultId!==undefined&&value.resultId!==null&&(typeof value.resultId!=='string'||value.resultId.length!==36||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value.resultId)))throw invalid()
    if(value.identityEnabled!==undefined&&typeof value.identityEnabled!=='boolean')throw invalid()
    if(value.status==='signup_required'&&!value.email)throw invalid()
    if(value.name!==undefined&&value.name!==null&&(typeof value.name!=='string'||value.name.length>50))throw invalid()

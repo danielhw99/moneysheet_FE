@@ -141,3 +141,38 @@ it('preserves restored consent after a failed cancel, then clears it on a succes
  await act(async()=>{await cancel?.()})
  expect(restoreGoogleSignupConsent('person@gmail.com')).toBeNull()
 })
+
+const initialResult:GoogleStatus={enabled:true,status:'signup_required',email:'person@gmail.com',emailVerificationRequired:false,name:'Original',resultId:'11111111-1111-4111-8111-111111111111'}
+it('refreshes a replaced signup result after failure and submits only the new result',async()=>{
+ const next={...initialResult,name:'Replacement',resultId:'22222222-2222-4222-8222-222222222222'},a=api(initialResult)
+ vi.mocked(a.status).mockResolvedValueOnce(initialResult).mockResolvedValue(next);vi.mocked(a.signup).mockRejectedValueOnce(new Error('conflict'))
+ render(<GoogleAuthEntry rememberMe onSignupModeChange={vi.fn()} api={a}/>);await completeGoogleConsent()
+ fireEvent.change(screen.getByRole('textbox',{name:'닉네임'}),{target:{value:'Old edit'}});fireEvent.click(screen.getByRole('button',{name:'저장'}))
+ await waitFor(()=>expect(a.status).toHaveBeenCalledTimes(2));await completeGoogleConsent()
+ expect(screen.getByRole('textbox',{name:'닉네임'})).toHaveValue('Replacement');expect(screen.getByRole('alert')).toBeVisible()
+ fireEvent.click(screen.getByRole('button',{name:'저장'}));await waitFor(()=>expect(a.signup).toHaveBeenCalledTimes(2))
+ expect(a.signup).toHaveBeenLastCalledWith(expect.objectContaining({nickname:'Replacement',resultId:next.resultId}))
+})
+it('keeps edited signup values and consent when the refreshed result ID is unchanged',async()=>{
+ const a=api(initialResult);vi.mocked(a.status).mockResolvedValueOnce(initialResult).mockResolvedValue({...initialResult,name:'New server suggestion'});vi.mocked(a.signup).mockRejectedValueOnce(new Error('validation'))
+ render(<GoogleAuthEntry rememberMe onSignupModeChange={vi.fn()} api={a}/>);await completeGoogleConsent()
+ fireEvent.change(screen.getByRole('textbox',{name:'닉네임'}),{target:{value:'Keep edit'}});fireEvent.click(screen.getByRole('button',{name:'저장'}))
+ await waitFor(()=>expect(a.status).toHaveBeenCalledTimes(2));await waitFor(()=>expect(screen.getByRole('button',{name:'저장'})).toBeEnabled())
+ expect(screen.getByRole('textbox',{name:'닉네임'})).toHaveValue('Keep edit');expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+ fireEvent.click(screen.getByRole('button',{name:'저장'}));await waitFor(()=>expect(a.signup).toHaveBeenCalledTimes(2))
+ expect(a.signup).toHaveBeenLastCalledWith(expect.objectContaining({nickname:'Keep edit',resultId:initialResult.resultId}))
+})
+it('preserves signup values and the original failure when status refresh fails',async()=>{
+ const a=api(initialResult);vi.mocked(a.status).mockResolvedValueOnce(initialResult).mockRejectedValue(new Error('offline'));vi.mocked(a.signup).mockRejectedValue(new Error('validation'))
+ render(<GoogleAuthEntry rememberMe onSignupModeChange={vi.fn()} api={a}/>);await completeGoogleConsent()
+ fireEvent.change(screen.getByRole('textbox',{name:'닉네임'}),{target:{value:'Keep edit'}});fireEvent.click(screen.getByRole('button',{name:'저장'}))
+ await waitFor(()=>expect(a.status).toHaveBeenCalledTimes(2));await waitFor(()=>expect(screen.getByRole('button',{name:'저장'})).toBeEnabled())
+ expect(screen.getByRole('textbox',{name:'닉네임'})).toHaveValue('Keep edit');expect(screen.getByRole('alert')).toHaveTextContent('처리하지 못했어요. 다시 시도해 주세요.');expect(auth.retry).not.toHaveBeenCalled()
+})
+it('ignores a refreshed signup result after the entry is unmounted',async()=>{
+ let resolve!:(status:GoogleStatus)=>void
+ const a=api(initialResult),changed=vi.fn();vi.mocked(a.status).mockResolvedValueOnce(initialResult).mockImplementation(()=>new Promise(done=>{resolve=done}));vi.mocked(a.signup).mockRejectedValue(new Error('conflict'))
+ const entry=render(<GoogleAuthEntry rememberMe onSignupModeChange={changed} api={a}/>);await completeGoogleConsent();fireEvent.click(screen.getByRole('button',{name:'저장'}))
+ await waitFor(()=>expect(a.status).toHaveBeenCalledTimes(2));entry.unmount();changed.mockClear()
+ await act(async()=>{resolve({...initialResult,resultId:'22222222-2222-4222-8222-222222222222'})});expect(changed).not.toHaveBeenCalled();expect(auth.retry).not.toHaveBeenCalled()
+})
