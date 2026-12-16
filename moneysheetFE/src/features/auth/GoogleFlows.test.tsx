@@ -188,3 +188,28 @@ it.each(['ios','pwa'])('opens the saved-account bottom dialog on %s before redir
   expect(await screen.findByRole('dialog',{name:'머니시트에 사용할 계정 선택'})).toBeVisible();expect(screen.getByText('saved@example.com')).toBeVisible();expect(a.start).not.toHaveBeenCalled()
  }finally{localStorage.removeItem('moneysheet:google-accounts:v1');vi.unstubAllGlobals()}
 })
+
+it('retries with the selected hint and drops it after cancellation and re-entry',async()=>{
+ vi.spyOn(navigator,'userAgent','get').mockReturnValue('iPhone')
+ const key='moneysheet:google-accounts:v1'
+ localStorage.setItem(key,JSON.stringify([{id:'a',nickname:'Account A',email:'a@example.com'}]))
+ try{
+  const a=api({enabled:true,identityEnabled:true,status:'idle',email:null,emailVerificationRequired:false})
+  vi.mocked(a.start).mockRejectedValue(new Error('offline'))
+  render(<GoogleAuthEntry rememberMe onSignupModeChange={vi.fn()} api={a}/>)
+  const open=async()=>fireEvent.click(await screen.findByRole('button',{name:'Google 계정으로 계속하기'}))
+  await open()
+  fireEvent.click(screen.getByRole('button',{name:/Account A/}))
+  fireEvent.click(await screen.findByRole('button',{name:'다시 시도'}))
+  await waitFor(()=>expect(a.start).toHaveBeenCalledTimes(2))
+  for(const call of vi.mocked(a.start).mock.calls)expect(call[0].loginHint).toBe('a@example.com')
+  await waitFor(()=>expect(screen.getByText('취소')).toBeEnabled())
+  fireEvent.click(screen.getByText('취소'))
+  await waitFor(()=>expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  await open()
+  fireEvent.click(screen.getByText('다른 Google 계정 사용'))
+  fireEvent.click(screen.getByRole('dialog').querySelector('button.primary-button')!)
+  await waitFor(()=>expect(a.start).toHaveBeenCalledTimes(3))
+  expect(vi.mocked(a.start).mock.calls[2][0]).not.toHaveProperty('loginHint')
+ }finally{localStorage.removeItem(key)}
+})
