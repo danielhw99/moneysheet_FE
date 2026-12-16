@@ -24,11 +24,11 @@ export function loadGoogleIdentity():Promise<IdentityClient>{
  return loading
 }
 let owner:symbol|undefined
-export async function showGoogleIdentity(start:IdentityStart,promptHost:HTMLElement,buttonHost:HTMLElement,credential:(value:string)=>void,skipped:()=>void,isCurrent:()=>boolean=()=>true){
+export async function showGoogleIdentity(start:IdentityStart,promptHost:HTMLElement,buttonHost:HTMLElement,credential:(value:string)=>void,skipped:()=>void,isCurrent:()=>boolean=()=>true,loginHint?:string){
  const sdk=await loadGoogleIdentity();if(!isCurrent())return ()=>{}
  const ticket=Symbol();owner=ticket
  try{
- sdk.initialize({client_id:start.clientId,nonce:start.nonce,auto_select:false,button_auto_select:false,use_fedcm_for_button:true,context:'signin',prompt_parent_id:promptHost.id,callback:(response:{credential?:unknown})=>{if(owner===ticket&&typeof response.credential==='string')credential(response.credential)}})
+ sdk.initialize({...(loginHint?{login_hint:loginHint}:{}),client_id:start.clientId,nonce:start.nonce,auto_select:false,button_auto_select:false,use_fedcm_for_button:true,context:'signin',prompt_parent_id:promptHost.id,callback:(response:{credential?:unknown})=>{if(owner===ticket&&typeof response.credential==='string')credential(response.credential)}})
  sdk.renderButton(buttonHost,{type:'standard',theme:'outline',size:'large',shape:'pill',text:'continue_with',locale:'ko',width:Math.min(360,buttonHost.clientWidth||280)})
  sdk.prompt(moment=>{if(owner===ticket&&(moment.isSkippedMoment()||moment.isDismissedMoment()))skipped()})
  return ()=>{if(owner===ticket){owner=undefined;sdk.cancel()}}

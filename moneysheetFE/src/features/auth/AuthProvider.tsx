@@ -1,4 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import {forgetAccount,saveAccount} from './googleAccounts'
+import {googleApi} from './googleApi'
 import {disableGoogleIdentityAutoSelect} from './googleIdentity'
 import { ApiError } from '../../api/httpClient'
 import type { UserProfile } from '../../data/models'
@@ -19,7 +21,7 @@ export function authErrorMessage(error: unknown): string {
 }
 type AuthState = {
   profile: UserProfile | null; sessionKey: string; validationRevision: number; initializing: boolean; bootstrapError: string;
-  notice: string; busy: boolean; retry: () => void;
+  notice: string; busy: boolean; retry: () => void; retryGoogle?: () => void;
   updateProfile: (input: { nickname: string }) => Promise<void>;
   uploadAvatar: (file: File) => Promise<void>; deleteAvatar: () => Promise<void>;
   changePassword: (input: { currentPassword: string; newPassword: string }) => Promise<void>;
@@ -54,6 +56,7 @@ export function AuthProvider({ children, api: implementation }: { children: Reac
   }, [])
   const completeAccountDeletion = useCallback(() => {
     epoch.current++
+    if (current.current) forgetAccount(current.current.id)
     if (current.current) try { localStorage.removeItem(`moneysheet:onboarding:v1:${current.current.id}`) } catch { /* In-memory session still ends. */ }
     api.resetCsrf(); clear('회원 탈퇴가 완료됐어요.')
   }, [api, clear])
@@ -64,7 +67,7 @@ export function AuthProvider({ children, api: implementation }: { children: Reac
     current.current = value; setProfile(value)
   }, [api])
 
-  const check = useCallback(async (bootstrap = false, entry = false):Promise<void> => {
+  const check = useCallback(async (bootstrap = false, entry = false, saveGoogle = false):Promise<void> => {
     if (working.current) return
     const ticket = epoch.current
     if (checking.current?.epoch === ticket) {if(entry&&!checking.current.entry)pendingEntry.current=true;return}
@@ -83,7 +86,14 @@ export function AuthProvider({ children, api: implementation }: { children: Reac
           value = await api.me()
         }
       }
-      if (ticket === epoch.current && sequence === checkSequence.current) { accept(value); setNotice(''); setValidationRevision(previous => previous + 1) }
+      if (ticket === epoch.current && sequence === checkSequence.current) { accept(value)
+        if (saveGoogle) {
+          void googleApi.methods().then(methods => {
+            if (ticket === epoch.current && current.current?.id === value.id && methods.googleLinked && methods.googleEmail)
+              saveAccount({id:value.id,nickname:value.nickname,email:methods.googleEmail})
+          }).catch(() => { /* Saving a shortcut is optional. */ })
+        }
+        setNotice(''); setValidationRevision(previous => previous + 1) }
     } catch (error) {
       if (ticket !== epoch.current || sequence !== checkSequence.current) return
       if (unauthorized(error)) {
@@ -149,7 +159,7 @@ export function AuthProvider({ children, api: implementation }: { children: Reac
   }
 
   return <Context.Provider value={{ profile, sessionKey: `${profile?.id ?? 'anonymous'}:${sessionNumber}`,
-    validationRevision, initializing, bootstrapError, notice, busy, retry: () => { void check(true,true) },
+    validationRevision, initializing, bootstrapError, notice, busy, retry: () => { void check(true,true) }, retryGoogle: () => { void check(true,true,true) },
     login: input => run(() => api.login(input), value => accept(value, true)),
     signup: (input,avatar) => {
       let photoNotice=''

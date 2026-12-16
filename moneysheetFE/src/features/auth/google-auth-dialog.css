@@ -16,3 +16,22 @@
 
 .google-identity-button { display:flex; justify-content:center; margin-top:20px; min-height:44px; }
 .google-identity-button[hidden] { display:none; }
+
+.google-identity-dialog {width:min(calc(100% - 20px),440px);bottom:10px;border-radius:26px;border:1px solid var(--divider);padding:22px 20px max(12px,env(safe-area-inset-bottom))}
+.google-identity-dialog .google-auth-dialog-mark {margin-bottom:12px}
+.google-identity-dialog h2 {font-size:calc(18px + var(--font-size-adjustment,0px))}
+.google-identity-dialog p {margin-top:4px;font-size:calc(13px + var(--font-size-adjustment,0px))}
+.saved-accounts {margin-top:6px}
+.saved-row,.saved-choice,.saved-opt {display:flex;align-items:center}
+.saved-row {border-bottom:1px solid var(--divider)}
+.saved-accounts button,.google-identity-dialog .google-auth-dialog-actions button.secondary-button {background:transparent;border:0;box-shadow:none;color:var(--text);font:inherit;min-height:44px}
+.saved-choice {flex:1;min-width:0;text-align:left;gap:14px;padding:16px 0}
+.saved-choice span:first-child {display:grid;place-items:center;background:var(--primary-dark);color:white;border-radius:50%;width:40px;height:40px;flex:none}
+.saved-choice span:last-child {min-width:0;overflow-wrap:anywhere}
+.saved-choice small {display:block;margin-top:3px;color:var(--secondary)}
+.saved-accounts .saved-remove {width:44px;color:var(--secondary);font-size:20px}
+.saved-accounts .saved-other {display:block;color:var(--primary-dark);padding:12px 0;text-decoration:underline;text-underline-offset:4px}
+.saved-opt {gap:6px;justify-content:center;font-size:calc(12px + var(--font-size-adjustment,0px));color:var(--secondary);word-break:keep-all}
+.saved-opt input {width:16px;height:16px;flex:none}
+.google-identity-dialog .google-auth-dialog-actions {margin-top:8px;gap:0}
+.google-identity-dialog .google-auth-dialog-actions button.secondary-button:last-child {font-weight:700}
