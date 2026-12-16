@@ -8,7 +8,7 @@ function child(){const values=new Map<string,string>();return {closed:false,clos
 it('opens before navigation, restricts the URL and accepts only the owned same-origin callback',async()=>{
  vi.useFakeTimers();const c=child();vi.spyOn(window,'open').mockReturnValue(c as unknown as Window)
  const flow=openGoogleLoginPopup()!;expect(window.open).toHaveBeenCalledOnce();expect(c.location.replace).not.toHaveBeenCalled()
- expect(()=>flow.navigate('https://other.example')).toThrow();flow.navigate(GOOGLE_AUTHORIZATION_URL);expect(c.location.replace).toHaveBeenCalledWith(GOOGLE_AUTHORIZATION_URL)
+ expect(()=>flow.navigate('https://other.example')).toThrow();flow.navigate(GOOGLE_AUTHORIZATION_URL+'?attempt=12345678-1234-4234-8234-123456789012');expect(c.location.replace).toHaveBeenCalledWith(GOOGLE_AUTHORIZATION_URL+'?attempt=12345678-1234-4234-8234-123456789012')
  const result=vi.fn();void flow.result.then(result);c.location.href='https://other.example/?google=login';await vi.advanceTimersByTimeAsync(400);expect(result).not.toHaveBeenCalled()
  c.location.href=location.origin+'/?google=account';await vi.advanceTimersByTimeAsync(400);expect(result).not.toHaveBeenCalled()
  c.location.href=location.origin+'/?google=login';await vi.advanceTimersByTimeAsync(400);expect(result).toHaveBeenCalledWith('returned');expect(c.close).toHaveBeenCalledOnce();expect(vi.getTimerCount()).toBe(0)
