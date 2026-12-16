@@ -49,8 +49,8 @@ jobs:
 
   mobile-browser:
     name: Mobile WebKit and Chromium
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: moneysheetFE
@@ -67,15 +67,20 @@ jobs:
           node-version: '22'
           cache: pnpm
           cache-dependency-path: moneysheetFE/pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile
+      - name: Install locked dependencies
+        timeout-minutes: 5
+        run: pnpm install --frozen-lockfile
       - name: Install mobile test browsers
+        timeout-minutes: 10
         run: pnpm exec playwright install --with-deps webkit chromium
       - name: Mobile touch and viewport regression
+        timeout-minutes: 12
         run: pnpm test:browser
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: ${{ !cancelled() }}
+        timeout-minutes: 3
         with:
-          name: mobile-browser-failure
+          name: mobile-browser-report
           path: |
             moneysheetFE/playwright-report/
             moneysheetFE/test-results/

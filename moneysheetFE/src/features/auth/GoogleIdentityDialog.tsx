@@ -7,7 +7,7 @@ import {readAccounts,forgetAccount} from './googleAccounts'
 import GoogleMark from './GoogleMark'
 import './google-auth-dialog.css'
 
-export default function GoogleIdentityDialog({rememberMe,onComplete,onClose,onFallback,api=googleIdentityApi}:{rememberMe:boolean;onComplete:(save:boolean)=>void;onClose:()=>void;onFallback:(popup:GoogleLoginPopup|null,save:boolean)=>void;api?:GoogleIdentityApi}){
+export default function GoogleIdentityDialog({rememberMe,onComplete,onClose,onFallback,redirect=false,onRedirect,api=googleIdentityApi}:{rememberMe:boolean;redirect?:boolean;onRedirect?:(hint?:string)=>void;onComplete:(save:boolean)=>void;onClose:()=>void;onFallback:(popup:GoogleLoginPopup|null,save:boolean,hint?:string)=>void;api?:GoogleIdentityApi}){
  const dialog=useRef<HTMLDialogElement>(null),buttonHost=useRef<HTMLDivElement>(null),id=useId()
  const [phase,setPhase]=useState<'loading'|'ready'|'submitting'|'cancelling'|'error'>('loading'),[failure,setFailure]=useState('')
  const [accounts,setAccounts]=useState(readAccounts)
@@ -17,7 +17,7 @@ export default function GoogleIdentityDialog({rememberMe,onComplete,onClose,onFa
  const challenge=useRef<IdentityStart|null>(null),release=useRef<(()=>void)|null>(null),active=useRef(false),working=useRef(false),finished=useRef(false)
  useEffect(()=>{
   active.current=true;const opener=document.activeElement;dialog.current?.showModal()
-  if(choosing)return ()=>{
+  if(choosing||redirect)return ()=>{
    active.current=false
    dialog.current?.close()
    if(opener instanceof HTMLElement)opener.focus({preventScroll:true})
@@ -43,15 +43,15 @@ export default function GoogleIdentityDialog({rememberMe,onComplete,onClose,onFa
    finally{working.current=false}
   }
   return()=>{disposed=true;active.current=false;release.current?.();if(!finished.current&&owned)void api.cancel(owned.attemptId).catch(()=>{});if(dialog.current?.open)dialog.current.close();if(opener instanceof HTMLElement&&opener.isConnected&&!opener.matches(':disabled'))opener.focus({preventScroll:true})}
- },[api,rememberMe,choosing,hint])
- const blocked=!choosing&&(phase==='loading'||phase==='submitting'||phase==='cancelling')
+ },[api,rememberMe,choosing,hint,redirect])
+ const blocked=!redirect&&!choosing&&(phase==='loading'||phase==='submitting'||phase==='cancelling')
  const cancel=async(fallback:boolean)=>{
-  if(choosing){onClose();return}
+  if(choosing||redirect){onClose();return}
   if(blocked||working.current)return
   // Reserve the fallback window while the click still has browser user activation.
   const popup=fallback?openGoogleLoginPopup():null
   working.current=true;setPhase('cancelling');release.current?.()
-  try{if(challenge.current){try{await api.cancel(challenge.current.attemptId)}catch(error){if(!(error instanceof ApiError)||![404,405,500,501,502,503,504].includes(error.status))throw error;await httpClient.post('/auth/google/cancel',undefined,{notifyUnauthorized:false})}}if(!active.current){popup?.cancel();return}finished.current=true;if(fallback)onFallback(popup,true);else onClose()}
+  try{if(challenge.current){try{await api.cancel(challenge.current.attemptId)}catch(error){if(!(error instanceof ApiError)||![404,405,500,501,502,503,504].includes(error.status))throw error;await httpClient.post('/auth/google/cancel',undefined,{notifyUnauthorized:false})}}if(!active.current){popup?.cancel();return}finished.current=true;if(fallback)onFallback(popup,true,hint);else onClose()}
   catch(error){popup?.cancel();if(active.current){setFailure(authErrorMessage(error));setPhase('error')}}
   finally{working.current=false}
  }
@@ -61,7 +61,7 @@ export default function GoogleIdentityDialog({rememberMe,onComplete,onClose,onFa
   {choosing?<div className="saved-accounts">
    <p>이 브라우저에 저장한 계정</p>
    {accounts.map(account=><div className="saved-row" key={account.id}>
-    <button type="button" className="saved-choice" onClick={()=>{setHint(account.email);setChoosing(false)}}>
+    <button type="button" className="saved-choice" onClick={()=>{const latest=readAccounts();if(!latest.some(value=>value.id===account.id&&value.email===account.email)){setAccounts(latest);setChoosing(latest.length>0);return}if(redirect){onRedirect?.(account.email);return}setHint(account.email);setChoosing(false)}}>
      <span aria-hidden="true">{Array.from(account.nickname||account.email)[0]}</span>
      <span><strong>{account.nickname}</strong><small>{account.email}</small></span>
     </button>
@@ -73,7 +73,10 @@ export default function GoogleIdentityDialog({rememberMe,onComplete,onClose,onFa
     }}>×</button>
    </div>)}
    <button type="button" className="saved-other" onClick={()=>setChoosing(false)}>다른 Google 계정 사용</button>
-  </div>:<>
+  </div>:redirect?<>
+   <p>Google에서 사용할 계정을 확인해 주세요.</p>
+   <button type="button" className="primary-button" onClick={()=>onRedirect?.()}>Google 계정으로 계속하기</button>
+  </>:<>
   {hint&&<p className="selected-google">{hint}</p>}
   <p role="status">{phase==='loading'?'Google 계정 선택창을 준비하고 있어요.':phase==='submitting'?'Google 계정을 확인하고 있어요.':phase==='cancelling'?'인증 요청을 정리하고 있어요.':phase==='ready'&&!hint?'Google 버튼을 눌러 계정을 선택해 주세요.':null}</p>
   <div ref={buttonHost} className="google-identity-button" hidden={phase!=='ready'}/>

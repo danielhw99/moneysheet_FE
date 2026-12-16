@@ -35,3 +35,7 @@
 .saved-opt input {width:16px;height:16px;flex:none}
 .google-identity-dialog .google-auth-dialog-actions {margin-top:8px;gap:0}
 .google-identity-dialog .google-auth-dialog-actions button.secondary-button:last-child {font-weight:700}
+
+.google-auth-dialog[open] {animation:google-auth-rise 200ms ease-out both}
+@keyframes google-auth-rise {from {transform:translateY(100%);opacity:0} to {transform:translateY(0);opacity:1}}
+@media (prefers-reduced-motion:reduce) {.google-auth-dialog[open] {animation:none}}
