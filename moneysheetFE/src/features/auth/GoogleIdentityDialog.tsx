@@ -7,7 +7,7 @@ import {readAccounts,forgetAccount} from './googleAccounts'
 import GoogleMark from './GoogleMark'
 import './google-auth-dialog.css'
 
-export default function GoogleIdentityDialog({rememberMe,onComplete,onClose,onFallback,redirect=false,onRedirect,api=googleIdentityApi}:{rememberMe:boolean;redirect?:boolean;onRedirect?:(hint?:string)=>void;onComplete:(save:boolean)=>void;onClose:()=>void;onFallback:(popup:GoogleLoginPopup|null,save:boolean)=>void;api?:GoogleIdentityApi}){
+export default function GoogleIdentityDialog({rememberMe,onComplete,onClose,onFallback,redirect=false,onRedirect,api=googleIdentityApi}:{rememberMe:boolean;redirect?:boolean;onRedirect?:(hint?:string)=>void;onComplete:(save:boolean)=>void;onClose:()=>void;onFallback:(popup:GoogleLoginPopup|null,save:boolean,hint?:string)=>void;api?:GoogleIdentityApi}){
  const dialog=useRef<HTMLDialogElement>(null),buttonHost=useRef<HTMLDivElement>(null),id=useId()
  const [phase,setPhase]=useState<'loading'|'ready'|'submitting'|'cancelling'|'error'>('loading'),[failure,setFailure]=useState('')
  const [accounts,setAccounts]=useState(readAccounts)
@@ -51,7 +51,7 @@ export default function GoogleIdentityDialog({rememberMe,onComplete,onClose,onFa
   // Reserve the fallback window while the click still has browser user activation.
   const popup=fallback?openGoogleLoginPopup():null
   working.current=true;setPhase('cancelling');release.current?.()
-  try{if(challenge.current){try{await api.cancel(challenge.current.attemptId)}catch(error){if(!(error instanceof ApiError)||![404,405,500,501,502,503,504].includes(error.status))throw error;await httpClient.post('/auth/google/cancel',undefined,{notifyUnauthorized:false})}}if(!active.current){popup?.cancel();return}finished.current=true;if(fallback)onFallback(popup,true);else onClose()}
+  try{if(challenge.current){try{await api.cancel(challenge.current.attemptId)}catch(error){if(!(error instanceof ApiError)||![404,405,500,501,502,503,504].includes(error.status))throw error;await httpClient.post('/auth/google/cancel',undefined,{notifyUnauthorized:false})}}if(!active.current){popup?.cancel();return}finished.current=true;if(fallback)onFallback(popup,true,hint);else onClose()}
   catch(error){popup?.cancel();if(active.current){setFailure(authErrorMessage(error));setPhase('error')}}
   finally{working.current=false}
  }

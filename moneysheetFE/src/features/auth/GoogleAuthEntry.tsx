@@ -17,6 +17,7 @@ import {SIGNUP_PRIVACY_VERSION,SIGNUP_TERMS_VERSION} from '../legal/legalDocumen
 
 export default function GoogleAuthEntry({consent,rememberMe,onBusyChange,onSignupModeChange,buttonLabel,onCancelSignupReady,api=googleApi,navigate}:{consent?:SignupConsent;onBusyChange?:(busy:boolean)=>void;rememberMe:boolean;buttonLabel?:string;onCancelSignupReady?:(cancel:(()=>Promise<boolean>)|null)=>void;onSignupModeChange:(value:boolean)=>void;api?:GoogleApi;navigate?:(url:string)=>void}){
  const auth=useAuth(),[status,setStatus]=useState<GoogleStatus|null>(null),[failure,setFailure]=useState(''),[busy,setBusy]=useState(false),[attempt,setAttempt]=useState(0),[recovering,setRecovering]=useState(false)
+ const retryHint=useRef<string|undefined>(undefined)
  const saveShortcut=useRef(true)
  const [identityOpen,setIdentityOpen]=useState(false)
  const [restoredConsent,setRestoredConsent]=useState<SignupConsent|null>(null)
@@ -46,8 +47,9 @@ export default function GoogleAuthEntry({consent,rememberMe,onBusyChange,onSignu
  const cancelSignup=()=>run(async()=>{saveShortcut.current=false;await api.cancel();clearGoogleSignupConsent();setRestoredConsent(null);setStatus(null);cancelled.current=true;setRecovering(true);onSignupModeChange(false);setAttempt(n=>n+1)})
  useEffect(()=>{onCancelSignupReady?.(status?.enabled&&status.status==='signup_required'?cancelSignup:null);return()=>onCancelSignupReady?.(null)},[status,busy,auth.busy,onCancelSignupReady])
  const startGoogle=(prepared?:GoogleLoginPopup|null,save=true,loginHint?:string)=>{
-  saveShortcut.current=save
   if(working.current||auth.busy)return
+  saveShortcut.current=save
+  retryHint.current=loginHint
   const redirect=useGoogleRedirect()
   const child=navigate||redirect?null:prepared!==undefined?prepared:openGoogleLoginPopup()
   popup.current=child;pendingUrl.current=null
@@ -70,9 +72,10 @@ export default function GoogleAuthEntry({consent,rememberMe,onBusyChange,onSignu
     if(result==='returned'||(result==='unavailable'&&await googlePopupCompleted(api,'login'))){
      if(!active.current)return
      const returned=new URL(window.location.href);returned.searchParams.set('google','login');history.replaceState(history.state,'',returned)
-     setPopupState(null);pendingUrl.current=null;setStatus(null);setRecovering(true);cancelled.current=true;setAttempt(n=>n+1);save && auth.retryGoogle ? auth.retryGoogle() : auth.retry()
+     retryHint.current=undefined;setPopupState(null);pendingUrl.current=null;setStatus(null);setRecovering(true);cancelled.current=true;setAttempt(n=>n+1);save && auth.retryGoogle ? auth.retryGoogle() : auth.retry()
     }else{
      await api.cancel();clearGoogleSignupConsent();pendingUrl.current=null
+     if(result!=='unavailable')retryHint.current=undefined
      setPopupState(result==='unavailable'?'blocked':null)
     }
    }catch(error){child?.cancel();popup.current=null;if(active.current)setPopupState('error');throw error}
@@ -81,13 +84,14 @@ export default function GoogleAuthEntry({consent,rememberMe,onBusyChange,onSignu
  }
  const cancelPopup=()=>{
   if(starting)return
+  retryHint.current=undefined
   if(popup.current){popup.current.cancel();return}
   void run(async()=>{await api.cancel();clearGoogleSignupConsent();pendingUrl.current=null;setPopupState(null)}).then(ok=>{if(!ok&&active.current)setPopupState('error')})
  }
  const continueHere=()=>{
   if(working.current||auth.busy)return
   if(pendingUrl.current){window.location.assign(pendingUrl.current);return}
-  void run(async()=>{const url=await api.start({purpose:'login',rememberMe});if(active.current){if(consent)saveGoogleSignupConsent(consent);window.location.assign(url)}}).then(ok=>{if(!ok&&active.current)setPopupState('error')})
+  void run(async()=>{const url=await api.start({purpose:'login',rememberMe,...(retryHint.current?{loginHint:retryHint.current}:{})});if(active.current){if(consent)saveGoogleSignupConsent(consent);window.location.assign(url)}}).then(ok=>{if(!ok&&active.current)setPopupState('error')})
  }
  if(!status?.enabled)return recovering?<section className="google-auth" aria-label="Google 로그인"><p role="status">{failure||'Google 상태를 확인하고 있어요.'}</p><button type="button" disabled={busy||auth.busy} onClick={()=>setAttempt(n=>n+1)}>Google 상태 다시 확인</button></section>:null
  const signup=status.status==='signup_required'
@@ -95,8 +99,8 @@ export default function GoogleAuthEntry({consent,rememberMe,onBusyChange,onSignu
   {status.status==='error'&&<p role="status" className="form-help">Google 로그인을 완료하지 못했어요. 다시 시도해 주세요.</p>}
   {status.status==='link_required'&&<p role="status" className="form-help">이미 가입한 이메일이에요. 기존 비밀번호로 로그인한 뒤 MY → 계정관리에서 Google 계정을 연결해 주세요.</p>}
   {signup?<GoogleSignupForm key={status.resultId??status.email} initialConsent={restoredConsent} status={status} busy={busy||auth.busy} failure={failure} submit={input=>run(async()=>{await api.signup(input);clearGoogleSignupConsent();saveShortcut.current && auth.retryGoogle ? auth.retryGoogle() : auth.retry()},true)} cancel={()=>void cancelSignup()}/>:<GoogleButton disabled={busy||auth.busy} onClick={()=>{if(status.identityEnabled&&!navigate){clearGoogleSignupConsent();if(consent)saveGoogleSignupConsent(consent);setIdentityOpen(true)}else startGoogle()}}>{buttonLabel}</GoogleButton>}
-  {identityOpen&&<GoogleIdentityDialog rememberMe={rememberMe} redirect={useGoogleRedirect()} onRedirect={hint=>{setIdentityOpen(false);startGoogle(undefined,true,hint)}} onClose={()=>{clearGoogleSignupConsent();setIdentityOpen(false)}} onFallback={(prepared,save)=>{setIdentityOpen(false);startGoogle(prepared,save)}} onComplete={save=>{saveShortcut.current=save;const returned=new URL(window.location.href);returned.searchParams.set('google','login');history.replaceState(history.state,'',returned);setIdentityOpen(false);setStatus(null);setRecovering(true);cancelled.current=true;setAttempt(n=>n+1);save && auth.retryGoogle ? auth.retryGoogle() : auth.retry()}}/>}
-  {popupState&&<GoogleAuthDialog state={popupState} disabled={starting||auth.busy||(busy&&popupState!=='waiting')} onCancel={cancelPopup} onContinue={continueHere} onRetry={()=>startGoogle()}/>}
+  {identityOpen&&<GoogleIdentityDialog rememberMe={rememberMe} redirect={useGoogleRedirect()} onRedirect={hint=>{setIdentityOpen(false);startGoogle(undefined,true,hint)}} onClose={()=>{clearGoogleSignupConsent();setIdentityOpen(false)}} onFallback={(prepared,save,hint)=>{setIdentityOpen(false);startGoogle(prepared,save,hint)}} onComplete={save=>{saveShortcut.current=save;const returned=new URL(window.location.href);returned.searchParams.set('google','login');history.replaceState(history.state,'',returned);setIdentityOpen(false);setStatus(null);setRecovering(true);cancelled.current=true;setAttempt(n=>n+1);save && auth.retryGoogle ? auth.retryGoogle() : auth.retry()}}/>}
+  {popupState&&<GoogleAuthDialog state={popupState} disabled={starting||auth.busy||(busy&&popupState!=='waiting')} onCancel={cancelPopup} onContinue={continueHere} onRetry={()=>startGoogle(undefined,saveShortcut.current,retryHint.current)}/>}
   {failure&&!signup&&<p className="field-error" role="alert">{failure}</p>}
  </section>
 }

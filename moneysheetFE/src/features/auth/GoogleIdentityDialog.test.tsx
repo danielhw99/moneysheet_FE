@@ -33,7 +33,7 @@ it('failed cancellation stays visible and late credentials are ignored',async()=
 it.each([404,503])('uses legacy cancellation when GIS cancellation returns %s',async(status)=>{
  vi.spyOn(window,'open').mockReturnValue(null);const legacy=vi.spyOn(httpClient,'post').mockResolvedValue(undefined),a=api(),fallback=vi.fn();vi.mocked(a.cancel).mockRejectedValue(new ApiError(status,'TEMPORARY_FAILURE','missing'))
  render(<GoogleIdentityDialog rememberMe api={a} onClose={vi.fn()} onComplete={vi.fn()} onFallback={fallback}/>);await waitFor(()=>expect(sdk.renderButton).toHaveBeenCalledOnce())
- const callback=config.callback as (value:{credential:string})=>void;vi.mocked(a.credential).mockRejectedValue(new Error('SDK'));act(()=>callback({credential:'test'}));await screen.findByRole('alert');fireEvent.click(screen.getByText('Google 창에서 다시 시도'));await waitFor(()=>expect(fallback).toHaveBeenCalledWith(null,true));expect(legacy).toHaveBeenCalledWith('/auth/google/cancel',undefined,{notifyUnauthorized:false})
+ const callback=config.callback as (value:{credential:string})=>void;vi.mocked(a.credential).mockRejectedValue(new Error('SDK'));act(()=>callback({credential:'test'}));await screen.findByRole('alert');fireEvent.click(screen.getByText('Google 창에서 다시 시도'));await waitFor(()=>expect(fallback).toHaveBeenCalledWith(null,true,undefined));expect(legacy).toHaveBeenCalledWith('/auth/google/cancel',undefined,{notifyUnauthorized:false})
 })
 
 it('keeps saved accounts in the bottom dialog before redirect authentication',async()=>{
@@ -59,4 +59,18 @@ it('passes the selected email and keeps other-account authentication without a h
   fireEvent.click(screen.getByRole('button',{name:/Account B/}));expect(redirect).toHaveBeenCalledWith('b@example.com');
   fireEvent.click(screen.getByRole('button',{name:'다른 Google 계정 사용'}));fireEvent.click(screen.getByRole('button',{name:'Google 계정으로 계속하기'}));expect(redirect).toHaveBeenLastCalledWith();view.unmount()
  }finally{localStorage.removeItem('moneysheet:google-accounts:v1')}
+})
+
+it('keeps the selected account when switching from GIS to the server',async()=>{
+ const key='moneysheet:google-accounts:v1'
+ localStorage.setItem(key,JSON.stringify([{id:'a',nickname:'Account A',email:'a@example.com'}]))
+ try{
+  vi.spyOn(window,'open').mockReturnValue(null)
+  const a=api(),fallback=vi.fn()
+  vi.mocked(a.start).mockRejectedValue(new Error('offline'))
+  render(<GoogleIdentityDialog rememberMe api={a} onClose={vi.fn()} onComplete={vi.fn()} onFallback={fallback}/>)
+  fireEvent.click(screen.getByRole('button',{name:/Account A/}))
+  fireEvent.click(await screen.findByText('Google 창에서 다시 시도'))
+  await waitFor(()=>expect(fallback).toHaveBeenCalledWith(null,true,'a@example.com'))
+ }finally{localStorage.removeItem(key)}
 })
