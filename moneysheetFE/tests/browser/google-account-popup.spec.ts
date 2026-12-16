@@ -11,7 +11,7 @@ for(const purpose of ['link','reauth','cancel'] as const){
    if(path.endsWith('/google/start')){starts++;expect(route.request().postDataJSON()).toMatchObject({purpose:purpose==='reauth'?'reauth':'link'});return route.fulfill({json:{authorizationUrl:'/api/v1/auth/google/authorization/google'}})}
    if(path.endsWith('/google/cancel')){cancels++;return route.fulfill({status:204,body:''})}
    if(path.endsWith('/google-deletion')){deletions++;return route.fulfill({status:204,body:''})}
-   if(path.endsWith('/authorization/google'))return route.fulfill({contentType:'text/html',body:'<button id="complete">Google確認</button><script>document.querySelector("button").onclick=()=>location.replace("/?google=account")</script>'})
+   if(path.endsWith('/authorization/google'))return route.fulfill({contentType:'text/html',body:'<meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;display:grid;place-items:center;min-height:100vh}button{min-width:160px;min-height:48px}</style><button id="complete">Google確認</button><script>document.querySelector("button").onclick=()=>location.replace("/?google=account")</script>'})
    const response=financeResponse(route.request().url());return route.fulfill({status:response.status,contentType:'application/json',body:await response.text()})
   })
   await page.goto('/');await page.getByRole('button',{name:'MY',exact:true}).tap();await page.getByRole('button',{name:'계정관리',exact:true}).tap()
@@ -26,7 +26,7 @@ for(const purpose of ['link','reauth','cancel'] as const){
    await page.getByRole('button',{name:'취소',exact:true}).tap()
    await expect(page.getByLabel('연결 확인 비밀번호')).toHaveValue('test-password');expect(cancels).toBe(1)
   }else{
-   returned=true;await popup.locator('#complete').tap()
+   returned=true;await popup.bringToFront();await popup.locator('#complete').tap()
    if(purpose==='link'){await expect(page.getByRole('button',{name:'Google 연결 정보'})).toBeVisible();await expect.poll(()=>page.evaluate(()=>localStorage.getItem('moneysheet:google-accounts:v1'))).toContain('test@example.com')}
    else await expect(page.getByRole('button',{name:'Google 계정 회원 탈퇴',exact:true})).toBeDisabled()
   }
