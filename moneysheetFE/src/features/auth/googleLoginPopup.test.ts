@@ -24,3 +24,12 @@ it('intercepts only a marked unexpired login callback before app startup',()=>{
  sessionStorage.setItem('moneysheet:google-popup:v1',JSON.stringify({id:'attempt',createdAt:Date.now()}));expect(isGooglePopupReturn()).toBe(true)
  sessionStorage.setItem('moneysheet:google-popup:v1',JSON.stringify({id:'attempt',createdAt:Date.now()-600000}));expect(isGooglePopupReturn()).toBe(false)
 })
+
+it('account popups reject login callbacks and only intercept their account return',async()=>{
+ vi.useFakeTimers();const c=child();vi.spyOn(window,'open').mockReturnValue(c as unknown as Window)
+ const popup=openGoogleLoginPopup('account')!,returned=vi.fn();void popup.result.then(returned)
+ c.location.href=location.origin+'/?google=login';await vi.advanceTimersByTimeAsync(400);expect(returned).not.toHaveBeenCalled()
+ c.location.href=location.origin+'/?google=account';await vi.advanceTimersByTimeAsync(400);expect(returned).toHaveBeenCalledWith('returned')
+ history.replaceState(null,'','/?google=account');sessionStorage.setItem('moneysheet:google-popup:v1',JSON.stringify({id:'attempt',createdAt:Date.now(),returnType:'account'}));expect(isGooglePopupReturn()).toBe(true)
+ history.replaceState(null,'','/?google=login');expect(isGooglePopupReturn()).toBe(false)
+})

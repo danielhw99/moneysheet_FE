@@ -1,0 +1,38 @@
+import {act,fireEvent,render,screen,waitFor} from '@testing-library/react'
+import {beforeEach,expect,it,vi} from 'vitest'
+import {mockDialog} from '../../test/mockDialog'
+import {useGoogleAccountPopup} from './useGoogleAccountPopup'
+import {openGoogleLoginPopup,type PopupResult} from '../auth/googleLoginPopup'
+import type {GoogleApi} from '../auth/googleApi'
+vi.mock('../auth/googleLoginPopup',()=>({openGoogleLoginPopup:vi.fn()}))
+vi.mock('../auth/AuthProvider',()=>({authErrorMessage:()=> '인증 실패'}))
+mockDialog()
+let finish:(result:PopupResult)=>void
+const popup={navigate:vi.fn(),cancel:vi.fn(),result:Promise.resolve('returned' as PopupResult)}
+beforeEach(()=>{vi.clearAllMocks();popup.result=new Promise(resolve=>{finish=resolve});popup.cancel.mockImplementation(()=>finish('cancelled'));vi.mocked(openGoogleLoginPopup).mockReturnValue(popup)})
+function api(status='idle'){return {start:vi.fn().mockResolvedValue('/api/v1/auth/google/authorization/google'),status:vi.fn().mockResolvedValue({status}),cancel:vi.fn().mockResolvedValue(undefined)} as unknown as GoogleApi}
+function View({a,complete,purpose='link'}:{a:GoogleApi;complete:()=>Promise<void>;purpose?:'link'|'reauth'}){
+ const flow=useGoogleAccountPopup(a,complete)
+ return <><button onClick={()=>void flow.authorize({purpose,...(purpose==='link'?{currentPassword:'test-password'}:{})})}>시작</button>{flow.dialog}{flow.failure&&<p role="alert">{flow.failure}</p>}</>
+}
+it('opens synchronously and verifies the server before accepting link completion',async()=>{
+ const a=api(),complete=vi.fn().mockResolvedValue(undefined)
+ render(<View a={a} complete={complete}/>);fireEvent.click(screen.getByText('시작'));expect(openGoogleLoginPopup).toHaveBeenCalledWith('account')
+ await waitFor(()=>expect(popup.navigate).toHaveBeenCalledOnce());expect(a.start).toHaveBeenCalledWith({purpose:'link',currentPassword:'test-password'});expect(complete).not.toHaveBeenCalled()
+ await act(async()=>finish('returned'));expect(a.status).toHaveBeenCalledOnce();expect(complete).toHaveBeenCalledOnce();expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+it('requires the server reauthenticated result for deletion verification',async()=>{
+ const a=api(),complete=vi.fn().mockResolvedValue(undefined);render(<View a={a} complete={complete} purpose="reauth"/>);fireEvent.click(screen.getByText('시작'));await waitFor(()=>expect(popup.navigate).toHaveBeenCalledOnce());await act(async()=>finish('returned'));expect(complete).not.toHaveBeenCalled();expect(screen.getByRole('alert')).toBeVisible()
+})
+it('accepts verified reauthentication without deleting an account',async()=>{
+ const a=api('reauthenticated'),complete=vi.fn().mockResolvedValue(undefined);render(<View a={a} complete={complete} purpose="reauth"/>);fireEvent.click(screen.getByText('시작'));await waitFor(()=>expect(popup.navigate).toHaveBeenCalledOnce());await act(async()=>finish('returned'));expect(complete).toHaveBeenCalledWith('reauth')
+})
+it('cancels the server flow and preserves the parent without applying completion',async()=>{
+ const a=api(),complete=vi.fn();render(<View a={a} complete={complete}/>);fireEvent.click(screen.getByText('시작'));await waitFor(()=>expect(popup.navigate).toHaveBeenCalledOnce());fireEvent.click(screen.getByText('취소'));await waitFor(()=>expect(a.cancel).toHaveBeenCalledOnce());expect(complete).not.toHaveBeenCalled();expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+it('offers current-window continuation for blocked popups and can cancel',async()=>{
+ vi.mocked(openGoogleLoginPopup).mockReturnValue(null);const a=api(),complete=vi.fn();render(<View a={a} complete={complete}/>);fireEvent.click(screen.getByText('시작'));await waitFor(()=>expect(screen.getByText('현재 화면에서 계속')).toBeEnabled());expect(a.start).toHaveBeenCalledOnce();fireEvent.click(screen.getByText('취소'));await waitFor(()=>expect(a.cancel).toHaveBeenCalledOnce());expect(complete).not.toHaveBeenCalled()
+})
+it('does not navigate when an authorization response arrives after unmount',async()=>{
+ const a=api();let resolve!:(url:string)=>void;vi.mocked(a.start).mockReturnValue(new Promise(done=>{resolve=done}));const complete=vi.fn(),view=render(<View a={a} complete={complete}/>);fireEvent.click(screen.getByText('시작'));view.unmount();await act(async()=>resolve('/api/v1/auth/google/authorization/google'));expect(popup.navigate).not.toHaveBeenCalled();expect(complete).not.toHaveBeenCalled()
+})

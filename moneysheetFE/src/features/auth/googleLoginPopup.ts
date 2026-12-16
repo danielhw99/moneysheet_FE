@@ -2,7 +2,7 @@ import {GOOGLE_AUTHORIZATION_URL} from './googleApi'
 
 const key='moneysheet:google-popup:v1'
 const lifetime=10*60*1000
-type Marker={id:string;createdAt:number}
+type Marker={id:string;createdAt:number;returnType?:'login'|'account'}
 export type PopupResult='returned'|'cancelled'|'unavailable'
 export type GoogleLoginPopup={navigate:(url:string)=>void;result:Promise<PopupResult>;cancel:()=>void}
 
@@ -11,16 +11,16 @@ export function isGooglePopupReturn():boolean{
  try{
   const value=JSON.parse(sessionStorage.getItem(key)??'null') as Marker|null
   const age=value?Date.now()-value.createdAt:-1
-  return !!value&&typeof value.id==='string'&&age>=0&&age<lifetime&&location.pathname==='/'&&new URLSearchParams(location.search).get('google')==='login'
+  return !!value&&typeof value.id==='string'&&age>=0&&age<lifetime&&location.pathname==='/'&&new URLSearchParams(location.search).get('google')===(value.returnType??'login')
  }catch{return false}
 }
 
-export function openGoogleLoginPopup():GoogleLoginPopup|null{
+export function openGoogleLoginPopup(returnType:'login'|'account'='login'):GoogleLoginPopup|null{
  let child:Window|null=null
  try{
   child=window.open('about:blank','_blank','popup,width=480,height=720')
   if(!child)return null
-  const marker:Marker={id:crypto.randomUUID(),createdAt:Date.now()}
+  const marker:Marker={id:crypto.randomUUID(),createdAt:Date.now(),returnType}
   child.sessionStorage.setItem(key,JSON.stringify(marker))
   child.document.title='Google 로그인 준비 중'
   child.document.body.textContent='Google 로그인 창을 준비하고 있어요.'
@@ -31,7 +31,7 @@ export function openGoogleLoginPopup():GoogleLoginPopup|null{
    if(child!.closed||Date.now()-marker.createdAt>=lifetime){complete('unavailable');return}
    try{
     const url=new URL(child!.location.href)
-    if(url.origin===location.origin&&url.pathname==='/'&&url.searchParams.get('google')==='login'&&child!.sessionStorage.getItem(key)===JSON.stringify(marker))complete('returned')
+    if(url.origin===location.origin&&url.pathname==='/'&&url.searchParams.get('google')===returnType&&child!.sessionStorage.getItem(key)===JSON.stringify(marker))complete('returned')
    }catch{/* Google is cross-origin until the server callback returns. */}
   },400)
   return {result,cancel:()=>complete('cancelled'),navigate:url=>{
