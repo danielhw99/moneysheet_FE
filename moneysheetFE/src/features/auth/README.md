@@ -85,3 +85,5 @@ GET /api/v1/auth/google/status는 signup_required에서 resultId(UUID)를 제공
 인증 시도는 OIDC/GIS 방식을 구분한다. OIDC 인가 요청·callback은 OIDC 시도만, GIS credential은 GIS 시도만 처리한다. GIS 시도 중 지연된 OIDC 시작은400으로 거부하고 현재 GIS 시도와 기존 세션을 보존한다. 새 시도 시작·취소·state/PKCE 검증은 유지한다.
 
 이미 병합된 FE #150의 후속 보완을 먼저 배포하고 BE #88을 반영해야 신규 Google 가입의 resultId 계약이 맞는다. 새 FE는 이전 BE의 필드 생략을 허용하지만 새 BE는 이전 FE의 ID 없는 가입을 안전하게 거부한다. 버전은1.13.0 유지, DB migration·새 의존성 없음.
+
+PR #151 추가 리뷰: resultId는 대소문자 16진수 UUID의8-4-4-4-12 형식과 구분자 위치를 검증하며 원문을 그대로 제출한다. 가입 요청 실패 후에만 status를 재조회한다. 결과 ID 교체는 폼을 초기화하고 동일 ID는 입력·동의를 유지한다. 재조회 실패 시 기존 가입 오류와 입력을 보존하며, 언마운트 후 결과는 반영하지 않는다. 취소 실패에는 이 재조회를 적용하지 않는다. 앱1.13.0 리뷰 보완이며 DB 변경 없음.

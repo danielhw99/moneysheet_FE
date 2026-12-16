@@ -9,7 +9,7 @@ export function createGoogleApi(client:HttpClient=httpClient){
   async status():Promise<GoogleStatus>{
    const value=await client.get<GoogleStatus>('/auth/google/status',{notifyUnauthorized:false})
    if(!value||typeof value.enabled!=='boolean'||!['idle','signup_required','link_required','reauthenticated','error'].includes(value.status)||!(value.email===null||typeof value.email==='string')||typeof value.emailVerificationRequired!=='boolean')throw invalid()
-   if(value.resultId!==undefined&&value.resultId!==null&&(typeof value.resultId!=='string'||!/^[a-f0-9-]{36}$/.test(value.resultId)))throw invalid()
+   if(value.resultId!==undefined&&value.resultId!==null&&(typeof value.resultId!=='string'||value.resultId.length!==36||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value.resultId)))throw invalid()
    if(value.identityEnabled!==undefined&&typeof value.identityEnabled!=='boolean')throw invalid()
    if(value.status==='signup_required'&&!value.email)throw invalid()
    if(value.name!==undefined&&value.name!==null&&(typeof value.name!=='string'||value.name.length>50))throw invalid()
