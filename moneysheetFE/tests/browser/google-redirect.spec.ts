@@ -1,4 +1,5 @@
-import {test,expect} from '@playwright/test'
+import {test,expect as browserExpect} from '@playwright/test'
+const expect=browserExpect.configure({timeout:process.env.MONEYSHEET_PLAYWRIGHT_WS_ENDPOINT?60000:5000})
 import {financeResponse,profile} from '../../src/test/financeFixtures'
 for(const kind of ['ios-login','pwa-login','ios-link','pwa-reauth'] as const){
  test(`${kind} uses a single server redirect without a popup`,async({page,context})=>{
