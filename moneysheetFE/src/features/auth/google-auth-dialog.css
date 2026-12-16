@@ -1,0 +1,37 @@
+ .google-auth-dialog { box-sizing:border-box; position:fixed; inset:auto 0 0; width:min(100%,480px); max-width:100%; max-height:90dvh; overflow:auto; margin:0 auto; padding:28px 24px max(24px,env(safe-area-inset-bottom)); border:1px solid var(--divider); border-bottom:0; border-radius:28px 28px 0 0; background:var(--background); color:var(--text); text-align:center; box-shadow:var(--shadow-frame); }
+.google-auth-dialog::backdrop { background:rgb(25 37 30 / 42%); }
+.google-auth-dialog-mark { display:flex; justify-content:center; margin:0 0 20px; }
+.google-auth-dialog-mark svg { width:36px; height:36px; }
+.google-auth-dialog h2 { margin:0; font-size:calc(21px + var(--font-size-adjustment,0px)); font-weight:700; line-height:1.5; overflow-wrap:anywhere; }
+.google-auth-dialog p { margin:12px auto 0; max-width:310px; color:var(--secondary); font-size:calc(15px + var(--font-size-adjustment,0px)); line-height:1.8; word-break:keep-all; overflow-wrap:anywhere; }
+.google-auth-dialog-spinner { display:block; width:30px; height:30px; margin:24px auto; border:3px solid var(--divider); border-top-color:var(--primary-dark); border-radius:50%; animation:google-auth-spin 1s linear infinite; }
+.google-auth-dialog-actions { display:grid; gap:12px; margin-top:24px; }
+.google-auth-dialog-actions button { width:100%; min-height:48px; padding:12px 16px; font:inherit; border-radius:24px; }
+.google-auth-dialog-actions .primary-button { background:var(--primary-dark); color:white; border:1px solid var(--primary-dark); }
+.google-auth-dialog-actions .secondary-button { background:var(--background); color:var(--text); border:1px solid var(--divider); }
+.google-auth-dialog button:focus-visible { outline:2px solid var(--primary-dark); outline-offset:3px; }
+.google-auth-dialog button:disabled { opacity:.55; }
+@keyframes google-auth-spin { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion:reduce) { .google-auth-dialog-spinner { animation:none; } }
+
+.google-identity-button { display:flex; justify-content:center; margin-top:20px; min-height:44px; }
+.google-identity-button[hidden] { display:none; }
+
+.google-identity-dialog {width:min(calc(100% - 20px),440px);bottom:10px;border-radius:26px;border:1px solid var(--divider);padding:22px 20px max(12px,env(safe-area-inset-bottom))}
+.google-identity-dialog .google-auth-dialog-mark {margin-bottom:12px}
+.google-identity-dialog h2 {font-size:calc(18px + var(--font-size-adjustment,0px))}
+.google-identity-dialog p {margin-top:4px;font-size:calc(13px + var(--font-size-adjustment,0px))}
+.saved-accounts {margin-top:6px}
+.saved-row,.saved-choice,.saved-opt {display:flex;align-items:center}
+.saved-row {border-bottom:1px solid var(--divider)}
+.saved-accounts button,.google-identity-dialog .google-auth-dialog-actions button.secondary-button {background:transparent;border:0;box-shadow:none;color:var(--text);font:inherit;min-height:44px}
+.saved-choice {flex:1;min-width:0;text-align:left;gap:14px;padding:16px 0}
+.saved-choice span:first-child {display:grid;place-items:center;background:var(--primary-dark);color:white;border-radius:50%;width:40px;height:40px;flex:none}
+.saved-choice span:last-child {min-width:0;overflow-wrap:anywhere}
+.saved-choice small {display:block;margin-top:3px;color:var(--secondary)}
+.saved-accounts .saved-remove {width:44px;color:var(--secondary);font-size:20px}
+.saved-accounts .saved-other {display:block;color:var(--primary-dark);padding:12px 0;text-decoration:underline;text-underline-offset:4px}
+.saved-opt {gap:6px;justify-content:center;font-size:calc(12px + var(--font-size-adjustment,0px));color:var(--secondary);word-break:keep-all}
+.saved-opt input {width:16px;height:16px;flex:none}
+.google-identity-dialog .google-auth-dialog-actions {margin-top:8px;gap:0}
+.google-identity-dialog .google-auth-dialog-actions button.secondary-button:last-child {font-weight:700}

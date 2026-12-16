@@ -1,7 +1,9 @@
 import {test,expect} from '@playwright/test'
 import {financeResponse,profile} from '../../src/test/financeFixtures'
-test('Google entry follows only the backend authorization path',async({page})=>{
- await page.route('http://127.0.0.1:18444/api/v{1,2}/**',async route=>{
+// Exercise popup/GIS independently from iOS redirect selection.
+test.use({userAgent:'Mozilla/5.0 Chrome/143.0.0.0 Safari/537.36'})
+test('Google entry follows only the backend authorization path',async({page,context})=>{
+ await context.route('http://127.0.0.1:18444/api/v{1,2}/**',async route=>{
   const path=new URL(route.request().url()).pathname
   if(path==='/api/v1/me'||path==='/api/v1/auth/session')return route.fulfill({status:401,json:{code:'UNAUTHENTICATED',message:'Login required',fieldErrors:[]}})
   if(path==='/api/v1/auth/google/status')return route.fulfill({json:{enabled:true,status:'idle',email:null,emailVerificationRequired:false}})
@@ -11,15 +13,20 @@ test('Google entry follows only the backend authorization path',async({page})=>{
  })
  await page.goto('/')
  await page.getByRole('button',{name:'로그인',exact:true}).tap()
+ const opened=page.waitForEvent('popup')
  await page.getByRole('button',{name:'Google로 로그인'}).tap()
- await expect(page.getByRole('heading',{name:'Google 인증 이동 확인'})).toBeVisible()
- expect(new URL(page.url()).pathname).toBe('/api/v1/auth/google/authorization/google')
+ const popup=await opened
+ await expect(popup.getByRole('heading',{name:'Google 인증 이동 확인'})).toBeVisible()
+ await expect(page.getByRole('dialog',{name:'Google 로그인 중이에요'})).toBeVisible()
+ expect(new URL(popup.url()).pathname).toBe('/api/v1/auth/google/authorization/google')
+ expect(new URL(page.url()).pathname).toBe('/')
+ await popup.close()
 })
-test('Google signup accepts explicit consent and age and keeps theme layouts within mobile width',async({page})=>{
+test('Google signup accepts explicit consent and age and keeps theme layouts within mobile width',async({page,context})=>{
  const photoDataUrl=await page.evaluate(()=>{const canvas=document.createElement('canvas');canvas.width=4;canvas.height=4;return canvas.toDataURL('image/jpeg')})
  let authenticated=false,submitted:Record<string,unknown>|undefined
  await page.addInitScript(id=>localStorage.setItem(`moneysheet:onboarding:v1:${id}`,'done'),profile.id)
- await page.route('http://127.0.0.1:18444/api/v{1,2}/**',async route=>{
+ await context.route('http://127.0.0.1:18444/api/v{1,2}/**',async route=>{
   const path=new URL(route.request().url()).pathname
   if((path==='/api/v1/me'||path==='/api/v1/auth/session')&&!authenticated)return route.fulfill({status:401,json:{code:'UNAUTHENTICATED',message:'Login required',fieldErrors:[]}})
   if(path==='/api/v1/auth/google/status')return route.fulfill({json:{enabled:true,status:'signup_required',email:'person@gmail.com',emailVerificationRequired:false,name:'Suggested Name',hasPhoto:true,photoDataUrl}})
@@ -44,10 +51,10 @@ test('Google signup accepts explicit consent and age and keeps theme layouts wit
  expect(submitted).not.toHaveProperty('password');expect(submitted).not.toHaveProperty('credential')
 })
 
-test('signup consent is asked once across the Google round trip and a profile refresh',async({page})=>{
+test('signup consent is asked once across the Google round trip and a profile refresh',async({page,context})=>{
  let returned=false,authenticated=false,submitted:Record<string,unknown>|undefined
  await page.addInitScript(id=>localStorage.setItem(`moneysheet:onboarding:v1:${id}`,'done'),profile.id)
- await page.route('http://127.0.0.1:18444/api/v{1,2}/**',async route=>{
+ await context.route('http://127.0.0.1:18444/api/v{1,2}/**',async route=>{
   const path=new URL(route.request().url()).pathname
   if((path==='/api/v1/me'||path==='/api/v1/auth/session')&&!authenticated)return route.fulfill({status:401,json:{code:'UNAUTHENTICATED',message:'Login required',fieldErrors:[]}})
   if(path==='/api/v1/auth/google/status')return route.fulfill({json:{enabled:true,status:returned?'signup_required':'idle',email:returned?'new@gmail.com':null,emailVerificationRequired:false,...(returned?{name:'New User'}:{})}})
@@ -71,3 +78,45 @@ test('signup consent is asked once across the Google round trip and a profile re
  expect(submitted).toMatchObject({termsAgreed:true,privacyAgreed:true,ageConfirmed:true})
  expect(await page.evaluate(()=>sessionStorage.getItem('moneysheet:google-signup-consent:v1'))).toBeNull()
 })
+
+test('blocked popup reuses the prepared flow for current-window redirect',async({page,context})=>{
+ let starts=0
+ await page.addInitScript(()=>{window.open=()=>null})
+ await context.route('**/api/v{1,2}/**',async route=>{
+  const path=new URL(route.request().url()).pathname
+  if(path==='/api/v1/me'||path==='/api/v1/auth/session')return route.fulfill({status:401,json:{code:'UNAUTHENTICATED'}})
+  if(path.endsWith('/google/status'))return route.fulfill({json:{enabled:true,status:'idle',email:null,emailVerificationRequired:false}})
+  if(path.endsWith('/google/start')){starts++;return route.fulfill({json:{authorizationUrl:'/api/v1/auth/google/authorization/google'}})}
+  if(path.endsWith('/authorization/google'))return route.fulfill({contentType:'text/html',body:'<h1>Redirect fallback</h1>'})
+  const response=financeResponse(route.request().url());return route.fulfill({status:response.status,contentType:'application/json',body:await response.text()})
+ })
+ await page.goto('/');await page.getByRole('button',{name:'로그인',exact:true}).tap();await page.getByRole('button',{name:'Google로 로그인'}).tap()
+ await expect(page.getByRole('dialog',{name:'로그인 창을 열지 못했어요'})).toBeVisible();await page.getByRole('button',{name:'현재 화면에서 계속'}).tap()
+ await expect(page.getByRole('heading',{name:'Redirect fallback'})).toBeVisible();expect(starts).toBe(1)
+})
+
+for(const outcome of ['login','cancel','failure'] as const){
+ test(`Google popup ${outcome} keeps the parent and handles the server result`,async({page,context})=>{
+  let authenticated=false,cancels=0
+  await page.addInitScript(id=>localStorage.setItem(`moneysheet:onboarding:v1:${id}`,'done'),profile.id)
+  await context.route('**/api/v{1,2}/**',async route=>{
+   const path=new URL(route.request().url()).pathname
+   if((path==='/api/v1/me'||path==='/api/v1/auth/session')&&!authenticated)return route.fulfill({status:401,json:{code:'UNAUTHENTICATED'}})
+   if(path.endsWith('/google/status'))return route.fulfill({json:{enabled:true,status:'idle',email:null,emailVerificationRequired:false}})
+   if(path.endsWith('/google/cancel')){cancels++;return route.fulfill({status:204,body:''})}
+   if(path.endsWith('/google/start'))return outcome==='failure'?route.fulfill({status:500,json:{code:'INTERNAL'}}):route.fulfill({json:{authorizationUrl:'/api/v1/auth/google/authorization/google'}})
+   if(path.endsWith('/authorization/google')){
+    if(outcome==='login'){authenticated=true;return route.fulfill({contentType:'text/html',body:'<script>location.replace("/?google=login")</script>'})}
+    return route.fulfill({contentType:'text/html',body:'<h1>Google authentication fixture</h1>'})
+   }
+   const response=financeResponse(route.request().url());return route.fulfill({status:response.status,contentType:'application/json',body:await response.text()})
+  })
+  await page.goto('/');await page.getByRole('button',{name:'로그인',exact:true}).tap();await page.getByRole('button',{name:'Google로 로그인'}).tap()
+  if(outcome==='login'){await expect(page.getByRole('navigation',{name:'하단 메뉴'})).toBeVisible();await expect.poll(()=>context.pages().length).toBe(1)}
+  else{
+   const dialog=page.getByRole('dialog',{name:outcome==='failure'?'로그인을 완료하지 못했어요':'Google 로그인 중이에요'})
+   await expect(dialog).toBeVisible();await expect(dialog.getByRole('button',{name:'취소',exact:true})).toBeEnabled();await dialog.getByRole('button',{name:'취소',exact:true}).tap()
+   await expect(dialog).toHaveCount(0);expect(cancels).toBe(1);await expect(page.getByRole('button',{name:'Google로 로그인'})).toBeEnabled()
+  }
+ })
+}
