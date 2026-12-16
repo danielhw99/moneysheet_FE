@@ -1,5 +1,7 @@
 import {test,expect} from '@playwright/test'
 import {financeResponse,profile} from '../../src/test/financeFixtures'
+// Exercise popup/GIS independently from iOS redirect selection.
+test.use({userAgent:'Mozilla/5.0 Chrome/143.0.0.0 Safari/537.36'})
 test('Google entry follows only the backend authorization path',async({page,context})=>{
  await context.route('http://127.0.0.1:18444/api/v{1,2}/**',async route=>{
   const path=new URL(route.request().url()).pathname

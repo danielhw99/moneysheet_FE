@@ -1,3 +1,4 @@
+import {useGoogleRedirect} from '../auth/googleAuthEnvironment'
 import {useEffect,useRef,useState} from 'react'
 import {ApiError} from '../../api/httpClient'
 import type {GoogleApi} from '../auth/googleApi'
@@ -13,13 +14,15 @@ export function useGoogleAccountPopup(api:GoogleApi,complete:(purpose:Input['pur
  const authorize=async(input:Input)=>{
   if(working.current)return
   working.current=true;last.current=input;setFailure('');setStarting(true)
-  const popup=navigate?null:openGoogleLoginPopup('account');child.current=popup;url.current=null
-  if(!navigate)setState(popup?'waiting':'blocked')
+  const redirect=useGoogleRedirect()
+  const popup=navigate||redirect?null:openGoogleLoginPopup('account');child.current=popup;url.current=null
+  if(!navigate&&!redirect)setState(popup?'waiting':'blocked')
   try{
    const destination=await api.start(input)
    if(!active.current){popup?.cancel();return}
    url.current=destination;setStarting(false)
    if(navigate){navigate(destination);return}
+   if(redirect){window.location.assign(destination);return}
    if(!popup)return
    popup.navigate(destination)
    const result=await popup.result;child.current=null

@@ -1,5 +1,7 @@
 import {test,expect} from '@playwright/test'
 import {financeResponse,profile} from '../../src/test/financeFixtures'
+// Exercise popup/GIS independently from iOS redirect selection.
+test.use({userAgent:'Mozilla/5.0 Chrome/143.0.0.0 Safari/537.36'})
 for(const purpose of ['link','reauth','cancel'] as const){
  test(`account Google popup ${purpose} returns to the original page`,async({page,context})=>{
   let returned=false,deletions=0,starts=0,cancels=0

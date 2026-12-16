@@ -1,5 +1,7 @@
 import {test,expect} from '@playwright/test'
 import {financeResponse,profile} from '../../src/test/financeFixtures'
+// Exercise popup/GIS independently from iOS redirect selection.
+test.use({userAgent:'Mozilla/5.0 Chrome/143.0.0.0 Safari/537.36'})
 const attemptId='12345678-1234-1234-1234-123456789012'
 const sdk=`window.google={accounts:{id:{initialize:function(config){window.gisTestConfig=config},renderButton:function(host){const b=document.createElement('button');b.textContent='Google 계정 선택 (검증용)';b.onclick=function(){window.gisTestConfig.callback({credential:'synthetic-id-token'})};host.appendChild(b)},prompt:function(){},cancel:function(){}}}}`
 for(const mode of ['login','signup','cancel','fallback'] as const){
