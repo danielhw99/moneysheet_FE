@@ -48,7 +48,7 @@ playwright.config.ts는 MONEYSHEET_PLAYWRIGHT_WS_ENDPOINT가 있으면 connectOp
 
 ## FE #140 / BE #87 — Google 공식 계정 선택
 
-목표 릴리스는 1.13.0이며 버전·공개 패치노트는 남은 #140 작업의 릴리스 마무리에서 갱신한다. 로그인/가입의 status.identityEnabled가 true이면 GoogleIdentityDialog에서 공식 GIS SDK를 사용자 클릭 후 지연 로드한다. 서버에서 받은 clientId·10분 단일 시도·nonce로 SDK를 초기화한다. 하단 창이 열릴 때 One Tap을 자동 호출하지 않는다. 공식 Google 버튼을 눌러 인증을 진행하며 자동 계정 선택은 끈다. Google/브라우저가 실제 계정 목록과 위치를 관리하므로 하단 표시를 보장하지 않는다. Google의 전체 계정 목록에 접근하지 않는다. 로그인 또는 연결 성공 후 확인한 머니시트 ID·닉네임·연결 Google 이메일만 현재 브라우저에 최대 5개 보관한다. 로그아웃 후에도 표시하며 ×로 개별 삭제한다. 이 브라우저에서 연결 해제·회원 탈퇴 시 해당 항목을 지운다. 선택한 이메일은 login_hint로만 전달하며 인증은 서버에서 다시 검증한다.
+릴리스 버전은 1.13.0이다. package.json과 CHANGELOG.md를 함께 갱신했다. 로그인/가입의 status.identityEnabled가 true이면 GoogleIdentityDialog에서 공식 GIS SDK를 사용자 클릭 후 지연 로드한다. 서버에서 받은 clientId·10분 단일 시도·nonce로 SDK를 초기화한다. 하단 창이 열릴 때 One Tap을 자동 호출하지 않는다. 공식 Google 버튼을 눌러 인증을 진행하며 자동 계정 선택은 끈다. Google/브라우저가 실제 계정 목록과 위치를 관리하므로 하단 표시를 보장하지 않는다. Google의 전체 계정 목록에 접근하지 않는다. 로그인 또는 연결 성공 후 확인한 머니시트 ID·닉네임·연결 Google 이메일만 현재 브라우저에 최대 5개 보관한다. 로그아웃 후에도 표시하며 ×로 개별 삭제한다. 이 브라우저에서 연결 해제·회원 탈퇴 시 해당 항목을 지운다. 선택한 이메일은 login_hint로만 전달하며 인증은 서버에서 다시 검증한다.
 
 credential은 기존 CSRF가 붙는 동일 origin POST로만 BE에 전달하고 저장·로그·URL에 남기지 않는다. 성공 후 CSRF를 무효화하고 기존 status/실제 세션을 다시 조회한다. 신규 가입은 기존 동의 인계와 프로필 편집/저장을 유지하며 이메일만 같다고 연결하지 않는다. 취소·언마운트·새 시도 뒤 늦은 SDK 응답은 무시하고 해당 attemptId만 취소한다. StrictMode에서도 시작 요청은 중복하지 않는다. SDK 차단/실패 시 사용자 선택으로 기존 OIDC 팝업/redirect에 전환한다. 이전 BE처럼 identityEnabled가 없으면 기존 OIDC 경로를 사용한다. 계정 연결·탈퇴 재확인은 기존 서버 OIDC를 목적별 팝업으로 진행한다.
 
@@ -63,3 +63,11 @@ Google 연결 계정의 닉네임·Google 이메일·앱 ID는 로그인 세션 
 GoogleAccountPanel은 useGoogleAccountPopup으로 연결 비밀번호 확인 뒤 link, Google-only 탈퇴 본인 확인의 reauth를 진행한다. 사용자 클릭에서 빈 창을 먼저 열고 서버 start 주소로 이동한다. 명시적으로 주입한 navigate는 기존 redirect/test 경로를 유지한다. 차단되거나 핸들이 단절되면 현재 창에서 준비한 서버 주소로 계속하거나 취소할 수 있다.
 
 googleLoginPopup의 returnType은 login/account로 구분하며, 동일 origin·직접 연 창·세션 시도 표식이 모두 일치해야 복귀로 인정한다. 이전 표식은 login으로만 처리한다. 복귀 창은 앱 부팅 전에 감지해 status를 소비하지 않는다. 부모는 status를 재조회하며 link는 연결 방법, reauth는 reauthenticated를 확인한다. 연결 성공은 브라우저 계정 목록도 갱신하고, 탈퇴는 기존 최종 확인을 계속 거친다. 취소 시 서버 흐름을 지우고 계정관리 입력을 보존한다. 언마운트 뒤 늦은 응답으로 이동하지 않는다. 실계정/모바일 실기기 인증은 자동화 검증과 구분한다.
+
+## FE #140 커밋5~8 — 환경 대응과 1.13.0
+
+iPhone/iPad 및 설치 PWA는 서버 OIDC redirect를 선택한다. 일반 브라우저에서 identityEnabled이면 공식 Google 버튼을 쓰고, SDK 실패 시 사용자 선택으로 서버 인증창을 제공한다. 이전 BE 응답에 identityEnabled가 없으면 기존 OIDC를 사용한다. 강제로 팝업을 허용하거나 운영체제 계정 목록을 수집하지 않는다.
+
+브라우저 팝업의 핸들이 끊긴 경우 서버 취소 후 새 start를 발급해 현재 창으로 계속한다. 준비된 주소가 유효하면 중복 발급하지 않는다. 취소 실패 시 오류를 표시하며 중복 요청을 막는다. 로그아웃·다른 계정 전환 이후 도착한 계정 조회는 저장하지 않는다. 계정 목록은 인증 근거로 쓰지 않는다.
+
+1.13.0은 Google 연결 BE #87이 선행 의존성이다. Google OAuth 클라이언트에 개발/운영 각각 JavaScript 원본 등록이 필요하며 Client Secret은 FE에 넣지 않는다. DB migration은 없다. 실계정·iOS/Android 설치 PWA는 별도 검수하며, 브라우저 자동화는 fixture 기반이다. Google·브라우저가 제공하는 인증창 위치는 플랫폼에 따라 다르다.
