@@ -19,7 +19,7 @@ export function createGoogleApi(client:HttpClient=httpClient){
    return value
   },
   async session(){try{await client.get('/me',{notifyUnauthorized:false});return true}catch(error){if(error instanceof ApiError&&error.status===401)return false;throw error}},
-  async start(input:{purpose:'login'|'link'|'reauth';rememberMe?:boolean;currentPassword?:string}){
+  async start(input:{purpose:'login'|'link'|'reauth';rememberMe?:boolean;currentPassword?:string;loginHint?:string}){
    const value=await client.post<{authorizationUrl:string}>('/auth/google/start',{...input,rememberMe:input.rememberMe??false})
    if(value?.authorizationUrl!==GOOGLE_AUTHORIZATION_URL)throw invalid()
    return value.authorizationUrl

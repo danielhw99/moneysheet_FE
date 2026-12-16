@@ -45,7 +45,7 @@ export default function GoogleAuthEntry({consent,rememberMe,onBusyChange,onSignu
  }
  const cancelSignup=()=>run(async()=>{saveShortcut.current=false;await api.cancel();clearGoogleSignupConsent();setRestoredConsent(null);setStatus(null);cancelled.current=true;setRecovering(true);onSignupModeChange(false);setAttempt(n=>n+1)})
  useEffect(()=>{onCancelSignupReady?.(status?.enabled&&status.status==='signup_required'?cancelSignup:null);return()=>onCancelSignupReady?.(null)},[status,busy,auth.busy,onCancelSignupReady])
- const startGoogle=(prepared?:GoogleLoginPopup|null,save=true)=>{
+ const startGoogle=(prepared?:GoogleLoginPopup|null,save=true,loginHint?:string)=>{
   saveShortcut.current=save
   if(working.current||auth.busy)return
   const redirect=useGoogleRedirect()
@@ -56,7 +56,7 @@ export default function GoogleAuthEntry({consent,rememberMe,onBusyChange,onSignu
   void run(async()=>{
    clearGoogleSignupConsent()
    try{
-    const url=await api.start({purpose:'login',rememberMe})
+    const url=await api.start({purpose:'login',rememberMe,...(loginHint?{loginHint}:{})})
     if(!active.current){child?.cancel();return}
     if(consent)saveGoogleSignupConsent(consent)
     pendingUrl.current=url;setStarting(false)
@@ -94,8 +94,8 @@ export default function GoogleAuthEntry({consent,rememberMe,onBusyChange,onSignu
  return <section className="google-auth" aria-label="Google 로그인" aria-busy={busy}>
   {status.status==='error'&&<p role="status" className="form-help">Google 로그인을 완료하지 못했어요. 다시 시도해 주세요.</p>}
   {status.status==='link_required'&&<p role="status" className="form-help">이미 가입한 이메일이에요. 기존 비밀번호로 로그인한 뒤 MY → 계정관리에서 Google 계정을 연결해 주세요.</p>}
-  {signup?<GoogleSignupForm key={status.resultId??status.email} initialConsent={restoredConsent} status={status} busy={busy||auth.busy} failure={failure} submit={input=>run(async()=>{await api.signup(input);clearGoogleSignupConsent();saveShortcut.current && auth.retryGoogle ? auth.retryGoogle() : auth.retry()},true)} cancel={()=>void cancelSignup()}/>:<GoogleButton disabled={busy||auth.busy} onClick={()=>{if(status.identityEnabled&&!navigate&&!useGoogleRedirect()){clearGoogleSignupConsent();if(consent)saveGoogleSignupConsent(consent);setIdentityOpen(true)}else startGoogle()}}>{buttonLabel}</GoogleButton>}
-  {identityOpen&&<GoogleIdentityDialog rememberMe={rememberMe} onClose={()=>{clearGoogleSignupConsent();setIdentityOpen(false)}} onFallback={(prepared,save)=>{setIdentityOpen(false);startGoogle(prepared,save)}} onComplete={save=>{saveShortcut.current=save;const returned=new URL(window.location.href);returned.searchParams.set('google','login');history.replaceState(history.state,'',returned);setIdentityOpen(false);setStatus(null);setRecovering(true);cancelled.current=true;setAttempt(n=>n+1);save && auth.retryGoogle ? auth.retryGoogle() : auth.retry()}}/>}
+  {signup?<GoogleSignupForm key={status.resultId??status.email} initialConsent={restoredConsent} status={status} busy={busy||auth.busy} failure={failure} submit={input=>run(async()=>{await api.signup(input);clearGoogleSignupConsent();saveShortcut.current && auth.retryGoogle ? auth.retryGoogle() : auth.retry()},true)} cancel={()=>void cancelSignup()}/>:<GoogleButton disabled={busy||auth.busy} onClick={()=>{if(status.identityEnabled&&!navigate){clearGoogleSignupConsent();if(consent)saveGoogleSignupConsent(consent);setIdentityOpen(true)}else startGoogle()}}>{buttonLabel}</GoogleButton>}
+  {identityOpen&&<GoogleIdentityDialog rememberMe={rememberMe} redirect={useGoogleRedirect()} onRedirect={hint=>{setIdentityOpen(false);startGoogle(undefined,true,hint)}} onClose={()=>{clearGoogleSignupConsent();setIdentityOpen(false)}} onFallback={(prepared,save)=>{setIdentityOpen(false);startGoogle(prepared,save)}} onComplete={save=>{saveShortcut.current=save;const returned=new URL(window.location.href);returned.searchParams.set('google','login');history.replaceState(history.state,'',returned);setIdentityOpen(false);setStatus(null);setRecovering(true);cancelled.current=true;setAttempt(n=>n+1);save && auth.retryGoogle ? auth.retryGoogle() : auth.retry()}}/>}
   {popupState&&<GoogleAuthDialog state={popupState} disabled={starting||auth.busy||(busy&&popupState!=='waiting')} onCancel={cancelPopup} onContinue={continueHere} onRetry={()=>startGoogle()}/>}
   {failure&&!signup&&<p className="field-error" role="alert">{failure}</p>}
  </section>

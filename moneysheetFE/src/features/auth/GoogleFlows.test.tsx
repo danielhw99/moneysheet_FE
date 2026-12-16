@@ -176,3 +176,15 @@ it('ignores a refreshed signup result after the entry is unmounted',async()=>{
  await waitFor(()=>expect(a.status).toHaveBeenCalledTimes(2));entry.unmount();changed.mockClear()
  await act(async()=>{resolve({...initialResult,resultId:'22222222-2222-4222-8222-222222222222'})});expect(changed).not.toHaveBeenCalled();expect(auth.retry).not.toHaveBeenCalled()
 })
+
+it.each(['ios','pwa'])('opens the saved-account bottom dialog on %s before redirecting',async kind=>{
+ vi.spyOn(navigator,'userAgent','get').mockReturnValue(kind==='ios'?'iPhone':'Chrome')
+ vi.stubGlobal('matchMedia',vi.fn((query:string)=>({matches:kind==='pwa'&&query==='(display-mode: standalone)',media:query,addEventListener:vi.fn(),removeEventListener:vi.fn()} as unknown as MediaQueryList)))
+ localStorage.setItem('moneysheet:google-accounts:v1',JSON.stringify([{id:'bottom-sheet-user',nickname:'저장한 닉네임',email:'saved@example.com'}]))
+ try{
+  const a=api({enabled:true,identityEnabled:true,status:'idle',email:null,emailVerificationRequired:false})
+  render(<GoogleAuthEntry rememberMe onSignupModeChange={vi.fn()} api={a}/>)
+  fireEvent.click(await screen.findByRole('button',{name:'Google 계정으로 계속하기'}))
+  expect(await screen.findByRole('dialog',{name:'머니시트에 사용할 계정 선택'})).toBeVisible();expect(screen.getByText('saved@example.com')).toBeVisible();expect(a.start).not.toHaveBeenCalled()
+ }finally{localStorage.removeItem('moneysheet:google-accounts:v1');vi.unstubAllGlobals()}
+})
