@@ -10,17 +10,21 @@ const length = (value: string) => Array.from(value).length
 const accountError = (error: unknown) => error instanceof ApiError && error.code === 'INVALID_CREDENTIALS'
   ? '현재 비밀번호를 확인해 주세요.' : authErrorMessage(error)
 
-export default function AccountManagement() {
+export default function AccountManagement({deletionOnly=false,onClose=()=>{}}:{deletionOnly?:boolean;onClose?:()=>void}={}) {
   const auth = useAuth()
   const [passwordEnabled,setPasswordEnabled]=useState<boolean|null>(null)
-  const [dialog, setDialog] = useState<'email' | 'password' | 'deletion' | null>(null)
+  const [dialog, setDialog] = useState<'email' | 'password' | 'deletion' | null>(deletionOnly?'deletion':null)
   const emailTrigger=useRef<HTMLButtonElement>(null)
-  const receivePasswordEnabled=useCallback((value:boolean|null)=>{setPasswordEnabled(value);if(value!==true)setDialog(previous=>previous==='email'?previous:null)},[])
+  const receivePasswordEnabled=useCallback((value:boolean|null)=>{setPasswordEnabled(value);if(deletionOnly)setDialog(value===true?'deletion':null);else if(value!==true)setDialog(previous=>previous==='email'?previous:null)},[deletionOnly])
+  if(deletionOnly)return <div className="account-deletion-flow">
+    <GoogleAccountPanel onPasswordEnabled={receivePasswordEnabled} deletionOnly onClose={onClose}/>
+    {passwordEnabled&&dialog==='deletion'&&<AccountDialog mode="deletion" close={onClose}/>}
+    {passwordEnabled===null&&<button type="button" className="secondary-button" disabled={auth.busy} onClick={onClose}>취소</button>}
+  </div>
   return <div className="settings-form account-settings-list">
     <button ref={emailTrigger} type="button" className="account-method-row account-email-summary" disabled={auth.busy} onClick={()=>setDialog('email')}><span>이메일 주소 변경</span><span className="account-method-value">{auth.profile?.email ?? ''}</span><Icon name="chevron"/></button>
     {passwordEnabled&&<button type="button" className="account-method-row" disabled={auth.busy} onClick={()=>setDialog('password')}><span>비밀번호 변경</span><Icon name="chevron"/></button>}
     <GoogleAccountPanel onPasswordEnabled={receivePasswordEnabled}/>
-    {passwordEnabled&&<button type="button" className="account-method-row account-delete" disabled={auth.busy} onClick={()=>setDialog('deletion')}><span>회원 탈퇴</span><Icon name="chevron"/></button>}
     {passwordEnabled&&(dialog==='password'||dialog==='deletion') && <AccountDialog mode={dialog} close={() => setDialog(null)} />}
     <FeedbackDialog open={dialog==='email'} mode="alert" title="이메일 주소 변경" description="기능 준비 중입니다." fallbackFocusRef={emailTrigger} onClose={()=>setDialog(null)}/>
   </div>

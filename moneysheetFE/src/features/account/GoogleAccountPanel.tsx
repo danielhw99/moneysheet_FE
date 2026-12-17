@@ -13,7 +13,7 @@ function GoogleDialog({title,blocked,close,trigger,children}:{title:string;block
  useEffect(()=>{const element=dialog.current;const opener=trigger.current;element?.showModal();return()=>{if(element?.open)element.close();if(opener?.isConnected&&!opener.matches(':disabled'))opener.focus({preventScroll:true})}},[trigger])
  return <dialog ref={dialog} className="guide-dialog account-dialog google-account-dialog" aria-label={title} onCancel={event=>{event.preventDefault();if(!blocked)close()}}><h2>{title}</h2>{children}<button type="button" className="secondary-button" disabled={blocked} onClick={close}>닫기</button></dialog>
 }
-export default function GoogleAccountPanel({onPasswordEnabled,api=googleApi,navigate}:{onPasswordEnabled:(value:boolean|null)=>void;api?:GoogleApi;navigate?:(url:string)=>void}){
+export default function GoogleAccountPanel({onPasswordEnabled,api=googleApi,navigate,deletionOnly=false,onClose}:{deletionOnly?:boolean;onClose?:()=>void;onPasswordEnabled:(value:boolean|null)=>void;api?:GoogleApi;navigate?:(url:string)=>void}){
  const auth=useAuth(),[methods,setMethods]=useState<AuthenticationMethods|null>(null),[ready,setReady]=useState(false),[mode,setMode]=useState<'details'|'link'|'unlink'|'deletion'|null>(null),[password,setPassword]=useState(''),[agreed,setAgreed]=useState(false),[busy,setBusy]=useState(false),[failure,setFailure]=useState(''),[attempt,setAttempt]=useState(0),[enabled,setEnabled]=useState<boolean|null>(null)
  const latest=useRef(auth);latest.current=auth
  const mounted=useRef(false)
@@ -26,10 +26,10 @@ export default function GoogleAccountPanel({onPasswordEnabled,api=googleApi,navi
    const status=await api.status();if(!current)return
    setEnabled(status.enabled)
    if(!status.enabled){setFailure('');onPasswordEnabled(true);return}
-   const value=await api.methods();if(current){setMethods(value);onPasswordEnabled(value.passwordEnabled);setReady(status.status==='reauthenticated');if(status.status==='reauthenticated'&&!value.passwordEnabled)setMode('deletion');setFailure('')}
+   const value=await api.methods();if(current){setMethods(value);onPasswordEnabled(value.passwordEnabled);setReady(status.status==='reauthenticated');if((deletionOnly||status.status==='reauthenticated')&&!value.passwordEnabled)setMode('deletion');setFailure('')}
   })().catch(()=>{if(current)setFailure('Google 계정 상태를 확인하지 못했어요.')})
   return()=>{current=false;active.current=false}
- },[api,onPasswordEnabled,attempt])
+ },[api,onPasswordEnabled,attempt,deletionOnly])
  const run=async(operation:()=>Promise<void>)=>{if(working.current||auth.busy)return;working.current=true;setBusy(true);setFailure('');try{await operation()}catch(error){if(active.current){if(methods&&!methods.passwordEnabled&&error instanceof ApiError&&error.status===401){setReady(false);setAgreed(false);setFailure('Google 확인이 만료됐거나 계정을 확인하지 못했어요. 다시 확인해 주세요.')}else setFailure(authErrorMessage(error))}}finally{working.current=false;if(active.current)setBusy(false)}}
  const popup=useGoogleAccountPopup(api,async purpose=>{
   const owner=auth.sessionKey,profile=auth.profile,listRevision=accountListRevision()
@@ -45,13 +45,12 @@ export default function GoogleAccountPanel({onPasswordEnabled,api=googleApi,navi
  },navigate,auth.sessionKey,auth.profile?.id)
  const blocked=busy||auth.busy||popup.busy
  const open=(next:NonNullable<typeof mode>,element:HTMLElement)=>{if(blocked)return;trigger.current=element;setMode(next);setFailure('');setPassword('');setAgreed(false)}
- const close=()=>{if(!blocked){setMode(null);setPassword('');setAgreed(false)}}
+ const close=()=>{if(!blocked){setMode(null);setPassword('');setAgreed(false);if(deletionOnly)onClose?.()}}
  if(enabled===false)return null
  if(!methods)return <div className="account-method-status" role="status">{failure?<>{failure} <button type="button" disabled={blocked} onClick={()=>setAttempt(n=>n+1)}>Google 계정 다시 확인</button></>:'로그인 방법을 확인하고 있어요.'}</div>
  const passwordValid=Array.from(password).length>=1&&Array.from(password).length<=128
  return <section className="google-account account-google-row" aria-label="로그인 방법" aria-busy={busy}>
-  <button type="button" className="account-method-row" aria-label={methods.googleLinked?'Google 연결 정보':'Google 계정 연결'} disabled={blocked} onClick={event=>open(methods.googleLinked?'details':'link',event.currentTarget)}><GoogleMark/><span>Google</span><span className="account-method-value">{methods.googleLinked?(auth.profile?.nickname??'연결됨'):'연결하기'}</span><Icon name="chevron"/></button>
-  {!methods.passwordEnabled&&<button type="button" className="account-method-row account-delete" disabled={blocked} onClick={event=>open('deletion',event.currentTarget)}><span>회원 탈퇴</span><Icon name="chevron"/></button>}
+  {!deletionOnly&&<button type="button" className="account-method-row" aria-label={methods.googleLinked?'Google 연결 정보':'Google 계정 연결'} disabled={blocked} onClick={event=>open(methods.googleLinked?'details':'link',event.currentTarget)}><GoogleMark/><span>Google</span><span className="account-method-value">{methods.googleLinked?(auth.profile?.nickname??'연결됨'):'연결하기'}</span><Icon name="chevron"/></button>}
   {mode&&<GoogleDialog title={mode==='deletion'?'회원 탈퇴':mode==='link'?'Google 계정 연결':mode==='unlink'?'Google 연결 해제':'Google 연결 정보'} blocked={blocked} close={close} trigger={trigger}>
    {mode==='details'&&<><p className="form-help">{methods.googleEmail}</p>
     {methods.passwordEnabled?<button type="button" className="secondary-button" disabled={blocked} onClick={()=>{setMode('unlink');setPassword('')}}>Google 연결 해제</button>:<p className="form-help">Google로 가입한 계정입니다. 별도 비밀번호가 없으며 마지막 로그인 방법은 해제할 수 없어요.</p>}</>}

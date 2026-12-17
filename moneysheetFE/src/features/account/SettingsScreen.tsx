@@ -1,6 +1,6 @@
 import AppVersionInfo from '../../version/AppVersionInfo'
 import FontSizeSettings from '../../theme/FontSizeSettings'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { setTheme, useTheme } from '../../theme/theme'
 import LegalNoticeDialog from '../legal/LegalNoticeDialog'
 import type { LegalDocumentKind } from '../legal/legalDocuments'
@@ -9,7 +9,7 @@ import type { Screen } from '../../types/navigation'
 import Icon from '../../components/Icon'
 import Header from '../../components/Header'
 
-export default function SimpleSettings({ type, go, busy = false }: { busy?: boolean; type: 'account' | 'settings' | 'display-settings' | 'service-terms' | 'app-version'; go: (s: Screen) => void }) {
+export default function SimpleSettings({ type, go, busy = false, accountMenu }: { accountMenu?:ReactNode; busy?: boolean; type: 'account' | 'settings' | 'display-settings' | 'service-terms' | 'app-version'; go: (s: Screen) => void }) {
   const theme = useTheme()
   const [legal,setLegal] = useState<LegalDocumentKind|null>(null)
   if (type === 'display-settings') return (
@@ -42,7 +42,7 @@ export default function SimpleSettings({ type, go, busy = false }: { busy?: bool
   )
   return (
     <main className="detail-shell settings-screen">
-      <Header title={type === 'account' ? '계정관리' : '설정'} onBack={() => go('my')} />
+      <Header title={type === 'account' ? '계정관리' : '설정'} onBack={() => go('my')} right={accountMenu}/>
       {type === 'account' ? <AccountManagement /> : <div className="settings-groups">
         <section className="settings-group" aria-label="화면"><h2>화면</h2><div className="menu-list">
           <button type="button" onClick={() => go('display-settings')}><span>화면 설정</span><Icon name="chevron" /></button>

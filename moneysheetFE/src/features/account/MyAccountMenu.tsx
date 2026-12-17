@@ -1,0 +1,50 @@
+
+import {useEffect,useId,useRef,useState} from 'react'
+import {authErrorMessage,useAuth} from '../auth/AuthProvider'
+import AccountManagement from './AccountManagement'
+
+export default function MyAccountMenu({onLogout}:{onLogout?:()=>void}={}){
+ const auth=useAuth(),[open,setOpen]=useState(false),[deleting,setDeleting]=useState(false)
+ const host=useRef<HTMLDivElement>(null),trigger=useRef<HTMLButtonElement>(null),id=useId()
+ const [failure,setFailure]=useState('')
+ const logout=()=>{
+  setFailure('')
+  if(onLogout){onLogout();return}
+  void auth.logout().catch(error=>setFailure(authErrorMessage(error)))
+ }
+ const wasDeleting=useRef(false)
+ useEffect(()=>{
+  if(wasDeleting.current&&!deleting)trigger.current?.focus()
+  wasDeleting.current=deleting
+ },[deleting])
+ const close=()=>{setOpen(false);trigger.current?.focus()}
+ useEffect(()=>{
+  if(!open)return
+  host.current?.querySelector<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')?.focus()
+  const outside=(event:PointerEvent)=>{if(event.target instanceof Node&&!host.current?.contains(event.target))setOpen(false)}
+  document.addEventListener('pointerdown',outside)
+  return()=>document.removeEventListener('pointerdown',outside)
+ },[open])
+ return <div className="my-account-actions" ref={host}>
+  <button ref={trigger} type="button" className="icon-button" aria-label="계정 메뉴" aria-haspopup="menu" aria-expanded={open} aria-controls={open?id:undefined} disabled={auth.busy} onClick={()=>setOpen(value=>!value)} onKeyDown={event=>{if(event.key==='ArrowDown'){event.preventDefault();setOpen(true)}}}>
+   <svg className="icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>
+  </button>
+  {open&&<div id={id} role="menu" aria-label="계정 작업" className="my-account-menu" onKeyDown={event=>{
+   if(event.key==='Escape'){event.preventDefault();event.stopPropagation();close();return}
+   const buttons=Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)'))
+   const position=buttons.indexOf(document.activeElement as HTMLButtonElement)
+   if(['ArrowDown','ArrowUp','Home','End'].includes(event.key)){
+    event.preventDefault()
+    const next=event.key==='Home'?0:event.key==='End'?buttons.length-1:(position+(event.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length
+    buttons[next]?.focus()
+   }
+   if(event.key==='Tab')setOpen(false)
+  }}>
+   <button type="button" role="menuitem" disabled={auth.busy} onClick={()=>{close();logout()}}>로그아웃</button>
+   <button type="button" role="menuitem" disabled title="준비 중입니다.">모든 기기에서 로그아웃</button>
+   <button type="button" role="menuitem" className="account-delete" disabled={auth.busy} onClick={()=>{setOpen(false);setDeleting(true)}}>탈퇴 및 계정 삭제</button>
+  </div>}
+  {failure&&<p role="alert" className="my-account-menu-error">{failure}</p>}
+  {deleting&&<AccountManagement deletionOnly onClose={()=>setDeleting(false)}/>}
+ </div>
+}
