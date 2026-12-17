@@ -40,3 +40,37 @@ test('MY account menu fits small screens and preserves cancellation and account 
  await page.screenshot({path:'test-results/my-settings-account-menu.png'})
  await expect(page.getByRole('button',{name:'회원 탈퇴',exact:true})).toHaveCount(0)
 })
+
+test('logout confirmation preserves cancellations, retries failure and ends the local session on success',async({page})=>{
+ let logout=0,restores=0
+ await page.addInitScript(id=>localStorage.setItem('moneysheet:onboarding:v1:'+id,'done'),profile.id)
+ await page.route('**/api/v{1,2}/**',async route=>{
+  const req=route.request(),path=new URL(req.url()).pathname
+  if(path.endsWith('/auth/session'))restores++
+  if(path.endsWith('/auth/logout')){
+   logout++
+   return logout===1?route.fulfill({status:503,json:{code:'TEMPORARY_FAILURE',message:'failed'}}):route.fulfill({status:204})
+  }
+  if(path.endsWith('/auth/google/status'))return route.fulfill({json:{enabled:false,status:'idle',email:null,emailVerificationRequired:false}})
+  const r=financeResponse(req.url());return route.fulfill({status:r.status,contentType:'application/json',body:await r.text()})
+ })
+ await page.goto('/');await page.getByRole('button',{name:'MY',exact:true}).tap()
+ for(const destination of ['my','account','settings']){
+  if(destination!=='my')await page.getByRole('button',{name:destination==='account'?'계정관리':'설정',exact:true}).tap()
+  await page.getByRole('button',{name:'계정 메뉴'}).tap();await page.getByRole('menuitem',{name:'로그아웃',exact:true}).tap()
+  const dialog=page.getByRole('dialog',{name:'정말로 로그아웃 하시겠습니까?'})
+  await expect(dialog).toBeVisible();expect(logout).toBe(0)
+  if(destination==='my')await page.screenshot({path:'test-results/logout-confirmation.png'})
+  await dialog.getByRole('button',{name:'취소',exact:true}).tap()
+  await expect(page.getByRole('button',{name:'계정 메뉴'})).toBeFocused()
+  if(destination!=='my')await page.getByRole('button',{name:'뒤로가기',exact:true}).tap()
+ }
+ const initialRestores=restores
+ await page.getByRole('button',{name:'계정 메뉴'}).tap();await page.getByRole('menuitem',{name:'로그아웃',exact:true}).tap()
+ const dialog=page.getByRole('dialog',{name:'정말로 로그아웃 하시겠습니까?'})
+ await dialog.getByRole('button',{name:'로그아웃',exact:true}).tap();await expect(dialog.getByRole('alert')).toBeVisible()
+ await expect(page.getByText(profile.email,{exact:true})).toBeVisible()
+ await dialog.getByRole('button',{name:'로그아웃',exact:true}).tap()
+ await expect(page.getByRole('button',{name:'로그인',exact:true})).toBeVisible()
+ expect(logout).toBe(2);expect(restores).toBe(initialRestores)
+})

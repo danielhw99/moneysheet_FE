@@ -1,16 +1,16 @@
 
 import {useEffect,useId,useRef,useState} from 'react'
 import {authErrorMessage,useAuth} from '../auth/AuthProvider'
+import FeedbackDialog from '../../components/FeedbackDialog'
 import AccountManagement from './AccountManagement'
 
-export default function MyAccountMenu({onLogout}:{onLogout?:()=>void}={}){
+export default function MyAccountMenu(){
  const auth=useAuth(),[open,setOpen]=useState(false),[deleting,setDeleting]=useState(false)
  const host=useRef<HTMLDivElement>(null),trigger=useRef<HTMLButtonElement>(null),id=useId()
- const [failure,setFailure]=useState('')
- const logout=()=>{
-  setFailure('')
-  if(onLogout){onLogout();return}
-  void auth.logout().catch(error=>setFailure(authErrorMessage(error)))
+ const [confirmLogout,setConfirmLogout]=useState(false)
+ const logout=async()=>{
+  try{await auth.logout()}
+  catch(error){throw new Error(authErrorMessage(error))}
  }
  const wasDeleting=useRef(false)
  useEffect(()=>{
@@ -40,11 +40,11 @@ export default function MyAccountMenu({onLogout}:{onLogout?:()=>void}={}){
    }
    if(event.key==='Tab')setOpen(false)
   }}>
-   <button type="button" role="menuitem" disabled={auth.busy} onClick={()=>{close();logout()}}>로그아웃</button>
+   <button type="button" role="menuitem" disabled={auth.busy} onClick={()=>{close();setConfirmLogout(true)}}>로그아웃</button>
    <button type="button" role="menuitem" disabled title="준비 중입니다.">모든 기기에서 로그아웃</button>
    <button type="button" role="menuitem" className="account-delete" disabled={auth.busy} onClick={()=>{setOpen(false);setDeleting(true)}}>탈퇴 및 계정 삭제</button>
   </div>}
-  {failure&&<p role="alert" className="my-account-menu-error">{failure}</p>}
+  <FeedbackDialog open={confirmLogout} mode="confirm" title="정말로 로그아웃 하시겠습니까?" description="" cancelLabel="취소" confirmLabel="로그아웃" confirmDisabled={auth.busy} fallbackFocusRef={trigger} onClose={()=>setConfirmLogout(false)} onConfirm={logout}/>
   {deleting&&<AccountManagement deletionOnly onClose={()=>setDeleting(false)}/>}
  </div>
 }
