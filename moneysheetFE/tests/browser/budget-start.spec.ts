@@ -94,6 +94,8 @@ test('confirmed recommendation opens the usage guide after saving', async ({ pag
  await page.getByRole('button', { name: '다음' }).click()
  await expect(page.getByRole('main', { name: '예산 이동 안내' })).toBeVisible()
  await page.getByRole('button', { name: '완료' }).click()
+ await expect(page.getByRole('heading', { name: '완료', exact: true })).toBeVisible()
+ await page.getByRole('button', { name: '사용 가이드 보기' }).click()
  await expect(page.getByRole('dialog', { name: '머니시트 계좌 사용 방법', exact: true })).toBeVisible()
  await expect(page.getByRole('alertdialog')).toHaveCount(0)
 })

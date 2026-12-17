@@ -8,13 +8,15 @@ function Probe() {
 const view = (id = '1') => <OnboardingProvider userId={id}><Probe /></OnboardingProvider>
 beforeEach(() => { localStorage.clear(); vi.restoreAllMocks() })
 describe('onboarding is separate from monthly budget readiness', () => {
-  it('keeps setup pending until save, persists tutorial and completes it once', () => {
+  it('persists quick completion after save and opens the tutorial only on request', () => {
     const rendered = render(view())
     fireEvent.click(screen.getByText('begin'))
     expect(screen.getByTestId('stage')).toHaveTextContent('setup')
     fireEvent.click(screen.getByText('save'))
     expect(screen.getByTestId('open')).toHaveTextContent('true')
     rendered.unmount(); render(view())
+    expect(screen.getByTestId('stage')).toHaveTextContent('complete')
+    fireEvent.click(screen.getByText('tutorial'))
     expect(screen.getByTestId('stage')).toHaveTextContent('tutorial')
     fireEvent.click(screen.getByText('done'))
     expect(screen.getByTestId('stage')).toHaveTextContent('done')
