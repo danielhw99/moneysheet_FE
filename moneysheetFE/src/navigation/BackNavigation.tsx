@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import FeedbackDialog from '../components/FeedbackDialog'
 
-type Register = (key: symbol, dirty: boolean) => () => void
+type Register = (key: symbol, dirty: boolean, exitOnly?: boolean) => () => void
 const Context = createContext<Register | null>(null)
 const NavigationContext = createContext<((action: () => void) => void) | null>(null)
 const navigateImmediately = (action: () => void) => action()
@@ -14,13 +14,13 @@ type CloseSupport = {CloseWatcher?:new()=>NativeCloseWatcher}
 const installed=()=>window.matchMedia?.('(display-mode: standalone)').matches || window.matchMedia?.('(display-mode: fullscreen)').matches
 
 
-export function useUnsavedChanges(dirty: boolean) {
+export function useUnsavedChanges(dirty: boolean, exitOnly = false) {
  const register=useContext(Context),key=useRef(Symbol())
- useLayoutEffect(()=>register?.(key.current,dirty),[register,dirty])
+ useLayoutEffect(()=>register?.(key.current,dirty,exitOnly),[register,dirty,exitOnly])
 }
 
 export function BackNavigation({children,root,busy,onHome,beforeExit}:{children:ReactNode;root:boolean;busy:boolean;onHome:()=>void;beforeExit?:()=>Promise<boolean>}) {
- const dirty=useRef(new Set<symbol>())
+ const dirty=useRef(new Set<symbol>()),exitDirty=useRef(new Set<symbol>())
  const replay=useRef(false),leaving=useRef(false)
  const current=useRef({root,busy,onHome})
  useLayoutEffect(()=>{current.current={root,busy,onHome}},[root,busy,onHome])
@@ -29,7 +29,11 @@ export function BackNavigation({children,root,busy,onHome,beforeExit}:{children:
  const hadPrevious=useRef(false),native=useRef(false)
  const watcher=useRef<NativeCloseWatcher|null>(null),resumeNative=useRef<(()=>void)|null>(null)
  const exitTimer=useRef<number|undefined>(undefined)
- const register=useCallback<Register>((key,changed)=>{if(changed)dirty.current.add(key);else dirty.current.delete(key);return()=>{dirty.current.delete(key)}},[])
+ const register=useCallback<Register>((key,changed,exitOnly)=>{
+  const entries=exitOnly ? exitDirty.current : dirty.current
+  if(changed)entries.add(key);else entries.delete(key)
+  return()=>{entries.delete(key)}
+ },[])
  const request=useCallback((action:()=>void)=>{
   if(dirty.current.size)setLeaveAction(()=>action)
   else action()
@@ -44,7 +48,16 @@ export function BackNavigation({children,root,busy,onHome,beforeExit}:{children:
    if(window.history.state?.[MARK]!==true)window.history.pushState({...window.history.state,[MARK]:true,moneysheetHadPrevious:hadPrevious.current},'')
   }
   if(!native.current)ensureGuard()
+  // Resume protection before any new edit or action after a refused close.
+  const resume=()=>{
+   if(!leaving.current)return
+   leaving.current=false
+   window.clearTimeout(exitTimer.current)
+   setNotice('')
+   resumeNative.current?.()
+  }
   const click=(event:MouseEvent)=>{
+   resume()
    if(replay.current || !(event.target instanceof Element))return
    const button=event.target.closest<HTMLButtonElement>('button')
    if(!button || button.disabled || button.closest('dialog'))return
@@ -71,7 +84,7 @@ export function BackNavigation({children,root,busy,onHome,beforeExit}:{children:
    if(header){header.click();return}
    request(()=>{if(current.current.root)setExitOpen(true);else current.current.onHome()})
   }
-  const unload=(event:BeforeUnloadEvent)=>{if(dirty.current.size && !leaving.current){event.preventDefault();event.returnValue=''}}
+  const unload=(event:BeforeUnloadEvent)=>{if((dirty.current.size || exitDirty.current.size) && !leaving.current){event.preventDefault();event.returnValue=''}}
   // Native Android Back signals do not need a synthetic history entry.
   // A native dialog owns its own close signal; suspend ours while any dialog is open.
   const arm=()=>{
@@ -89,15 +102,16 @@ export function BackNavigation({children,root,busy,onHome,beforeExit}:{children:
   const observer=new MutationObserver(arm)
   if(native.current){observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['open']});arm()}
   resumeNative.current=arm
+  for(const type of ['pointerdown','keydown','input','submit'])document.addEventListener(type,resume,true)
   document.addEventListener('click',click,true)
   window.addEventListener('popstate',pop);window.addEventListener('beforeunload',unload)
-  return()=>{active=false;observer.disconnect();watcher.current?.destroy();watcher.current=null;resumeNative.current=null;window.clearTimeout(exitTimer.current);document.removeEventListener('click',click,true);window.removeEventListener('popstate',pop);window.removeEventListener('beforeunload',unload)}
+  return()=>{for(const type of ['pointerdown','keydown','input','submit'])document.removeEventListener(type,resume,true);active=false;observer.disconnect();watcher.current?.destroy();watcher.current=null;resumeNative.current=null;window.clearTimeout(exitTimer.current);document.removeEventListener('click',click,true);window.removeEventListener('popstate',pop);window.removeEventListener('beforeunload',unload)}
  },[request])
  const value=useMemo(()=>register,[register])
  return <Context.Provider value={value}><NavigationContext.Provider value={request}><ExitContext.Provider value={()=>{if(!busy&&!leaving.current)request(()=>setExitOpen(true))}}>{children}
   {notice && <p className="exit-notice" role="status">{notice} <button type="button" className="text-button" onClick={()=>{leaving.current=false;setNotice('');resumeNative.current?.()}}>계속 사용</button></p>}
   <FeedbackDialog open={!!leaveAction} confirmDisabled={busy} mode="confirm" title="작성 중인 내용이 있어요" description="저장하지 않은 변경사항은 사라집니다. 나가시겠어요?" cancelLabel="계속 작성" confirmLabel="나가기" onClose={()=>setLeaveAction(null)} onConfirm={()=>leaveAction?.()}/>
-  <FeedbackDialog open={exitOpen} confirmDisabled={busy} mode="confirm" title="Moneysheet를 정말 나가겠습니까?" description={dirty.current.size ? "저장하지 않은 변경사항은 사라집니다." : ""} cancelLabel="계속 사용" confirmLabel="종료" onClose={()=>setExitOpen(false)} onConfirm={async()=>{
+  <FeedbackDialog open={exitOpen} confirmDisabled={busy} mode="confirm" title="Moneysheet를 정말 나가겠습니까?" description={dirty.current.size || exitDirty.current.size ? "저장하지 않은 변경사항은 사라집니다." : ""} cancelLabel="계속 사용" confirmLabel="종료" onClose={()=>setExitOpen(false)} onConfirm={async()=>{
    if(current.current.busy || leaving.current)return
    if(beforeExit && !await beforeExit())throw new Error('Google 가입을 취소하지 못했어요. 다시 시도해 주세요.')
    if(leaving.current)return

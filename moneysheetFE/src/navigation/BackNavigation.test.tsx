@@ -164,3 +164,22 @@ it('waits for exit cleanup before closing and never repeats it while pending',as
   await act(async()=>finish(true));expect(close).toHaveBeenCalledOnce()
  }finally{vi.unstubAllGlobals()}
 })
+
+it.each(['input','click'])('restores native protection before a new %s after refused close',async eventType=>{
+ const ua=vi.spyOn(navigator,'userAgent','get').mockReturnValue('Android')
+ const instances:EventTarget[]=[]
+ class Watcher extends EventTarget{destroy=vi.fn();constructor(){super();instances.push(this)}}
+ vi.stubGlobal('CloseWatcher',Watcher);vi.stubGlobal('matchMedia',vi.fn(()=>({matches:true})))
+ vi.spyOn(window,'close').mockImplementation(()=>{})
+ try{
+  render(<BackNavigation root busy={false} onHome={vi.fn()}><Editor/><input aria-label="draft"/><button>저장</button></BackNavigation>)
+  await act(async()=>instances[0].dispatchEvent(new Event('close')))
+  await act(async()=>fireEvent.click(screen.getByRole('button',{name:'종료'})))
+  if(eventType==='input')fireEvent.input(screen.getByLabelText('draft'),{target:{value:'new'}})
+  else fireEvent.click(screen.getByRole('button',{name:'저장'}))
+  const unload=new Event('beforeunload',{cancelable:true})
+  window.dispatchEvent(unload);expect(unload.defaultPrevented).toBe(true)
+  await act(async()=>instances.at(-1)!.dispatchEvent(new Event('close')))
+  expect(screen.getByRole('dialog',{name:'Moneysheet를 정말 나가겠습니까?'})).toBeInTheDocument()
+ }finally{ua.mockRestore();vi.unstubAllGlobals()}
+})
