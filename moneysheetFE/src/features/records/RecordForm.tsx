@@ -1,3 +1,4 @@
+import FeedbackDialog from '../../components/FeedbackDialog'
 import ClearableInput from '../../components/ClearableInput'
 import { InlineCreationGroup } from '../../components/InlineCreationGroup'
 import { useUnsavedChanges } from '../../navigation/BackNavigation'
@@ -22,7 +23,7 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
   continuation?: RecordContinuation;
   onSave: (draft: RecordDraft, options?: CreateOptions, keepWriting?: boolean) => Promise<void>; onDelete: () => Promise<void>; onCancel: () => void;
 }) {
-  const { pending, notifyRecordSave } = useDataAccess()
+  const { pending, notifyRecordSave, notifyRecordDeleted } = useDataAccess()
   const [date, setDate] = useState(item?.date ?? continuation?.date ?? initialDate)
   const [time, setTime] = useState(() => item?.time ?? localTimeValue(new Date()))
   const [direction, setDirection] = useState<Direction>(item?.direction ?? continuation?.direction ?? 'expense')
@@ -31,6 +32,7 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
   const [amount, setAmount] = useState(item ? won(Math.abs(item.amount)) : '')
   const [title, setTitle] = useState(item?.title ?? '')
   const [budgetItemId, setBudgetItemId] = useState(item?.budgetItemId ?? '')
+  const [deleteOpen, setDeleteOpen] = useState(false)
   const [error, setError] = useState('')
   const [attempt] = useState(createWriteAttempt)
   const working = useRef(false), composing = useRef(false), active = useRef(true)
@@ -96,7 +98,7 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
   const remove = async () => {
     if (blocked || working.current) return
     working.current = true; setSubmitting(true)
-    try { await onDelete() } catch (error) { if (active.current) setError(errorMessage(error)) }
+    try { await onDelete(); if(kind === 'transactions' || isMemo)notifyRecordDeleted() } catch (error) { if (active.current) setError(errorMessage(error)); throw error }
     finally { working.current = false; if (active.current) setSubmitting(false) }
   }
   return <InlineCreationGroup><form className="record-form" onSubmit={event => { event.preventDefault(); void submit() }} noValidate
@@ -135,7 +137,9 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
     {!isFixed && <p className="form-help">{isMemo ? '메모는 Main 잔액에만 반영돼요. 완료한 날짜의 완료 목록에 저장됩니다.' : kind === 'transactions' ? '카테고리는 비워둘 수 있어요. 저장한 기록은 다시 접속해도 확인할 수 있어요.' : '월별 수입·그 외 지출 기록입니다.'}</p>}
     <div className="form-actions"><button type="button" className="secondary-button" data-discard-input onClick={onCancel}>취소</button><button type="submit" className="primary-button record-save">저장</button></div>
     {kind === 'transactions' && <button type="button" className="secondary-button record-save" onClick={() => void submit(true)}>저장 및 계속 이어쓰기</button>}
-    {item && <button type="button" className="delete-button" onClick={() => void remove()}>삭제</button>}
+    {item && <button type="button" className="delete-button" onClick={() => { if(kind === 'transactions' || isMemo)setDeleteOpen(true); else void remove().catch(()=>{}) }}>삭제</button>}
     </fieldset>
-  </form></InlineCreationGroup>
+  </form>
+  <FeedbackDialog open={deleteOpen} mode="confirm" title="정말로 삭제하시겠습니까?" description="" danger cancelLabel="취소" confirmLabel="삭제" confirmDisabled={blocked} onClose={()=>setDeleteOpen(false)} onConfirm={remove}/>
+  </InlineCreationGroup>
 }

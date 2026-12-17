@@ -25,6 +25,11 @@ test('record failure Toast preserves input and retry succeeds with the same requ
  await expect(page.getByLabel('내용',{exact:true})).toHaveValue('시험 내역')
  await page.getByRole('button',{name:'저장',exact:true}).tap()
  await expect(page.getByRole('status',{name:'알림'})).toHaveText('저장을 성공했습니다')
+ const offset = await page.getByRole('status',{name:'알림'}).evaluate(node=>{
+  const rect=node.getBoundingClientRect()
+  return Math.max(Math.abs(rect.left+rect.width/2-innerWidth/2),Math.abs(rect.top+rect.height/2-innerHeight/2))
+ })
+ expect(offset).toBeLessThanOrEqual(1)
  expect(keys).toHaveLength(2);expect(keys[0]).toBeTruthy();expect(keys[1]).toBe(keys[0])
  await expect(page.getByLabel('내용',{exact:true})).toHaveCount(0)
  await page.screenshot({path:'test-results/record-save-success-toast.png'})

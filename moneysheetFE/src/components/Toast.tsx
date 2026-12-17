@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
-export default function Toast({message,children}:{message:string;children?:ReactNode}) {
+export default function Toast({message,variant,children}:{message:string;variant:'success'|'failure';children?:ReactNode}) {
  const element = useRef<HTMLParagraphElement>(null)
  const [host,setHost] = useState<HTMLDialogElement | null>(null)
  useLayoutEffect(() => {
@@ -23,6 +23,6 @@ export default function Toast({message,children}:{message:string;children?:React
  },[message,host])
  if (!message) return null
  // A modal makes outside elements inert, including a separate top-layer popover.
- const content = <p ref={element} popover={typeof HTMLElement.prototype.showPopover === 'function' ? 'manual' : undefined} className="app-toast" role="status" aria-label="알림" aria-live="polite">{message}{children}</p>
+ const content = <p ref={element} popover={typeof HTMLElement.prototype.showPopover === 'function' ? 'manual' : undefined} className="app-toast" data-variant={variant} role="status" aria-label="알림" aria-live="polite">{message}{children}</p>
  return host ? createPortal(content,host) : content
 }

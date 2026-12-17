@@ -1,3 +1,4 @@
+import { mockDialog } from '../../test/mockDialog'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { DataProvider } from '../../data/DataProvider'
@@ -5,6 +6,7 @@ import { createMockDataAccess } from '../../data/mock/createMockDataAccess'
 import Daily from '../daily/DailyScreen'
 import RecordList from './RecordList'
 import type { MoneyRecord } from '../../data/models'
+mockDialog()
 const date='2026-11-02'
 const record:MoneyRecord={id:'501',date,time:'12:30',title:'Existing',amount:100,direction:'expense',categoryId:null,budgetItemId:'51',paymentMethodId:'1',completedOn:null}
 const page={rows:[],nextCursor:null,expenseTotal:0,incomeTotal:0,total:0,pendingMemoTotal:0}
@@ -64,6 +66,8 @@ it('returns after deleting a directly opened record',async()=>{
  const api=service(),close=vi.fn(),remove=vi.spyOn(api,'deleteRecord').mockResolvedValue(undefined)
  render(<DataProvider implementation={api}><RecordList kind="transactions" date={date} changeDate={vi.fn()} go={vi.fn()} initialEntry={{id:'501'}} onCloseEntry={close}/></DataProvider>)
  fireEvent.click(await screen.findByRole('button',{name:'삭제'}))
+ expect(remove).not.toHaveBeenCalled()
+ fireEvent.click(screen.getByRole('dialog').querySelector('[data-feedback-confirm]')!)
  await waitFor(()=>expect(close).toHaveBeenCalledTimes(1))
  expect(remove).toHaveBeenCalledWith('transactions','2026-11','501')
 })

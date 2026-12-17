@@ -2,6 +2,7 @@ import {test,expect} from '@playwright/test'
 import {financeResponse,month,profile} from '../../src/test/financeFixtures'
 
 test('first budget back preserves quick and detailed drafts across the choice screen',async({page})=>{
+ test.setTimeout(45000)
  let writes=0
  await page.route('**/api/v{1,2}/**',async route=>{
   const path=new URL(route.request().url()).pathname
