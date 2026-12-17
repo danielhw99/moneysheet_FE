@@ -108,7 +108,7 @@ it('synchronizes Daily date navigation across a month boundary with the home cal
  const first=today.slice(0,7)+'-01'
  await waitFor(()=>expect(vi.mocked(fetch).mock.calls.some(([url])=>String(url).includes('/summaries/daily?date='+first))).toBe(true))
  await userEvent.click(screen.getByRole('button',{name:'이전 날짜'}))
- await userEvent.click(screen.getByRole('button',{name:'뒤로가기'}))
+ await userEvent.click(screen.getByRole('button',{name:'홈'}))
  const selected=await screen.findByRole('button',{name:new RegExp('^'+last+'$')})
  expect(selected).toHaveClass('selected')
 })
@@ -255,21 +255,20 @@ it.each(['카테고리 관리','생활 예산 설정','사용 가이드'])('sele
  await waitFor(()=>expect(screen.getByRole('button',{name:'Monthly',hidden:true})).toHaveAttribute('aria-current','page'));
 })
 
-it('preserves a new record when browser Back is cancelled and discards it only after confirmation',async()=>{
- HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','')}
- HTMLDialogElement.prototype.close=function(){this.removeAttribute('open')}
+it('preserves a new record on first Back and does not log out after refused exit',async()=>{
+ const close=vi.spyOn(window,'close').mockImplementation(()=>{})
  render(<App authApi={auth()}/>);await screen.findByRole('button',{name:new RegExp('^'+today+'$')})
  const quick=await screen.findByRole('button',{name:'빠른 작성'});await waitFor(()=>expect(quick).toBeEnabled())
  await userEvent.click(quick);await userEvent.click(screen.getByRole('button',{name:'내역 작성'}))
  const amount=await screen.findByLabelText('지출 금액');await waitFor(()=>expect(amount).toBeEnabled())
  await userEvent.type(amount,'1200')
  act(()=>window.dispatchEvent(new PopStateEvent('popstate')))
- expect(screen.getByRole('dialog',{name:'작성 중인 내용이 있어요'})).toBeInTheDocument()
- await userEvent.click(screen.getByRole('button',{name:'계속 작성'}));expect(amount).toHaveValue('1,200')
- act(()=>window.dispatchEvent(new PopStateEvent('popstate')))
- await userEvent.click(screen.getByRole('button',{name:'나가기'}))
- expect(await screen.findByText('계산 잔액')).toBeInTheDocument()
- expect(screen.queryByLabelText('지출 금액')).not.toBeInTheDocument()
+ expect(screen.getByRole('status')).toHaveTextContent('한 번 더 누르면 종료됩니다')
+ expect(amount).toHaveValue('1,200')
+ await act(async()=>window.dispatchEvent(new PopStateEvent('popstate')))
+ expect(close).toHaveBeenCalledOnce();expect(amount).toHaveValue('1,200')
+ expect(screen.queryByRole('main',{name:'머니시트 시작'})).not.toBeInTheDocument()
+ close.mockRestore()
 })
 
 it('opens fixed budget settings for the month viewed on home',async()=>{
@@ -290,7 +289,8 @@ it('keeps MY selected in service terms and application version settings',async()
  await userEvent.click(screen.getByRole('button',{name:'서비스 약관'}))
  expect(await screen.findByRole('button',{name:'이용약관'})).toBeInTheDocument()
  expect(screen.getByRole('button',{name:'MY'})).toHaveAttribute('aria-current','page')
- await userEvent.click(screen.getByRole('button',{name:'뒤로가기'}))
+ await userEvent.click(screen.getByRole('button',{name:'MY'}))
+ await userEvent.click(screen.getByRole('button',{name:'설정'}))
  await userEvent.click(screen.getByRole('button',{name:'앱 정보'}))
  expect(await screen.findByRole('region',{name:'앱 버전'})).toBeInTheDocument()
  expect(screen.getByRole('button',{name:'MY'})).toHaveAttribute('aria-current','page')
@@ -298,7 +298,6 @@ it('keeps MY selected in service terms and application version settings',async()
  expect(await screen.findByText('패치노트',{selector:'.topbar-title'})).toBeInTheDocument()
  expect(screen.getByRole('button',{name:'MY'})).toHaveAttribute('aria-current','page')
  await userEvent.click(screen.getByRole('button',{name:'뒤로가기'}))
- expect(await screen.findByRole('region',{name:'앱 버전'})).toBeInTheDocument()
- await userEvent.click(screen.getByRole('button',{name:'뒤로가기'}))
- expect(screen.getByRole('button',{name:'서비스 약관'})).toBeInTheDocument()
+ expect(screen.getByRole('status')).toHaveTextContent('한 번 더 누르면 종료됩니다')
+ expect(screen.getByText('패치노트',{selector:'.topbar-title'})).toBeInTheDocument()
 })

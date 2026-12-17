@@ -22,7 +22,7 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
   continuation?: RecordContinuation;
   onSave: (draft: RecordDraft, options?: CreateOptions, keepWriting?: boolean) => Promise<void>; onDelete: () => Promise<void>; onCancel: () => void;
 }) {
-  const { pending } = useDataAccess()
+  const { pending, notifyRecordSave } = useDataAccess()
   const [date, setDate] = useState(item?.date ?? continuation?.date ?? initialDate)
   const [time, setTime] = useState(() => item?.time ?? localTimeValue(new Date()))
   const [direction, setDirection] = useState<Direction>(item?.direction ?? continuation?.direction ?? 'expense')
@@ -89,7 +89,8 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
       else if (item) await onSave(draft)
       else await onSave(draft, { idempotencyKey: attempt.keyFor({ kind, managementMonth, draft }) })
       attempt.reset()
-    } catch (error) { if (active.current) setError(errorMessage(error)) }
+      notifyRecordSave(true)
+    } catch (error) { notifyRecordSave(false); if (active.current) setError(errorMessage(error)) }
     finally { working.current = false; if (active.current) setSubmitting(false) }
   }
   const remove = async () => {

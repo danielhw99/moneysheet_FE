@@ -28,7 +28,7 @@ it('opens Monthly analysis, keeps Monthly selected, and does not enter setup for
  await act(async()=>{})
  expect(screen.queryByText('월 예산 준비')).not.toBeInTheDocument()
  expect(requests.some(path=>path.includes('budget-preparation')||path.includes(prior+'/analysis'))).toBe(false)
- fireEvent.click(screen.getByRole('button',{name:'뒤로가기'}))
+ fireEvent.click(screen.getByRole('button',{name:'Monthly'}))
  expect(await screen.findByRole('heading',{name:'자금 현황'})).toBeInTheDocument()
  expect(screen.getByRole('button',{name:'Monthly'})).toHaveAttribute('aria-current','page')
 })

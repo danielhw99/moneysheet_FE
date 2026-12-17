@@ -1,148 +1,109 @@
 import { mockDialog } from '../test/mockDialog'
 import { act, fireEvent, render, screen } from '@testing-library/react'
-import { expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { BackNavigation, useRequestExit, useUnsavedChanges } from './BackNavigation'
 
 mockDialog()
-function Editor({dirty=true}:{dirty?:boolean}){useUnsavedChanges(dirty);return null}
-const back=()=>act(()=>window.dispatchEvent(new PopStateEvent('popstate')))
-it('asks before leaving the home screen and cancellation retains the app',()=>{
- render(<BackNavigation root busy={false} onHome={vi.fn()}><div>홈</div></BackNavigation>);back()
- expect(screen.getByRole('dialog',{name:'Moneysheet를 정말 나가겠습니까?'})).toBeInTheDocument()
- fireEvent.click(screen.getByRole('button',{name:'계속 사용'}));expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks() })
+function Editor() { useUnsavedChanges(true); return <input aria-label="내용" defaultValue="작성 중"/> }
+function Exit() { const exit = useRequestExit(); return <button onClick={exit}>종료 요청</button> }
+const back = () => act(() => { window.dispatchEvent(new PopStateEvent('popstate')) })
+const twice = async () => { back(); await act(async () => back()) }
+
+it('retains every screen on first Back and never invokes screen navigation', () => {
+ const home = vi.fn(), move = vi.fn(), close = vi.spyOn(window,'close').mockImplementation(() => {})
+ render(<BackNavigation root={false} busy={false} onHome={home}><Editor/><button aria-label="뒤로가기" onClick={move}>이전</button></BackNavigation>)
+ back()
+ expect(screen.getByRole('status')).toHaveTextContent('한 번 더 누르면 종료됩니다')
+ expect(screen.getByLabelText('내용')).toHaveValue('작성 중')
+ expect(home).not.toHaveBeenCalled(); expect(move).not.toHaveBeenCalled(); expect(close).not.toHaveBeenCalled()
+ expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
-it('uses the current screen back button instead of exiting',()=>{
- const move=vi.fn();render(<BackNavigation root={false} busy={false} onHome={vi.fn()}><button aria-label="뒤로가기" onClick={move}>뒤로</button></BackNavigation>);back();expect(move).toHaveBeenCalledOnce()
+it('shares confirmation between a header button and system Back', async () => {
+ const move = vi.fn(), close = vi.spyOn(window,'close').mockImplementation(() => {})
+ render(<BackNavigation root={false} busy={false} onHome={move}><button aria-label="뒤로가기" onClick={move}>뒤로</button></BackNavigation>)
+ fireEvent.click(screen.getByRole('button',{name:'뒤로가기'}))
+ await act(async () => back())
+ expect(close).toHaveBeenCalledOnce(); expect(move).not.toHaveBeenCalled()
 })
-it('closes the top dialog first without leaving the screen',()=>{
- const home=vi.fn(),cancel=vi.fn((event:Event)=>event.preventDefault())
- render(<BackNavigation root busy={false} onHome={home}><dialog open ref={node=>{node?.addEventListener('cancel',cancel)}}>선택창</dialog></BackNavigation>);back()
- expect(cancel).toHaveBeenCalledOnce();expect(home).not.toHaveBeenCalled();expect(screen.queryByText('Moneysheet를 정말 나가겠습니까?')).not.toBeInTheDocument()
+it('expires confirmation after two seconds', async () => {
+ vi.useFakeTimers()
+ const close = vi.spyOn(window,'close').mockImplementation(() => {})
+ render(<BackNavigation root busy={false} onHome={vi.fn()}>홈</BackNavigation>)
+ back(); act(() => vi.advanceTimersByTime(2000))
+ expect(screen.queryByRole('status')).not.toBeInTheDocument()
+ back(); expect(close).not.toHaveBeenCalled()
+ await act(async () => back()); expect(close).toHaveBeenCalledOnce()
 })
-it('preserves edits on cancellation and replays navigation only after confirmation',async()=>{
- const move=vi.fn();render(<BackNavigation root={false} busy={false} onHome={vi.fn()}><Editor/><nav className="bottom-nav"><button onClick={move}>홈</button></nav></BackNavigation>)
- fireEvent.click(screen.getByRole('button',{name:'홈'}));expect(move).not.toHaveBeenCalled()
- fireEvent.click(screen.getByRole('button',{name:'계속 작성'}));expect(move).not.toHaveBeenCalled()
- fireEvent.click(screen.getByRole('button',{name:'홈'}));await act(async()=>fireEvent.click(screen.getByRole('button',{name:'나가기'})))
+it('never traverses authentication history after a refused close', async () => {
+ const go = vi.spyOn(history,'go'), close = vi.spyOn(window,'close').mockImplementation(() => {})
+ render(<BackNavigation root busy={false} onHome={vi.fn()}><Editor/></BackNavigation>)
+ await twice()
+ expect(close).toHaveBeenCalledOnce(); expect(go).not.toHaveBeenCalled()
+ expect(screen.getByRole('status')).toHaveTextContent('탭을 닫아 주세요')
+ back(); expect(close).toHaveBeenCalledOnce()
+ fireEvent.click(screen.getByRole('button',{name:'계속 사용'}))
+ expect(screen.getByLabelText('내용')).toHaveValue('작성 중')
+ back(); expect(screen.getByRole('status')).toHaveTextContent('한 번 더 누르면 종료됩니다')
+})
+it('prevents dialog cancellation and uses the same two presses', async () => {
+ const cancel = vi.fn(), close = vi.spyOn(window,'close').mockImplementation(() => {})
+ render(<BackNavigation root busy={false} onHome={vi.fn()}><dialog open onCancel={cancel}>동의 화면</dialog></BackNavigation>)
+ const event = new Event('cancel',{cancelable:true})
+ act(() => { screen.getByRole('dialog').dispatchEvent(event) })
+ expect(event.defaultPrevented).toBe(true); expect(cancel).not.toHaveBeenCalled()
+ expect(screen.getByRole('dialog')).toBeInTheDocument()
+ await act(async () => { screen.getByRole('dialog').dispatchEvent(new Event('cancel',{cancelable:true})) })
+ expect(close).toHaveBeenCalledOnce()
+})
+it('blocks exit during saving and requires a new pair after saving', async () => {
+ const close = vi.spyOn(window,'close').mockImplementation(() => {})
+ const ui = (busy:boolean) => <BackNavigation root busy={busy} onHome={vi.fn()}><Editor/></BackNavigation>
+ const view = render(ui(false)); back(); view.rerender(ui(true)); back()
+ expect(close).not.toHaveBeenCalled(); expect(screen.getByRole('status')).toHaveTextContent('처리 중')
+ view.rerender(ui(false)); back(); expect(close).not.toHaveBeenCalled()
+ await act(async () => back()); expect(close).toHaveBeenCalledOnce()
+})
+it('keeps unsaved reload protection and ordinary tab navigation confirmation', async () => {
+ const move = vi.fn()
+ render(<BackNavigation root busy={false} onHome={vi.fn()}><Editor/><nav className="bottom-nav"><button onClick={move}>Monthly</button></nav></BackNavigation>)
+ const event = new Event('beforeunload',{cancelable:true}); window.dispatchEvent(event)
+ expect(event.defaultPrevented).toBe(true)
+ fireEvent.click(screen.getByRole('button',{name:'Monthly'})); expect(move).not.toHaveBeenCalled()
+ fireEvent.click(screen.getByRole('button',{name:'계속 작성'})); expect(move).not.toHaveBeenCalled()
+ fireEvent.click(screen.getByRole('button',{name:'Monthly'}))
+ await act(async () => fireEvent.click(screen.getByRole('button',{name:'나가기'})))
  expect(move).toHaveBeenCalledOnce()
 })
-it('blocks back navigation during saving and warns about unsaved reloads',()=>{
- const move=vi.fn();render(<BackNavigation root={false} busy onHome={move}><Editor/><button aria-label="뒤로가기" onClick={move}>뒤로</button></BackNavigation>);back();expect(move).not.toHaveBeenCalled()
- const event=new Event('beforeunload',{cancelable:true});window.dispatchEvent(event);expect(event.defaultPrevented).toBe(true)
-})
-it('removes the reload warning after edits have been saved',()=>{
- const ui=(dirty:boolean)=><BackNavigation root busy={false} onHome={vi.fn()}><Editor dirty={dirty}/></BackNavigation>
- const view=render(ui(true));view.rerender(ui(false))
- const event=new Event('beforeunload',{cancelable:true});window.dispatchEvent(event);expect(event.defaultPrevented).toBe(false)
-})
-it('does not warn when a setup previous step preserves its inputs',()=>{
- const move=vi.fn();render(<BackNavigation root={false} busy={false} onHome={vi.fn()}><Editor/><main data-back-preserves-input="true"><button aria-label="뒤로가기" onClick={move}>이전</button></main></BackNavigation>)
- back();expect(move).toHaveBeenCalledOnce();expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-})
-
-it('guards explicitly marked inline category cancellation',async()=>{
- const cancel=vi.fn()
- render(<BackNavigation root={false} busy={false} onHome={vi.fn()}><Editor/><button data-discard-input onClick={cancel}>추가 취소</button></BackNavigation>)
- fireEvent.click(screen.getByRole('button',{name:'추가 취소'}));expect(cancel).not.toHaveBeenCalled()
- fireEvent.click(screen.getByRole('button',{name:'계속 작성'}));expect(cancel).not.toHaveBeenCalled()
- fireEvent.click(screen.getByRole('button',{name:'추가 취소'}))
- await act(async()=>fireEvent.click(screen.getByRole('button',{name:'나가기'})))
- expect(cancel).toHaveBeenCalledOnce()
-})
-
-it('uses native Android close signals without inserting a history guard',async()=>{
- const instances:EventTarget[]=[]
- class Watcher extends EventTarget {destroy=vi.fn();constructor(){super();instances.push(this)}}
- vi.stubGlobal('CloseWatcher',Watcher)
- vi.stubGlobal('matchMedia',vi.fn(()=>({matches:true})))
- const push=vi.spyOn(window.history,'pushState'),close=vi.spyOn(window,'close').mockImplementation(()=>{})
- try{
-  render(<BackNavigation root busy={false} onHome={vi.fn()}><div>홈</div></BackNavigation>)
-  expect(push).not.toHaveBeenCalled()
-  await act(async()=>instances[0].dispatchEvent(new Event('close')))
-  expect(screen.getByRole('dialog',{name:'Moneysheet를 정말 나가겠습니까?'})).toBeInTheDocument()
-  await act(async()=>fireEvent.click(screen.getByRole('button',{name:'종료'})))
-  expect(close).toHaveBeenCalledOnce()
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
- }finally{vi.unstubAllGlobals()}
-})
-it('rearms native Back after cancelling exit and keeps lower-screen navigation',async()=>{
- const instances:EventTarget[]=[]
- class Watcher extends EventTarget {destroy=vi.fn();constructor(){super();instances.push(this)}}
- vi.stubGlobal('CloseWatcher',Watcher);vi.stubGlobal('matchMedia',vi.fn(()=>({matches:true})))
- const move=vi.fn()
- try{
-  const view=render(<BackNavigation root busy={false} onHome={vi.fn()}>홈</BackNavigation>)
-  await act(async()=>instances[0].dispatchEvent(new Event('close')))
-  await act(async()=>fireEvent.click(screen.getByRole('button',{name:'계속 사용'})))
-  view.rerender(<BackNavigation root={false} busy={false} onHome={vi.fn()}><button aria-label="뒤로가기" onClick={move}>뒤로</button></BackNavigation>)
-  await act(async()=>instances.at(-1)!.dispatchEvent(new Event('close')))
-  expect(move).toHaveBeenCalledOnce()
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
- }finally{vi.unstubAllGlobals()}
-})
-
-it('does not trap Back or reopen exit confirmation after a refused native close',async()=>{
- const instances:EventTarget[]=[]
- class Watcher extends EventTarget {destroy=vi.fn();constructor(){super();instances.push(this)}}
- vi.stubGlobal('CloseWatcher',Watcher);vi.stubGlobal('matchMedia',vi.fn(()=>({matches:true})))
- vi.spyOn(window,'close').mockImplementation(()=>{})
- try{
-  render(<BackNavigation root busy={false} onHome={vi.fn()}>홈</BackNavigation>)
-  await act(async()=>instances[0].dispatchEvent(new Event('close')))
-  await act(async()=>fireEvent.click(screen.getByRole('button',{name:'종료'})))
-  back()
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-  expect(await screen.findByText('앱이 닫히지 않았다면 뒤로가기를 한 번 더 눌러 주세요.')).toBeInTheDocument()
-  await act(async()=>fireEvent.click(screen.getByRole('button',{name:'계속 사용'})))
-  await act(async()=>instances.at(-1)!.dispatchEvent(new Event('close')))
-  expect(screen.getByRole('dialog',{name:'Moneysheet를 정말 나가겠습니까?'})).toBeInTheDocument()
- }finally{vi.unstubAllGlobals()}
-})
-
-it('restores only a missing legacy history guard when continuing after a refused close',async()=>{
- vi.stubGlobal('CloseWatcher',undefined)
- vi.stubGlobal('matchMedia',vi.fn(()=>({matches:false})))
- vi.spyOn(window,'close').mockImplementation(()=>{})
- window.history.replaceState({moneysheetBackGuard:true,moneysheetHadPrevious:false},'')
- const push=vi.spyOn(window.history,'pushState'),home=vi.fn()
- const ui=(busy:boolean)=><BackNavigation root busy={busy} onHome={home}>홈</BackNavigation>
- try{
-  const view=render(ui(false));back()
-  await act(async()=>fireEvent.click(screen.getByRole('button',{name:'종료'})))
-  await screen.findByText('브라우저의 탭 닫기 또는 뒤로가기로 나갈 수 있어요.')
-  window.history.replaceState({},'');push.mockClear()
-  await act(async()=>fireEvent.click(screen.getByRole('button',{name:'계속 사용'})))
-  expect(push).toHaveBeenCalledOnce()
-  expect(window.history.state.moneysheetBackGuard).toBe(true)
-  view.rerender(ui(true));back()
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-  view.rerender(ui(false));back()
-  expect(screen.getByRole('dialog',{name:'Moneysheet를 정말 나가겠습니까?'})).toBeInTheDocument()
- }finally{vi.unstubAllGlobals()}
-})
-
-it('runs asynchronous exit cleanup only on confirmation and retains the screen on failure',async()=>{
- const cleanup=vi.fn().mockResolvedValue(false),close=vi.spyOn(window,'close').mockImplementation(()=>{})
- function Exit(){const exit=useRequestExit();return <button onClick={exit}>종료 요청</button>}
+it('does not gate exit on failed Google signup cleanup', async () => {
+ const cleanup = vi.fn().mockRejectedValue(new Error('network')), close = vi.spyOn(window,'close').mockImplementation(() => {})
  render(<BackNavigation root busy={false} onHome={vi.fn()} beforeExit={cleanup}><Exit/></BackNavigation>)
- fireEvent.click(screen.getByRole('button',{name:'종료 요청'}));expect(cleanup).not.toHaveBeenCalled()
- fireEvent.click(screen.getByRole('button',{name:'계속 사용'}));expect(cleanup).not.toHaveBeenCalled()
- fireEvent.click(screen.getByRole('button',{name:'종료 요청'}));fireEvent.click(screen.getByRole('button',{name:'종료'}))
- expect(await screen.findByRole('alert')).toHaveTextContent('Google 가입을 취소하지 못했어요.')
- expect(cleanup).toHaveBeenCalledOnce();expect(close).not.toHaveBeenCalled();expect(screen.getByRole('dialog')).toBeInTheDocument()
+ fireEvent.click(screen.getByRole('button',{name:'종료 요청'})); expect(cleanup).not.toHaveBeenCalled()
+ await act(async () => fireEvent.click(screen.getByRole('button',{name:'종료 요청'})))
+ expect(cleanup).toHaveBeenCalledOnce(); expect(close).toHaveBeenCalledOnce()
+ expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
-
-it('waits for exit cleanup before closing and never repeats it while pending',async()=>{
- let finish!:(value:boolean)=>void
- const cleanup=vi.fn(()=>new Promise<boolean>(resolve=>{finish=resolve}))
- const close=vi.spyOn(window,'close').mockImplementation(()=>{})
- vi.stubGlobal('matchMedia',vi.fn(()=>({matches:true})))
- try{
-  function Exit(){const exit=useRequestExit();return <button onClick={exit}>종료 요청</button>}
-  render(<BackNavigation root busy={false} onHome={vi.fn()} beforeExit={cleanup}><Exit/></BackNavigation>)
-  fireEvent.click(screen.getByRole('button',{name:'종료 요청'}));fireEvent.click(screen.getByRole('button',{name:'종료'}))
-  expect(cleanup).toHaveBeenCalledOnce();expect(close).not.toHaveBeenCalled();expect(screen.getByRole('button',{name:'종료'})).toBeDisabled()
-  await act(async()=>finish(true));expect(close).toHaveBeenCalledOnce()
- }finally{vi.unstubAllGlobals()}
+it('bounds cleanup wait and deduplicates repeated exit requests', async () => {
+ vi.useFakeTimers()
+ const cleanup = vi.fn(() => new Promise<boolean>(() => {})), close = vi.spyOn(window,'close').mockImplementation(() => {})
+ render(<BackNavigation root busy={false} onHome={vi.fn()} beforeExit={cleanup}><Exit/></BackNavigation>)
+ await twice(); back()
+ expect(cleanup).toHaveBeenCalledOnce(); expect(close).not.toHaveBeenCalled()
+ await act(async () => vi.advanceTimersByTimeAsync(1500))
+ expect(close).toHaveBeenCalledOnce()
+})
+it('uses native Android signals without adding history and rearms after continuing', async () => {
+ const instances:EventTarget[] = []
+ class Watcher extends EventTarget { destroy = vi.fn(); constructor() { super(); instances.push(this) } }
+ vi.stubGlobal('CloseWatcher',Watcher); vi.stubGlobal('matchMedia',vi.fn(() => ({matches:true})))
+ const push = vi.spyOn(history,'pushState'), close = vi.spyOn(window,'close').mockImplementation(() => {})
+ render(<BackNavigation root={false} busy={false} onHome={vi.fn()}>Daily</BackNavigation>)
+ expect(push).not.toHaveBeenCalled()
+ await act(async () => { instances.at(-1)!.dispatchEvent(new Event('close')) })
+ expect(screen.getByRole('status')).toHaveTextContent('한 번 더 누르면 종료됩니다')
+ await act(async () => { instances.at(-1)!.dispatchEvent(new Event('close')) })
+ expect(close).toHaveBeenCalledOnce()
+ await act(async () => fireEvent.click(screen.getByRole('button',{name:'계속 사용'})))
+ await act(async () => { instances.at(-1)!.dispatchEvent(new Event('close')) })
+ expect(screen.getByRole('status')).toHaveTextContent('한 번 더 누르면 종료됩니다')
 })

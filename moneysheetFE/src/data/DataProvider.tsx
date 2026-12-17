@@ -1,9 +1,11 @@
 import { createContext, useCallback, useMemo, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { MoneySheetDataAccess } from './MoneySheetDataAccess'
+import Toast from '../components/Toast'
 import { ApiError } from '../api/httpClient'
 import { createHttpDataAccess } from './http/createHttpDataAccess'
 
 type AccessContext = {
+  notifyRecordSave: (success: boolean) => void;
   api: MoneySheetDataAccess; revision: number; pending: boolean;
   sharedQuery: <T>(key: string, load: () => Promise<T>) => Promise<T>;
   mutate: <T>(operation: (api: MoneySheetDataAccess) => Promise<T>) => Promise<T>;
@@ -15,6 +17,14 @@ export function DataProvider({ children, implementation, refreshToken = 0 }: { c
     if (implementation) return implementation
     return createHttpDataAccess()
   })
+  const [recordNotice, setRecordNotice] = useState('')
+  const recordNoticeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  useEffect(() => () => clearTimeout(recordNoticeTimer.current), [])
+  const notifyRecordSave = useCallback((success: boolean) => {
+    setRecordNotice(success ? '저장을 성공했습니다' : '저장을 실패했습니다')
+    clearTimeout(recordNoticeTimer.current)
+    recordNoticeTimer.current = setTimeout(() => setRecordNotice(''), 3000)
+  }, [])
   const [revision, setRevision] = useState(0)
   const [pending, setPending] = useState(false)
   const busy = useRef(false)
@@ -47,7 +57,7 @@ export function DataProvider({ children, implementation, refreshToken = 0 }: { c
       setPending(false)
     }
   }, [api])
-  return <Context.Provider value={{ api, revision, pending, mutate, sharedQuery }}>{children}</Context.Provider>
+  return <Context.Provider value={{ api, revision, pending, mutate, sharedQuery, notifyRecordSave }}>{children}<Toast message={recordNotice}/></Context.Provider>
 }
 
 export function useDataAccess() {

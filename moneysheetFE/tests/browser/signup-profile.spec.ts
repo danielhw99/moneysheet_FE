@@ -22,7 +22,7 @@ test('signup profile completes one account, uploads its photo with fresh CSRF an
  await page.getByLabel('닉네임',{exact:true}).fill(profile.nickname)
  await page.getByLabel('프로필 사진 파일').setInputFiles({name:'photo.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aD1sAAAAASUVORK5CYII=','base64')})
  await expect(page.getByRole('img',{name:'프로필 사진',exact:true})).toBeVisible()
- await page.getByRole('button',{name:'뒤로가기',exact:true}).tap();await expect(page.getByRole('dialog',{name:'Moneysheet를 정말 나가겠습니까?'})).toBeVisible();await page.getByRole('button',{name:'계속 사용',exact:true}).tap();await expect(page.getByLabel('닉네임',{exact:true})).toHaveValue(profile.nickname);await expect(page.getByRole('img',{name:'프로필 사진',exact:true})).toBeVisible()
+ await page.getByRole('button',{name:'뒤로가기',exact:true}).tap();await expect(page.getByRole('status',{name:'알림'})).toHaveText('한 번 더 누르면 종료됩니다');await expect(page.getByLabel('닉네임',{exact:true})).toHaveValue(profile.nickname);await expect(page.getByRole('img',{name:'프로필 사진',exact:true})).toBeVisible()
  for(const theme of ['light','dark','retro'])for(const size of [-2,3]){
   await page.evaluate(({theme,size})=>{document.documentElement.dataset.theme=theme;document.documentElement.style.setProperty('--font-size-adjustment',size+'px')},{theme,size})
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
