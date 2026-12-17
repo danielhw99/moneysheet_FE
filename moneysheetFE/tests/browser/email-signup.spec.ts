@@ -21,6 +21,6 @@ test('email signup preserves the profile when exit is cancelled',async({page})=>
   await page.getByLabel('비밀번호',{exact:true}).fill('password1234');await page.getByLabel('비밀번호 확인',{exact:true}).fill('password1234');await expect(next).toBeEnabled()
   await expect(page.getByRole('button',{name:'Google로 시작하기'})).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
   await next.tap();await expect(page.getByLabel('닉네임',{exact:true})).toBeVisible();expect(signupWrites).toBe(0)
-  await page.getByRole('button',{name:'뒤로가기',exact:true}).tap();await expect(page.getByRole('status',{name:'알림'})).toHaveText('한 번 더 누르면 종료됩니다');await expect(page.getByLabel('닉네임',{exact:true})).toBeVisible();expect(signupWrites).toBe(0)
+  await page.getByRole('button',{name:'뒤로가기',exact:true}).tap();await expect(page.getByRole('dialog',{name:'Moneysheet를 정말 나가겠습니까?'})).toBeVisible();await page.getByRole('button',{name:'계속 사용',exact:true}).tap();await expect(page.getByLabel('닉네임',{exact:true})).toBeVisible();expect(signupWrites).toBe(0)
  }
 })

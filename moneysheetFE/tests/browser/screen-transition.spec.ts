@@ -31,9 +31,9 @@ for(const reduced of [false,true])test(`screen slides preserve navigation and sl
   await page.getByRole('button',{name:'화면 설정',exact:true}).tap()
   await expect(page.getByText('화면 모드',{exact:true})).toBeVisible()
   await page.getByRole('button',{name:'뒤로가기',exact:true}).tap()
-  await expect(page.getByRole('status',{name:'알림'})).toHaveText('한 번 더 누르면 종료됩니다');await expect(page.getByText('화면 모드',{exact:true})).toBeVisible()
-  if(!reduced)expect((await log()).slice(before)).toEqual(['translateX(100%)','translateX(100%)'])
-  await page.getByRole('button',{name:'MY',exact:true}).tap()
+  await expect(page.getByRole('button',{name:'화면 설정',exact:true})).toBeVisible()
+  if(!reduced)expect((await log()).slice(before)).toEqual(['translateX(100%)','translateX(100%)','translateX(-100%)'])
+  await page.getByRole('button',{name:'뒤로가기',exact:true}).tap()
   expect(await page.evaluate(()=>document.querySelector('.bottom-nav')===(window as unknown as Window & {originalNav?:Element|null}).originalNav)).toBe(true)
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
  }
@@ -43,7 +43,7 @@ for(const reduced of [false,true])test(`screen slides preserve navigation and sl
  await page.getByRole('button',{name:/수입 추가/}).tap();await expect(page.getByRole('textbox',{name:'내용',exact:true})).toBeVisible()
  await page.getByRole('button',{name:'취소',exact:true}).tap()
  if(!reduced){expect(beforeForm-beforeTab).toBe(2);expect((await log()).slice(beforeForm)).toEqual(['translateX(100%)','translateX(-100%)'])}
- await page.getByRole('button',{name:'Monthly',exact:true}).tap()
+ await page.getByRole('button',{name:'뒤로가기',exact:true}).tap()
  await page.getByRole('button',{name:/기본지출/}).tap()
  await page.getByRole('button',{name:'예산 잠금 해제'}).tap()
  const beforeFixed=(await log()).length
@@ -51,7 +51,7 @@ for(const reduced of [false,true])test(`screen slides preserve navigation and sl
  await expect(page.getByRole('textbox',{name:'항목명',exact:true})).toBeVisible()
  await page.getByRole('button',{name:'취소',exact:true}).tap()
  if(!reduced)expect((await log()).slice(beforeFixed)).toEqual(['translateX(100%)','translateX(-100%)'])
- await page.getByRole('button',{name:'Monthly',exact:true}).tap()
+ await page.getByRole('button',{name:'뒤로가기',exact:true}).tap()
  const beforeDialog=(await log()).length
  await page.getByRole('button',{name:'앱 설정',exact:true}).tap()
  await page.getByRole('button',{name:'사용 가이드',exact:true}).tap()

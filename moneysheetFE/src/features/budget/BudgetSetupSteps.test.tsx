@@ -98,7 +98,7 @@ it('returns through the detailed pages before cancelling the fixed-cost page',as
  fireEvent.click(screen.getByRole('button',{name:'뒤로가기'}));expect(cancel).toHaveBeenCalledOnce()
 })
 
-it('retains detailed setup drafts on Back and shows the common exit Toast',async()=>{
+it('returns onboarding detailed setup to the choice and keeps fixed and daily drafts on reentry',async()=>{
  const id='back-setup-135';localStorage.removeItem(`moneysheet:onboarding:v1:${id}`);localStorage.removeItem(`moneysheet:onboarding:v1:${id}:welcome`)
  const api=createMockDataAccess(),cancel=vi.fn(),done=vi.fn()
  api.prepareBudget=vi.fn().mockResolvedValue({month:currentMonth(),status:'draft',livingBudgetStartDateEditable:true,copiedFromMonth:null,items:[],livingBudgetStartDate:currentMonth()+'-01',livingBudget:{paymentMode:'threeInstallments',weekday:null,saturday:null,sunday:null}})
@@ -109,8 +109,9 @@ it('retains detailed setup drafts on Back and shows the common exit Toast',async
  fireEvent.click(screen.getByRole('button',{name:'+ 고정비 추가'}));fireEvent.change(screen.getByLabelText('항목명'),{target:{value:'월세'}});fireEvent.change(screen.getByLabelText('예산 금액'),{target:{value:'100000'}})
  next();fireEvent.change(screen.getByRole('textbox',{name:'한 달 생활 예산을 적어주세요'}),{target:{value:'330000'}});next()
  fireEvent.change(screen.getByRole('textbox',{name:'월 ~ 금 하루 예산'}),{target:{value:'12000'}})
- act(()=>window.dispatchEvent(new PopStateEvent('popstate')))
- expect(screen.getByRole('status')).toHaveTextContent('한 번 더 누르면 종료됩니다')
+ backToFixed();act(()=>window.dispatchEvent(new PopStateEvent('popstate')))
+ expect(screen.getByRole('button',{name:'빠른 시작'})).toHaveFocus();expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+ fireEvent.click(screen.getByRole('button',{name:'예산 상세 설정'}));expect(screen.getByLabelText('항목명')).toHaveValue('월세');next();next()
  expect(screen.getByRole('textbox',{name:'월 ~ 금 하루 예산'})).toHaveValue('12,000')
  expect(api.prepareBudget).toHaveBeenCalledOnce();expect(api.setupBudget).not.toHaveBeenCalled();expect(done).not.toHaveBeenCalled();expect(cancel).not.toHaveBeenCalled()
 })

@@ -23,6 +23,6 @@ export default function Toast({message,children}:{message:string;children?:React
  },[message,host])
  if (!message) return null
  // A modal makes outside elements inert, including a separate top-layer popover.
- const content = <p ref={element} popover={typeof HTMLElement.prototype.showPopover === 'function' ? 'manual' : undefined} className="exit-notice" role="status" aria-label="알림" aria-live="polite">{message}{children}</p>
+ const content = <p ref={element} popover={typeof HTMLElement.prototype.showPopover === 'function' ? 'manual' : undefined} className="app-toast" role="status" aria-label="알림" aria-live="polite">{message}{children}</p>
  return host ? createPortal(content,host) : content
 }

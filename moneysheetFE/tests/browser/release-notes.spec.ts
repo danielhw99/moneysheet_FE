@@ -14,7 +14,7 @@ test('release notes open through app information, switch versions and return wit
  await page.getByRole('button',{name:'설정',exact:true}).tap()
  await page.getByRole('button',{name:'앱 정보',exact:true}).tap()
  await page.getByRole('button',{name:'패치노트',exact:true}).tap()
- await expect(page.getByRole('article',{name:'1.13.2 변경사항'})).toContainText('뒤로가기')
+ await expect(page.getByRole('article',{name:'1.13.2 변경사항'})).toContainText('저장')
  await page.getByRole('button',{name:'1.12.2',exact:true}).tap()
  await expect(page.getByRole('article',{name:'1.12.2 변경사항'})).toContainText('종료 확인')
  await page.getByRole('button',{name:'1.12.1',exact:true}).tap()
@@ -37,7 +37,7 @@ test('release notes open through app information, switch versions and return wit
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
   expect(await page.locator('.patch-notes-content').evaluate(element=>element.scrollHeight>element.clientHeight)).toBe(true)
  }
- await page.getByRole('button',{name:'MY',exact:true}).tap();await page.getByRole('button',{name:'설정',exact:true}).tap();await page.getByRole('button',{name:'앱 정보',exact:true}).tap()
+ await page.getByRole('button',{name:'뒤로가기',exact:true}).tap()
  await expect(page.getByRole('region',{name:'앱 버전'})).toBeVisible()
  await expect(page.getByRole('button',{name:'MY',exact:true})).toHaveAttribute('aria-current','page')
  expect(errors).toEqual([])
