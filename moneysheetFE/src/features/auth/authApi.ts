@@ -100,6 +100,12 @@ export function createAuthApi(client: HttpClient = httpClient) {
     async changePassword(input: { currentPassword: string; newPassword: string }) { await settleRestore(); await client.put<void>('/me/password', input); client.invalidateCsrf() },
     async deleteAccount(input: { currentPassword: string }) { await settleRestore(); await client.post<void>('/me/deletion', input); client.invalidateCsrf() },
     async logout() { await settleRestore(); await client.post<void>('/auth/logout', undefined, { notifyUnauthorized: false }); client.invalidateCsrf() },
+    async logoutAll() {
+      await settleRestore()
+      const result = await client.post<void>('/auth/logout-all', undefined, { notifyUnauthorized: false })
+      if (result !== undefined) throw new ApiError(0, 'PROTOCOL', '전체 로그아웃 응답을 확인하지 못했어요.')
+      client.invalidateCsrf()
+    },
     onUnauthorized: client.onUnauthorized,
     resetCsrf,
   }

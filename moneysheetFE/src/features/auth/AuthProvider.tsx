@@ -27,6 +27,7 @@ type AuthState = {
   changePassword: (input: { currentPassword: string; newPassword: string }) => Promise<void>;
   deleteAccount: (input: { currentPassword: string }) => Promise<void>;
   completeAccountDeletion: () => void;
+  logoutAll: () => Promise<void>;
   login: (input: LoginInput) => Promise<void>; signup: (input: SignupInput, avatar?:File) => Promise<void>; logout: (message?:string) => Promise<void>;
   requestEmailVerification: (email: string) => Promise<VerificationSent>;
   confirmEmailVerification: (input: VerificationConfirmation) => Promise<VerificationConfirmed>;
@@ -204,6 +205,7 @@ export function AuthProvider({ children, api: implementation }: { children: Reac
     changePassword: input => run(() => api.changePassword(input), () => { api.resetCsrf(); clear('비밀번호가 변경됐어요. 다시 로그인해 주세요.') }),
     deleteAccount: input => run(() => api.deleteAccount(input), completeAccountDeletion),
     completeAccountDeletion,
+    logoutAll: () => run(() => api.logoutAll(), () => {api.resetCsrf();disableGoogleIdentityAutoSelect();clear()}),
     logout: message => run(() => api.logout(), () => {disableGoogleIdentityAutoSelect();clear(message)}),
   }}>{children}</Context.Provider>
 }
