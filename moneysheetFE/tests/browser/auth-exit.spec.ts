@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test'
 import {financeResponse} from '../../src/test/financeFixtures'
 
-test('auth Back returns to the initial choice and asks exit only there without logout',async({page})=>{
+test('auth header returns to the initial choice while Android Back asks to exit without logout',async({page})=>{
  const writes:string[]=[]
  await page.route('**/api/v{1,2}/**',async route=>{
   const request=route.request(),path=new URL(request.url()).pathname
@@ -15,6 +15,12 @@ test('auth Back returns to the initial choice and asks exit only there without l
  for(const theme of ['light','dark','retro']){
   await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme)
   await page.getByRole('textbox',{name:'이메일',exact:true}).fill('exit-preview@example.com')
+  if(await page.evaluate(()=>/Android/i.test(navigator.userAgent))){
+   await page.goBack()
+   await expect(page.getByRole('dialog',{name:'Moneysheet를 정말 나가겠습니까?'})).toBeVisible()
+   await page.getByRole('button',{name:'계속 사용',exact:true}).tap()
+   await expect(page.getByRole('textbox',{name:'이메일',exact:true})).toHaveValue('exit-preview@example.com')
+  }
   await page.getByRole('button',{name:'뒤로가기'}).tap();await expect(page.getByRole('button',{name:'메일주소로 로그인'})).toBeVisible()
   await page.getByRole('button',{name:'뒤로가기'}).tap();await expect(page.getByRole('main',{name:'머니시트 시작'})).toBeVisible()
   await page.goBack();await expect(page.getByRole('dialog',{name:'Moneysheet를 정말 나가겠습니까?'})).toBeVisible()

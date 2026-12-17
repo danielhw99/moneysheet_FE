@@ -1,4 +1,4 @@
-import {BackNavigation,useRequestExit} from '../../navigation/BackNavigation'
+import {BackNavigation,useRequestExit,useUnsavedChanges} from '../../navigation/BackNavigation'
 import {useCallback,useRef,useState} from 'react'
 import Icon from '../../components/Icon'
 import {clearGoogleSignupConsent} from './googleSignupConsent'
@@ -28,6 +28,7 @@ function AuthEntry({googleBusy,onGoogleBusyChange,registerCancel,beforeBack}:{be
  })
  const [nickname,setNickname]=useState(''),[file,setFile]=useState<File|null>(null)
  const [draft,setDraft]=useState(emptyEmailSignupDraft),[verificationRevision,setVerificationRevision]=useState(0)
+ useUnsavedChanges((screen==='signup'||screen==='profile') && !!(draft.email || draft.password || draft.confirmation || draft.verificationToken || nickname || file),true)
  const consentOpener=useRef<HTMLElement|null>(null),back=useRef<HTMLButtonElement>(null)
  const [consentOpen,setConsentOpen]=useState(false),[consent,setConsent]=useState<SignupConsent>()
  const go=(next:EntryScreen,opener?:HTMLElement)=>{if(auth.busy)return;if(next==='signup'&&screen==='profile'){setDraft(previous=>({...previous,verificationToken:'',verificationExpiresAt:''}));setVerificationRevision(value=>value+1);setScreen('signup');return}if(next==='signup'){clearGoogleSignupConsent();setConsent(undefined);consentOpener.current=opener??(document.activeElement instanceof HTMLButtonElement?document.activeElement:back.current);setConsentOpen(true);return}clearGoogleSignupConsent();setConsent(undefined);setScreen(next)}

@@ -2,6 +2,7 @@ import {test,expect} from '@playwright/test'
 import {financeResponse,month,profile} from '../../src/test/financeFixtures'
 
 test('first budget back preserves quick and detailed drafts across the choice screen',async({page})=>{
+ test.setTimeout(45000)
  let writes=0
  await page.route('**/api/v{1,2}/**',async route=>{
   const path=new URL(route.request().url()).pathname
@@ -17,7 +18,14 @@ test('first budget back preserves quick and detailed drafts across the choice sc
   await page.getByRole('textbox',{name:'월 예산을 적어주세요'}).fill('330000')
   await page.getByRole('button',{name:'다음',exact:true}).tap()
   await page.getByRole('textbox',{name:'월 ~ 금 하루 예산',exact:true}).fill('12000')
-  await page.goBack();await expect(page.getByRole('textbox',{name:'월 예산을 적어주세요'})).toHaveValue('330,000')
+  if(await page.evaluate(()=>/Android/i.test(navigator.userAgent))){
+   await page.goBack()
+   await expect(page.getByRole('dialog',{name:'Moneysheet를 정말 나가겠습니까?'})).toBeVisible()
+   await page.getByRole('button',{name:'계속 사용',exact:true}).tap()
+   await expect(page.getByRole('textbox',{name:'월 ~ 금 하루 예산',exact:true})).toHaveValue('12,000')
+   await page.getByRole('button',{name:'월 예산 다시 입력'}).tap()
+  }else await page.goBack()
+  await expect(page.getByRole('textbox',{name:'월 예산을 적어주세요'})).toHaveValue('330,000')
   await page.getByRole('button',{name:'시작하기로 돌아가기'}).tap()
   await page.getByRole('button',{name:'예산 상세 설정'}).tap()
   await page.getByRole('button',{name:'+ 고정비 추가'}).tap()

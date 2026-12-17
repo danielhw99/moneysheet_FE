@@ -6,7 +6,7 @@ import {setTheme} from '../../theme/theme'
 mockDialog()
 const auth=vi.hoisted(()=>({busy:false,notice:''}))
 vi.mock('./AuthProvider',()=>({useAuth:()=>auth}))
-vi.mock('./EmailSignupScreen',()=>({emptyEmailSignupDraft:{email:'',password:'',confirmation:'',verificationToken:'',verificationExpiresAt:''},default:()=> <section aria-label="signup form"/>}))
+vi.mock('./EmailSignupScreen',()=>({emptyEmailSignupDraft:{email:'',password:'',confirmation:'',verificationToken:'',verificationExpiresAt:''},default:({draft,onChange}:{draft:{email:string};onChange:(value:{email:string})=>void})=> <section aria-label="signup form"><input aria-label="signup email" value={draft.email} onChange={event=>onChange({...draft,email:event.target.value})}/></section>}))
 vi.mock('./LoginChoiceScreen',()=>({default:({onEmail,onSignup}:{onEmail:()=>void;onSignup:()=>void})=><section aria-label="login choice"><button onClick={onEmail}>email choice</button><button onClick={onSignup}>signup choice</button></section>}))
 vi.mock('./EmailLoginScreen',()=>({default:({onSignup}:{onSignup:()=>void})=><section aria-label="login form"><button onClick={onSignup}>switch form</button></section>}))
 vi.mock('./SignupConsentDialog',()=>({default:({onClose,onContinue}:{onClose:()=>void;onContinue:(value:unknown)=>void})=><section aria-label="signup consent"><button onClick={onClose}>cancel consent</button><button onClick={()=>onContinue({termsAgreed:true,privacyAgreed:true,ageConfirmed:true})}>accept consent</button></section>}))
@@ -36,4 +36,19 @@ it.each(['login','account'])('preserves Google callback entry for %s',value=>{
 it('keeps authentication notices reachable and uses the existing dark logo',()=>{
  auth.notice='로그인이 만료됐어요.';const view=render(<AuthFlow/>);expect(screen.getByRole('region',{name:'login form'})).toBeInTheDocument();view.unmount();auth.notice='';render(<AuthFlow/>);
  act(()=>setTheme('dark'));expect(screen.getByRole('img')).toHaveAttribute('src',expect.stringContaining('moneysheet-logo-dark.svg'))
+})
+
+it('warns about an active Android signup draft without changing header navigation',async()=>{
+ const ua=vi.spyOn(navigator,'userAgent','get').mockReturnValue('Android')
+ try{
+  render(<AuthFlow/>)
+  fireEvent.click(screen.getByRole('button',{name:'회원가입'}));fireEvent.click(screen.getByText('accept consent'))
+  fireEvent.change(screen.getByLabelText('signup email'),{target:{value:'draft@example.com'}})
+  act(()=>window.dispatchEvent(new PopStateEvent('popstate')))
+  expect(screen.getByRole('dialog')).toHaveTextContent('저장하지 않은 변경사항은 사라집니다.')
+  fireEvent.click(screen.getByRole('button',{name:'계속 사용'}))
+  expect(screen.getByLabelText('signup email')).toHaveValue('draft@example.com')
+  await act(async()=>fireEvent.click(screen.getByRole('button',{name:'뒤로가기'})))
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+ }finally{ua.mockRestore()}
 })

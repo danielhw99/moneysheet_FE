@@ -578,3 +578,23 @@ button.account-method-row { cursor:pointer; }
 /* Keep horizontal screen motion inside the workspace; the bottom menu is a sibling. */
 .workspace-content { overflow-x: clip; }
 .workspace-content[data-screen-motion] > main, .workspace-content [data-screen-motion] { animation: none; }
+
+/* Record save feedback is independent of the existing exit notice. */
+.app-toast { position: fixed; z-index: 2147483647; bottom: auto; width: calc(100% - 32px); box-sizing: border-box; left: 16px; right: 16px; top: calc(env(safe-area-inset-top) + 12px); margin: 0 auto; max-width: 420px; padding: 12px 16px; border: 1px solid var(--divider); border-radius: 16px; background: var(--tint, #f0f8f3); box-shadow: 0 4px 16px var(--elevation-shadow, #19322420); }
+
+.app-toast[data-variant="success"] {
+  inset: 0;
+  margin: auto;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  height: fit-content;
+  padding: 12px 28px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(230 230 230 / 78%);
+  color: #000;
+  font-weight: 600;
+  text-align: center;
+  box-shadow: none;
+  pointer-events: none;
+}

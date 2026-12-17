@@ -14,7 +14,7 @@ test('release notes open through app information, switch versions and return wit
  await page.getByRole('button',{name:'설정',exact:true}).tap()
  await page.getByRole('button',{name:'앱 정보',exact:true}).tap()
  await page.getByRole('button',{name:'패치노트',exact:true}).tap()
- await expect(page.getByRole('article',{name:'1.13.1 변경사항'})).toContainText('Google')
+ await expect(page.getByRole('article',{name:'1.13.2 변경사항'})).toContainText('저장')
  await page.getByRole('button',{name:'1.12.2',exact:true}).tap()
  await expect(page.getByRole('article',{name:'1.12.2 변경사항'})).toContainText('종료 확인')
  await page.getByRole('button',{name:'1.12.1',exact:true}).tap()

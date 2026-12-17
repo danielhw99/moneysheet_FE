@@ -28,7 +28,7 @@ function readBalanceCollapsed() {
 
 export default function Daily({ go, date, changeDate, openRecord, openPatchNotes, showNavigation = true }: { go: (s: Screen) => void; date: string; changeDate?: (date: string) => void; showNavigation?: boolean; openPatchNotes?: (version:string)=>void; openRecord?: (kind: DailyRecordKind, entry: RecordEntry) => void }) {
   const bannerFallback=useRef<HTMLElement>(null)
-  const { pending, mutate } = useDataAccess()
+  const { pending, mutate, notifyRecordSave } = useDataAccess()
   const swipe = useHorizontalSwipe({ disabled: pending, onSwipe: activateSwipeArrow })
   const query = useDataQuery(`daily:${date}`, api => api.getDaily(date))
   const [actionError, setActionError] = useState('')
@@ -56,7 +56,7 @@ export default function Daily({ go, date, changeDate, openRecord, openPatchNotes
   }
   const toggleMemo = async (id: string) => {
     setActionError('')
-    try { await mutate(api => api.completeMemo(date.slice(0, 7), id, date)) } catch (error) { setActionError(errorMessage(error)) }
+    try { await mutate(api => api.completeMemo(date.slice(0, 7), id, date)); notifyRecordSave(true) } catch (error) { notifyRecordSave(false); setActionError(errorMessage(error)) }
   }
   const adjacentDate = (offset: number) => {
     const next = new Date(date + 'T12:00:00')

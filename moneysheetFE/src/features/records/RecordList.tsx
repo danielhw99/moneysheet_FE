@@ -24,7 +24,7 @@ export default function RecordList({ kind, go, date, changeDate, initialEntry, o
   initialEntry?: RecordEntry; onCloseEntry?: () => void;
   kind: ListKind; go: (s: Screen) => void; date: string; changeDate: (date: string) => void;
 }) {
-  const { pending, mutate } = useDataAccess()
+  const { pending, mutate, notifyRecordSave } = useDataAccess()
   const [listEditing, setEditing] = useState<Readonly<MoneyRecord> | 'new' | null>(null)
   const [continuation, setContinuation] = useState<{ seed: RecordContinuation; version: number } | null>(null)
   const entry = initialEntry && continuation ? 'new' : initialEntry
@@ -59,8 +59,8 @@ export default function RecordList({ kind, go, date, changeDate, initialEntry, o
   }
   const toggleMemo = async (item: Readonly<MoneyRecord>) => {
     setActionError('')
-    try { await mutate(api => item.completedOn === date ? api.cancelMemoCompletion(month, item.id) : api.completeMemo(month, item.id, date)) }
-    catch (error) { setActionError(errorMessage(error)) }
+    try { await mutate(api => item.completedOn === date ? api.cancelMemoCompletion(month, item.id) : api.completeMemo(month, item.id, date)); notifyRecordSave(true) }
+    catch (error) { notifyRecordSave(false); setActionError(errorMessage(error)) }
   }
   return <main ref={transitionRef} className={`detail-shell records-detail ${showingEditor ? 'is-editing' : ''}`} data-record-tone={recordTone}>
     <Header title={showingEditor ? `${cfg.title} ${initialEntry === 'new' || editing === 'new' ? '추가' : '편집'}` : cfg.title} onBack={() => { if (!pending) showingEditor ? finish() : go(monthly ? 'monthly' : 'daily') }} />
