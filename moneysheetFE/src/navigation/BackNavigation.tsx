@@ -63,6 +63,8 @@ export function BackNavigation({children,root,busy,onHome,beforeExit}:{children:
    const dialogs=document.querySelectorAll<HTMLDialogElement>('dialog[open]')
    const dialog=dialogs.item(dialogs.length-1)
    if(dialog){const cancel=new Event('cancel',{cancelable:true});if(dialog.dispatchEvent(cancel))dialog.close();return}
+   // Android system Back must never simulate an in-app header click.
+   if(/Android/i.test(navigator.userAgent)){setExitOpen(true);return}
    const menu=document.querySelector<HTMLElement>('.app-settings-dropdown, .home-quick-options')
    if(menu){menu.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));return}
    const header=Array.from(document.querySelectorAll<HTMLButtonElement>('button[aria-label="뒤로가기"], button[data-back-navigation]')).find(button=>!button.closest('[hidden], [inert]'))
@@ -95,7 +97,7 @@ export function BackNavigation({children,root,busy,onHome,beforeExit}:{children:
  return <Context.Provider value={value}><NavigationContext.Provider value={request}><ExitContext.Provider value={()=>{if(!busy&&!leaving.current)request(()=>setExitOpen(true))}}>{children}
   {notice && <p className="exit-notice" role="status">{notice} <button type="button" className="text-button" onClick={()=>{leaving.current=false;setNotice('');resumeNative.current?.()}}>계속 사용</button></p>}
   <FeedbackDialog open={!!leaveAction} confirmDisabled={busy} mode="confirm" title="작성 중인 내용이 있어요" description="저장하지 않은 변경사항은 사라집니다. 나가시겠어요?" cancelLabel="계속 작성" confirmLabel="나가기" onClose={()=>setLeaveAction(null)} onConfirm={()=>leaveAction?.()}/>
-  <FeedbackDialog open={exitOpen} confirmDisabled={busy} mode="confirm" title="Moneysheet를 정말 나가겠습니까?" description="" cancelLabel="계속 사용" confirmLabel="종료" onClose={()=>setExitOpen(false)} onConfirm={async()=>{
+  <FeedbackDialog open={exitOpen} confirmDisabled={busy} mode="confirm" title="Moneysheet를 정말 나가겠습니까?" description={dirty.current.size ? "저장하지 않은 변경사항은 사라집니다." : ""} cancelLabel="계속 사용" confirmLabel="종료" onClose={()=>setExitOpen(false)} onConfirm={async()=>{
    if(current.current.busy || leaving.current)return
    if(beforeExit && !await beforeExit())throw new Error('Google 가입을 취소하지 못했어요. 다시 시도해 주세요.')
    if(leaving.current)return

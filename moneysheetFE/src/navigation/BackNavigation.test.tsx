@@ -14,6 +14,19 @@ it('asks before leaving the home screen and cancellation retains the app',()=>{
 it('uses the current screen back button instead of exiting',()=>{
  const move=vi.fn();render(<BackNavigation root={false} busy={false} onHome={vi.fn()}><button aria-label="뒤로가기" onClick={move}>뒤로</button></BackNavigation>);back();expect(move).toHaveBeenCalledOnce()
 })
+it('keeps unsaved edits on Android history Back with a single exit prompt',()=>{
+ const ua=vi.spyOn(navigator,'userAgent','get').mockReturnValue('Android')
+ const home=vi.fn()
+ try{
+  render(<BackNavigation root={false} busy={false} onHome={home}><Editor/><input defaultValue="draft"/></BackNavigation>)
+  back()
+  expect(screen.getByRole('dialog',{name:'Moneysheet를 정말 나가겠습니까?'})).toHaveTextContent('저장하지 않은 변경사항')
+  expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button',{name:'계속 사용'}))
+  expect(screen.getByRole('textbox')).toHaveValue('draft')
+  expect(home).not.toHaveBeenCalled()
+ }finally{ua.mockRestore()}
+})
 it('closes the top dialog first without leaving the screen',()=>{
  const home=vi.fn(),cancel=vi.fn((event:Event)=>event.preventDefault())
  render(<BackNavigation root busy={false} onHome={home}><dialog open ref={node=>{node?.addEventListener('cancel',cancel)}}>선택창</dialog></BackNavigation>);back()
@@ -66,10 +79,11 @@ it('uses native Android close signals without inserting a history guard',async()
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
  }finally{vi.unstubAllGlobals()}
 })
-it('rearms native Back after cancelling exit and keeps lower-screen navigation',async()=>{
+it('separates Android native Back from header navigation after cancelling exit',async()=>{
  const instances:EventTarget[]=[]
  class Watcher extends EventTarget {destroy=vi.fn();constructor(){super();instances.push(this)}}
  vi.stubGlobal('CloseWatcher',Watcher);vi.stubGlobal('matchMedia',vi.fn(()=>({matches:true})))
+ const ua=vi.spyOn(navigator,'userAgent','get').mockReturnValue('Android')
  const move=vi.fn()
  try{
   const view=render(<BackNavigation root busy={false} onHome={vi.fn()}>홈</BackNavigation>)
@@ -77,9 +91,13 @@ it('rearms native Back after cancelling exit and keeps lower-screen navigation',
   await act(async()=>fireEvent.click(screen.getByRole('button',{name:'계속 사용'})))
   view.rerender(<BackNavigation root={false} busy={false} onHome={vi.fn()}><button aria-label="뒤로가기" onClick={move}>뒤로</button></BackNavigation>)
   await act(async()=>instances.at(-1)!.dispatchEvent(new Event('close')))
+  expect(move).not.toHaveBeenCalled()
+  expect(screen.getByRole('dialog',{name:'Moneysheet를 정말 나가겠습니까?'})).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button',{name:'계속 사용'}))
+  fireEvent.click(screen.getByRole('button',{name:'뒤로가기'}))
   expect(move).toHaveBeenCalledOnce()
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
- }finally{vi.unstubAllGlobals()}
+ }finally{ua.mockRestore();vi.unstubAllGlobals()}
 })
 
 it('does not trap Back or reopen exit confirmation after a refused native close',async()=>{
