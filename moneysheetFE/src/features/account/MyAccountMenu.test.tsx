@@ -2,20 +2,23 @@ import {mockDialog} from '../../test/mockDialog'
 
 import {render,screen,fireEvent,act,within} from '@testing-library/react'
 import {it,expect,vi,beforeEach} from 'vitest'
+import {ApiError} from '../../api/httpClient'
 import MyAccountMenu from './MyAccountMenu'
-const state=vi.hoisted(()=>({busy:false,logout:vi.fn()}))
+const state=vi.hoisted(()=>({busy:false,logout:vi.fn(),logoutAll:vi.fn(),retry:vi.fn()}))
 vi.mock('../auth/AuthProvider',()=>({useAuth:()=>state,authErrorMessage:()=> '로그아웃 실패'}))
 vi.mock('./AccountManagement',()=>({default:({onClose}:{onClose:()=>void})=><div role="dialog" aria-label="탈퇴"><button onClick={onClose}>취소</button></div>}))
 mockDialog()
-beforeEach(()=>{state.busy=false;state.logout.mockReset().mockResolvedValue(undefined)})
+beforeEach(()=>{state.busy=false;state.logout.mockReset().mockResolvedValue(undefined);state.logoutAll.mockReset().mockResolvedValue(undefined);state.retry.mockReset()})
 it('opens three entries, moves keyboard focus, closes and restores the trigger',()=>{
  render(<MyAccountMenu/>)
  const trigger=screen.getByRole('button',{name:'계정 메뉴'})
  fireEvent.click(trigger)
  const logout=screen.getByRole('menuitem',{name:'로그아웃'})
  expect(logout).toHaveFocus()
- expect(screen.getByRole('menuitem',{name:'모든 기기에서 로그아웃'})).toBeDisabled()
+ expect(screen.getByRole('menuitem',{name:'모든 기기에서 로그아웃'})).toBeEnabled()
  fireEvent.keyDown(logout,{key:'ArrowDown'})
+ expect(screen.getByRole('menuitem',{name:'모든 기기에서 로그아웃'})).toHaveFocus()
+ fireEvent.keyDown(screen.getByRole('menu'),{key:'ArrowDown'})
  const deletion=screen.getByRole('menuitem',{name:'탈퇴 및 계정 삭제'})
  expect(deletion).toHaveFocus()
  fireEvent.keyDown(deletion,{key:'Escape'})
@@ -66,4 +69,35 @@ it('prevents duplicate logout and cancellation while the confirmation request is
  expect(state.logout).toHaveBeenCalledOnce();expect(dialog).toBeInTheDocument()
  await act(async()=>done())
  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
+it('confirms all-device logout separately and cancels without calling either API',()=>{
+ render(<MyAccountMenu/>)
+ fireEvent.click(screen.getByRole('button',{name:'계정 메뉴'}));fireEvent.click(screen.getByRole('menuitem',{name:'모든 기기에서 로그아웃'}))
+ expect(screen.getByRole('dialog',{name:'모든 기기에서 로그아웃 하시겠습니까?'})).toHaveTextContent('현재 기기를 포함한')
+ fireEvent.click(screen.getByRole('button',{name:'취소'}))
+ expect(state.logoutAll).not.toHaveBeenCalled();expect(state.logout).not.toHaveBeenCalled()
+ expect(screen.getByRole('button',{name:'계정 메뉴'})).toHaveFocus()
+})
+it('blocks duplicate all-device logout and permits explicit retry after failure',async()=>{
+ let fail!:(error:Error)=>void
+ state.logoutAll.mockReturnValueOnce(new Promise<void>((_,reject)=>{fail=reject})).mockResolvedValueOnce(undefined)
+ render(<MyAccountMenu/>)
+ fireEvent.click(screen.getByRole('button',{name:'계정 메뉴'}));fireEvent.click(screen.getByRole('menuitem',{name:'모든 기기에서 로그아웃'}))
+ const dialog=screen.getByRole('dialog'),confirm=within(dialog).getByRole('button',{name:'모든 기기 로그아웃'})
+ fireEvent.click(confirm);fireEvent.click(confirm);fireEvent(dialog,new Event('cancel',{cancelable:true}))
+ expect(state.logoutAll).toHaveBeenCalledOnce();expect(dialog).toBeInTheDocument()
+ await act(async()=>fail(new Error('offline')))
+ expect(screen.getByRole('alert')).toBeInTheDocument()
+ fireEvent.click(confirm);await act(async()=>{})
+ expect(state.logoutAll).toHaveBeenCalledTimes(2);expect(state.logout).not.toHaveBeenCalled()
+ expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+it('offers explicit session revalidation for a rejected authenticated request',async()=>{
+ state.logoutAll.mockRejectedValue(new ApiError(401,'UNAUTHENTICATED','expired'))
+ render(<MyAccountMenu/>)
+ fireEvent.click(screen.getByRole('button',{name:'계정 메뉴'}));fireEvent.click(screen.getByRole('menuitem',{name:'모든 기기에서 로그아웃'}))
+ fireEvent.click(screen.getByRole('button',{name:'모든 기기 로그아웃'}))
+ fireEvent.click(await screen.findByRole('button',{name:'로그인 상태 다시 확인'}))
+ expect(state.retry).toHaveBeenCalledOnce()
 })
