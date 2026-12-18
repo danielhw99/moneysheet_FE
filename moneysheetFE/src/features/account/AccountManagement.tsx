@@ -36,7 +36,6 @@ function AccountDialog({ mode, close }: { mode: 'password' | 'deletion'; close: 
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmation, setConfirmation] = useState('')
-  const [agreed, setAgreed] = useState(false)
   const [failure, setFailure] = useState('')
   useEffect(() => {
     const dialog = element.current
@@ -46,7 +45,7 @@ function AccountDialog({ mode, close }: { mode: 'password' | 'deletion'; close: 
   }, [])
   const isPassword = mode === 'password'
   const valid = length(currentPassword) >= 1 && length(currentPassword) <= 128 && (isPassword
-    ? length(newPassword) >= 10 && length(newPassword) <= 20 && newPassword === confirmation : agreed)
+    ? length(newPassword) >= 10 && length(newPassword) <= 20 && newPassword === confirmation : true)
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
     if (!valid || auth.busy || saving.current) return
@@ -57,7 +56,7 @@ function AccountDialog({ mode, close }: { mode: 'password' | 'deletion'; close: 
   }
   return <dialog ref={element} className="guide-dialog account-dialog" aria-labelledby="account-dialog-title" aria-describedby="account-dialog-description" onCancel={event => { event.preventDefault(); if (!auth.busy) close() }}>
     <h2 id="account-dialog-title">{isPassword ? '비밀번호 변경' : '회원 탈퇴'}</h2>
-    <p id="account-dialog-description">{isPassword ? '변경하면 모든 기기에서 로그아웃됩니다. 새 비밀번호로 다시 로그인해 주세요.' : '계정과 모든 예산·내역·메모가 즉시 삭제되며 복구할 수 없습니다.'}</p>
+    <p id="account-dialog-description">{isPassword ? '변경하면 모든 기기에서 로그아웃됩니다. 새 비밀번호로 다시 로그인해 주세요.' : '정말로 탈퇴하시겠습니까?'}</p>
     <form onSubmit={submit} noValidate aria-busy={auth.busy}>
       <label className="field"><span>현재 비밀번호</span><ClearableInput autoFocus type="password" autoComplete="current-password" value={currentPassword} disabled={auth.busy} onChange={event => { setCurrentPassword(event.target.value); setFailure('') }}  onClear={()=>{ setCurrentPassword(''); setFailure('') }}/></label>
       {isPassword ? <>
@@ -65,10 +64,10 @@ function AccountDialog({ mode, close }: { mode: 'password' | 'deletion'; close: 
         <p className="form-help">10~20자로 입력해 주세요. 공백도 비밀번호에 포함됩니다.</p>
         <label className="field"><span>새 비밀번호 확인</span><ClearableInput type="password" autoComplete="new-password" value={confirmation} disabled={auth.busy} onChange={event => { setConfirmation(event.target.value); setFailure('') }}  onClear={()=>{ setConfirmation(''); setFailure('') }}/></label>
         {confirmation && newPassword !== confirmation && <p className="field-error">새 비밀번호가 일치하지 않아요.</p>}
-      </> : <label className="account-confirm"><input type="checkbox" checked={agreed} disabled={auth.busy} onChange={event => setAgreed(event.target.checked)} />모든 데이터가 삭제됨을 확인했습니다.</label>}
+      </> : null}
       {failure && <p role="alert" className="field-error">{failure}</p>}
-      <button type="submit" className={`primary-button ${isPassword ? '' : 'feedback-dialog-danger'}`} disabled={!valid || auth.busy}>{isPassword ? '비밀번호 변경하기' : '탈퇴하기'}</button>
-      <button type="button" className="secondary-button" disabled={auth.busy} onClick={close}>취소</button>
+      <div className="google-deletion-actions"><button type="submit" className={`primary-button ${isPassword ? '' : 'feedback-dialog-danger'}`} disabled={!valid || auth.busy}>{isPassword ? '비밀번호 변경하기' : '회원 탈퇴'}</button>
+      <button type="button" className="secondary-button" disabled={auth.busy} onClick={close}>취소</button></div>
     </form>
   </dialog>
 }

@@ -61,7 +61,7 @@ for(const purpose of ['link','reauth','cancel'] as const){
    else {
     const dialog=page.getByRole('dialog',{name:'회원 탈퇴',exact:true})
     const remove=dialog.getByRole('button',{name:'Google 계정 회원 탈퇴',exact:true})
-    await expect(remove).toBeDisabled()
+    await expect(remove).toBeEnabled()
     const bounds=await remove.boundingBox(),close=await dialog.getByRole('button',{name:'닫기',exact:true}).boundingBox()
     expect(bounds!.x).toBeGreaterThan(close!.x)
     expect(Math.abs(bounds!.y+bounds!.height-close!.y-close!.height)).toBeLessThan(4)

@@ -615,3 +615,5 @@ button.account-method-row { cursor:pointer; }
 .google-deletion-question { margin: 24px 0 0; line-height: 1.6; }
 .prototype .google-deletion-actions .google-deletion-submit { min-height: 44px; padding: 10px 18px; border: 0; border-radius: 999px; background: #c23838; color: #fff; font: inherit; font-weight: 600; box-shadow: none; }
 .prototype .google-deletion-actions .google-deletion-submit:disabled { opacity: .5; }
+
+.account-dialog form > .google-deletion-actions > .secondary-button { order:-1; }
