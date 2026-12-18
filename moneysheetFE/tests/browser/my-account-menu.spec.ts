@@ -7,7 +7,7 @@ test('MY account menu fits small screens and preserves cancellation and account 
  await page.addInitScript(id=>localStorage.setItem('moneysheet:onboarding:v1:'+id,'done'),profile.id)
  await page.route('**/api/v{1,2}/**',async route=>{
   const req=route.request()
-  if(req.method()!=='GET'&&/\/(?:logout(?:-all)?|deletion|google-deletion)$/.test(new URL(req.url()).pathname))writes++
+  if(req.method()!=='GET'&&/\/(?:logout(?:-all)?|deletion|confirmed-deletion|google-deletion)$/.test(new URL(req.url()).pathname))writes++
   if(req.url().endsWith('/auth/google/status'))return route.fulfill({json:{enabled:false,status:'idle',email:null,emailVerificationRequired:false}})
   const r=financeResponse(req.url());return route.fulfill({status:r.status,contentType:'application/json',body:await r.text()})
  })

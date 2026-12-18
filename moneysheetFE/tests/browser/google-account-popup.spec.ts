@@ -12,7 +12,7 @@ for(const purpose of ['link','reauth','cancel'] as const){
    if(path.endsWith('/authentication-methods'))return route.fulfill({json:{userId:profile.id,passwordEnabled:purpose!=='reauth',googleLinked:purpose==='reauth'||returned,googleEmail:purpose==='reauth'||returned?'test@example.com':null}})
    if(path.endsWith('/google/start')){starts++;expect(route.request().postDataJSON()).toMatchObject({purpose:purpose==='reauth'?'reauth':'link'});return route.fulfill({json:{authorizationUrl:'/api/v1/auth/google/authorization/google'}})}
    if(path.endsWith('/google/cancel')){cancels++;return route.fulfill({status:204,body:''})}
-   if(path.endsWith('/google-deletion')){deletions++;return route.fulfill({status:204,body:''})}
+   if(path.endsWith('/google-deletion')||path.endsWith('/confirmed-deletion')){deletions++;return route.fulfill({status:204,body:''})}
    if(path.endsWith('/authorization/google'))return route.fulfill({contentType:'text/html',body:'<meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;display:grid;place-items:center;min-height:100vh}button{min-width:160px;min-height:48px}</style><button id="complete">Google確認</button><script>document.querySelector("button").onclick=()=>location.replace("/?google=account")</script>'})
    const response=financeResponse(route.request().url());return route.fulfill({status:response.status,contentType:'application/json',body:await response.text()})
   })
@@ -21,7 +21,7 @@ for(const purpose of ['link','reauth','cancel'] as const){
    await page.getByRole('button',{name:'계정 메뉴'}).tap();await page.getByRole('menuitem',{name:'탈퇴 및 계정 삭제'}).tap()
    const dialog=page.getByRole('dialog',{name:'회원 탈퇴',exact:true})
    await expect(dialog.locator('p.form-help')).toHaveCount(0)
-   await expect(dialog.getByText('정말로 탈퇴하시겠습니까?',{exact:true})).toBeVisible()
+   await expect(dialog.getByText('탈퇴하시겠습니까?',{exact:true})).toBeVisible()
    await expect(dialog.getByRole('button',{name:'회원 탈퇴',exact:true}).locator('svg')).toHaveCount(0)
    await expect(dialog.getByRole('button',{name:'닫기',exact:true})).toHaveCount(0)
    await page.setViewportSize({width:320,height:700})
@@ -38,14 +38,11 @@ for(const purpose of ['link','reauth','cancel'] as const){
   const popups:unknown[]=[];page.on('popup',value=>popups.push(value))
   let popup:typeof page
   if(purpose==='reauth'){
-   await page.getByRole('button',{name:'회원 탈퇴',exact:true}).tap()
-   const sheet=page.getByRole('dialog',{name:'Google 본인 확인',exact:true})
-   await expect(sheet).toBeVisible()
-   const account=sheet.getByRole('button',{name:'본인 확인할 Google 계정 test@example.com'})
-   await expect(account).toContainText(profile.nickname);expect(starts).toBe(0);expect(popups).toHaveLength(0)
-   await account.tap();popup=page
-   await expect(page.locator('#complete')).toBeVisible()
-   expect(popups).toHaveLength(0);await expect(sheet).toHaveCount(0)
+   await page.getByRole('button',{name:'취소',exact:true}).tap()
+   expect(starts).toBe(0);expect(deletions).toBe(0);expect(popups).toHaveLength(0)
+   // An older client may still return from a previously started reauthentication.
+   popup=page
+   await page.goto('/api/v1/auth/google/authorization/google')
   }else{
    const opened=page.waitForEvent('popup')
    await page.getByRole('button',{name:'확인 후 Google로 이동'}).tap()
@@ -69,6 +66,6 @@ for(const purpose of ['link','reauth','cancel'] as const){
     await expect(dialog.locator('.google-deletion-actions').getByRole('button').last()).toHaveText('Google 계정 회원 탈퇴')
    }
   }
-  expect(starts).toBe(1);expect(deletions).toBe(0);expect(new URL(page.url()).pathname).toBe('/')
+  expect(starts).toBe(purpose==='reauth'?0:1);expect(deletions).toBe(0);expect(new URL(page.url()).pathname).toBe('/')
  })
 }

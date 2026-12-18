@@ -4,11 +4,10 @@ import {render,screen,fireEvent,act,within} from '@testing-library/react'
 import {it,expect,vi,beforeEach} from 'vitest'
 import {ApiError} from '../../api/httpClient'
 import MyAccountMenu from './MyAccountMenu'
-const state=vi.hoisted(()=>({busy:false,logout:vi.fn(),logoutAll:vi.fn(),retry:vi.fn()}))
+const state=vi.hoisted(()=>({busy:false,profile:{id:"7"},deleteAccount:vi.fn(),logout:vi.fn(),logoutAll:vi.fn(),retry:vi.fn()}))
 vi.mock('../auth/AuthProvider',()=>({useAuth:()=>state,authErrorMessage:()=> '로그아웃 실패'}))
-vi.mock('./AccountManagement',()=>({default:({onClose}:{onClose:()=>void})=><div role="dialog" aria-label="탈퇴"><button onClick={onClose}>취소</button></div>}))
 mockDialog()
-beforeEach(()=>{state.busy=false;state.logout.mockReset().mockResolvedValue(undefined);state.logoutAll.mockReset().mockResolvedValue(undefined);state.retry.mockReset()})
+beforeEach(()=>{state.busy=false;state.deleteAccount.mockReset();state.logout.mockReset().mockResolvedValue(undefined);state.logoutAll.mockReset().mockResolvedValue(undefined);state.retry.mockReset()})
 it('opens three entries, moves keyboard focus, closes and restores the trigger',()=>{
  render(<MyAccountMenu/>)
  const trigger=screen.getByRole('button',{name:'계정 메뉴'})
@@ -29,7 +28,7 @@ it('opens existing deletion only on selection and asks before logout',()=>{
  render(<MyAccountMenu/>)
  fireEvent.click(screen.getByRole('button',{name:'계정 메뉴'}))
  fireEvent.click(screen.getByRole('menuitem',{name:'탈퇴 및 계정 삭제'}))
- expect(screen.getByRole('dialog',{name:'탈퇴'})).toBeInTheDocument();expect(state.logout).not.toHaveBeenCalled()
+ expect(screen.getByRole('dialog',{name:'회원 탈퇴'})).toBeInTheDocument();expect(state.logout).not.toHaveBeenCalled()
  fireEvent.click(screen.getByText('취소'))
  expect(screen.getByRole('button',{name:'계정 메뉴'})).toHaveFocus()
  fireEvent.click(screen.getByRole('button',{name:'계정 메뉴'}))
@@ -110,4 +109,22 @@ it('discards a pending deletion when reopening the menu for another action',()=>
  fireEvent.click(trigger)
  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
  expect(screen.getByRole('menuitem',{name:'로그아웃'})).toHaveFocus()
+})
+
+it('deletes only the displayed account after one explicit confirmation and allows retry',async()=>{
+ state.deleteAccount.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(undefined)
+ render(<MyAccountMenu/>)
+ fireEvent.click(screen.getByRole('button',{name:'계정 메뉴'}))
+ fireEvent.click(screen.getByRole('menuitem',{name:'탈퇴 및 계정 삭제'}))
+ expect(screen.getByText('탈퇴하시겠습니까?')).toBeVisible()
+ expect(screen.queryByLabelText('현재 비밀번호')).toBeNull()
+ expect(state.deleteAccount).not.toHaveBeenCalled()
+ const confirm=screen.getByRole('button',{name:'회원 탈퇴'})
+ fireEvent.click(confirm);fireEvent.click(confirm)
+ await screen.findByRole('alert')
+ expect(state.deleteAccount).toHaveBeenCalledOnce()
+ expect(state.deleteAccount).toHaveBeenCalledWith({expectedUserId:'7'})
+ fireEvent.click(confirm);await act(async()=>{})
+ expect(state.deleteAccount).toHaveBeenCalledTimes(2)
+ expect(screen.queryByRole('dialog')).toBeNull()
 })

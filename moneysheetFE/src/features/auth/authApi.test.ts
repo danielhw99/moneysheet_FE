@@ -186,3 +186,18 @@ it('does not announce unauthorized or restore a session on failed logout-all',as
  expect(unauthorized).not.toHaveBeenCalled()
  expect(fetcher.mock.calls.map(call=>call[0])).not.toContain('/api/v1/auth/session')
 })
+
+it('sends displayed account ID and CSRF without a password for confirmed deletion',async()=>{
+ const fetcher=vi.fn().mockResolvedValueOnce(json({token:'csrf',headerName:'X-CSRF-TOKEN'})).mockResolvedValueOnce(new Response(null,{status:204}))
+ const api=createAuthApi(createHttpClient({fetcher}))
+ await api.deleteAccount({expectedUserId:'7'})
+ const [url,options]=fetcher.mock.calls[1]!
+ expect(url).toBe('/api/v1/me/confirmed-deletion')
+ expect(JSON.parse(options.body)).toEqual({expectedUserId:'7'})
+ expect(options.headers.get('X-CSRF-TOKEN')).toBe('csrf')
+})
+it('rejects a successful status containing an unexpected deletion body',async()=>{
+ const fetcher=vi.fn().mockResolvedValueOnce(json({token:'csrf',headerName:'X-CSRF-TOKEN'})).mockResolvedValueOnce(json({success:true}))
+ const api=createAuthApi(createHttpClient({fetcher}))
+ await expect(api.deleteAccount({expectedUserId:'7'})).rejects.toMatchObject({code:'PROTOCOL'})
+})

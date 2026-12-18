@@ -25,7 +25,7 @@ type AuthState = {
   updateProfile: (input: { nickname: string }) => Promise<void>;
   uploadAvatar: (file: File) => Promise<void>; deleteAvatar: () => Promise<void>;
   changePassword: (input: { currentPassword: string; newPassword: string }) => Promise<void>;
-  deleteAccount: (input: { currentPassword: string }) => Promise<void>;
+  deleteAccount: (input: { currentPassword: string } | { expectedUserId: string }) => Promise<void>;
   completeAccountDeletion: () => void;
   logoutAll: () => Promise<void>;
   login: (input: LoginInput) => Promise<void>; signup: (input: SignupInput, avatar?:File) => Promise<void>; logout: (message?:string) => Promise<void>;
