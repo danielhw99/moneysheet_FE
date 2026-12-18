@@ -28,6 +28,15 @@ test('MY account menu fits small screens and preserves cancellation and account 
   await expect(dialog).toHaveCount(0);await expect(trigger).toBeFocused()
  }
  expect(writes).toBe(0)
+ await page.getByRole('button',{name:'프로필 설정',exact:true}).tap()
+ await expect(page.getByRole('button',{name:'앱 설정',exact:true})).toHaveCount(0)
+ await trigger.tap();await expect(page.getByRole('menuitem')).toHaveCount(3)
+ await page.getByRole('menuitem',{name:'로그아웃',exact:true}).tap()
+ const profileLogout=page.getByRole('dialog',{name:'정말로 로그아웃 하시겠습니까?'})
+ await profileLogout.getByRole('button',{name:'취소',exact:true}).tap()
+ await expect(trigger).toBeFocused()
+ await expect(page.getByRole('button',{name:'닉네임 수정',exact:true})).toBeVisible()
+ await page.getByRole('button',{name:'뒤로가기',exact:true}).tap()
  await page.getByRole('button',{name:'계정관리',exact:true}).tap()
  await expect(page.getByRole('button',{name:'비밀번호 변경',exact:true})).toBeVisible()
  await expect(page.getByRole('button',{name:'앱 설정',exact:true})).toHaveCount(0)
@@ -39,6 +48,18 @@ test('MY account menu fits small screens and preserves cancellation and account 
  await trigger.tap();await expect(page.getByRole('menuitem')).toHaveCount(3)
  await page.screenshot({path:'test-results/my-settings-account-menu.png'})
  await expect(page.getByRole('button',{name:'회원 탈퇴',exact:true})).toHaveCount(0)
+ await trigger.tap()
+ for(const label of ['화면 설정','서비스 약관','앱 정보']){
+  await page.getByRole('button',{name:label,exact:true}).tap()
+  await expect(page.getByRole('button',{name:'앱 설정',exact:true})).toHaveCount(0)
+  await trigger.tap();await expect(page.getByRole('menuitem')).toHaveCount(3)
+  await page.getByRole('menuitem',{name:'로그아웃',exact:true}).tap()
+  const confirm=page.getByRole('dialog',{name:'정말로 로그아웃 하시겠습니까?'})
+  await expect(confirm).toBeVisible();await confirm.getByRole('button',{name:'취소',exact:true}).tap()
+  await expect(trigger).toBeFocused()
+  await page.getByRole('button',{name:'뒤로가기',exact:true}).tap()
+ }
+ expect(writes).toBe(0)
 })
 
 test('logout confirmation preserves cancellations, retries failure and ends the local session on success',async({page})=>{

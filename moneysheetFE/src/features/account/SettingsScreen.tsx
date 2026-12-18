@@ -14,7 +14,7 @@ export default function SimpleSettings({ type, go, busy = false, accountMenu }: 
   const [legal,setLegal] = useState<LegalDocumentKind|null>(null)
   if (type === 'display-settings') return (
     <main className="detail-shell settings-screen">
-      <Header title="화면 설정" onBack={() => go('settings')} />
+      <Header title="화면 설정" onBack={() => go('settings')} right={accountMenu}/>
       <div className="settings-menu display-settings-sections">
         <fieldset className="theme-settings">
           <legend>화면 모드</legend>
@@ -31,7 +31,7 @@ export default function SimpleSettings({ type, go, busy = false, accountMenu }: 
   )
   if (type === 'service-terms' || type === 'app-version') return (
     <main className="detail-shell settings-screen">
-      <Header title={type === 'service-terms' ? '서비스 약관' : '앱 정보'} onBack={() => go('settings')} />
+      <Header title={type === 'service-terms' ? '서비스 약관' : '앱 정보'} onBack={() => go('settings')} right={accountMenu}/>
       {type === 'service-terms' ? <div className="menu-list settings-menu">
         <button type="button" onClick={()=>setLegal('terms')}><span>이용약관</span><Icon name="chevron" /></button>
         <button type="button" onClick={()=>setLegal('privacy')}><span>개인정보처리방침</span><Icon name="chevron" /></button>
