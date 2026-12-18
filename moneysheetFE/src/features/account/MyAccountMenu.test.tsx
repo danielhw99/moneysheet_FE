@@ -128,3 +128,18 @@ it('deletes only the displayed account after one explicit confirmation and allow
  expect(state.deleteAccount).toHaveBeenCalledTimes(2)
  expect(screen.queryByRole('dialog')).toBeNull()
 })
+
+it('sends the account confirmed by the all-device logout dialog and blocks an observed account switch',async()=>{
+ const view=render(<MyAccountMenu/>)
+ fireEvent.click(screen.getByRole('button',{name:'계정 메뉴'}))
+ fireEvent.click(screen.getByRole('menuitem',{name:'모든 기기에서 로그아웃'}))
+ fireEvent.click(screen.getByRole('button',{name:'모든 기기 로그아웃'}))
+ await act(async()=>{})
+ expect(state.logoutAll).toHaveBeenCalledWith('7')
+ fireEvent.click(screen.getByRole('button',{name:'계정 메뉴'}))
+ fireEvent.click(screen.getByRole('menuitem',{name:'모든 기기에서 로그아웃'}))
+ try{
+  state.profile={id:'8'};view.rerender(<MyAccountMenu/>)
+  expect(screen.getByRole('button',{name:'모든 기기 로그아웃'})).toBeDisabled()
+ }finally{state.profile={id:'7'}}
+})

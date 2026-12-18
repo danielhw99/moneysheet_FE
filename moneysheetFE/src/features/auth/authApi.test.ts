@@ -201,3 +201,11 @@ it('rejects a successful status containing an unexpected deletion body',async()=
  const api=createAuthApi(createHttpClient({fetcher}))
  await expect(api.deleteAccount({expectedUserId:'7'})).rejects.toMatchObject({code:'PROTOCOL'})
 })
+
+it('binds all-device logout to the displayed user ID',async()=>{
+ const fetcher=vi.fn().mockResolvedValueOnce(json({token:'csrf',headerName:'X-CSRF-TOKEN'})).mockResolvedValueOnce(new Response(null,{status:204}))
+ const api=createAuthApi(createHttpClient({fetcher}))
+ await api.logoutAll('7')
+ expect(fetcher.mock.calls[1][0]).toBe('/api/v1/auth/logout-all-confirmed')
+ expect(JSON.parse(fetcher.mock.calls[1][1].body)).toEqual({expectedUserId:'7'})
+})

@@ -106,9 +106,9 @@ export function createAuthApi(client: HttpClient = httpClient) {
       client.invalidateCsrf()
     },
     async logout() { await settleRestore(); await client.post<void>('/auth/logout', undefined, { notifyUnauthorized: false }); client.invalidateCsrf() },
-    async logoutAll() {
+    async logoutAll(expectedUserId?:string) {
       await settleRestore()
-      const result = await client.post<void>('/auth/logout-all', undefined, { notifyUnauthorized: false })
+      const result = await client.post<void>(expectedUserId?'/auth/logout-all-confirmed':'/auth/logout-all', expectedUserId?{expectedUserId}:undefined, { notifyUnauthorized: false })
       if (result !== undefined) throw new ApiError(0, 'PROTOCOL', '전체 로그아웃 응답을 확인하지 못했어요.')
       client.invalidateCsrf()
     },

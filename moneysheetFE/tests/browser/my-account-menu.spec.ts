@@ -104,7 +104,7 @@ test('all-device logout retries CSRF failure and the second session expires on i
   await client.route('**/api/v{1,2}/**',async route=>{
    const req=route.request(),path=new URL(req.url()).pathname
    if(path.endsWith('/auth/session'))restores++
-   if(path.endsWith('/auth/logout-all')){
+   if(path.endsWith('/auth/logout-all-confirmed')){
     attempts++;requests.push({body:req.postData(),csrf:req.headers()['x-csrf-token']})
     if(attempts===1)return route.fulfill({status:403,json:{code:'CSRF_INVALID',message:'stale'}})
     invalidated=true;return route.fulfill({status:204})
@@ -135,7 +135,7 @@ test('all-device logout retries CSRF failure and the second session expires on i
   await dialog.getByRole('button',{name:'모든 기기 로그아웃'}).tap()
   await expect(page.getByRole('button',{name:'로그인',exact:true})).toBeVisible()
   expect(restores).toBe(before)
-  expect(attempts).toBe(2);for(const req of requests){expect(req.body).toBeNull();expect(req.csrf).toBeTruthy()}
+  expect(attempts).toBe(2);for(const req of requests){expect(JSON.parse(req.body!)).toEqual({expectedUserId:profile.id});expect(req.csrf).toBeTruthy()}
   await other.evaluate(()=>window.dispatchEvent(new Event('focus')))
   await expect(other.getByRole('button',{name:'로그인',exact:true})).toBeVisible()
  }finally{await otherContext.close()}
