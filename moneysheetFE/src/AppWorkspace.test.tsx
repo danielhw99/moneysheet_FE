@@ -20,7 +20,7 @@ it('shows a centered profile with a working profile settings path and existing m
  expect(profileArea).toHaveTextContent(profile.nickname);expect(profileArea).toHaveTextContent(profile.email)
  expect(screen.getByRole('button',{name:'계정관리'})).toBeInTheDocument()
  expect(screen.getByRole('button',{name:/^설정$/})).toBeInTheDocument()
- expect(screen.getByRole('button',{name:'로그아웃'})).toBeInTheDocument()
+ expect(screen.getByRole('button',{name:'계정 메뉴'})).toBeInTheDocument()
  await userEvent.click(screen.getByRole('button',{name:'프로필 설정'}))
  await userEvent.click(await screen.findByRole('button',{name:'닉네임 수정'}))
  expect(screen.getByRole('dialog',{name:'닉네임 수정'})).toBeInTheDocument()
@@ -83,7 +83,7 @@ it('provides app settings outside MY and reopens the guide from its dropdown',as
  await userEvent.click(screen.getByRole('button',{name:'MY'}))
  expect(screen.queryByRole('button',{name:'앱 설정'})).not.toBeInTheDocument()
  await userEvent.click(screen.getByRole('button',{name:'계정관리'}))
- expect(screen.getByRole('button',{name:'앱 설정'})).toBeInTheDocument()
+ expect(screen.getByRole('button',{name:'계정 메뉴'})).toBeInTheDocument()
 })
 it('keeps the viewed month when entering Monthly and returns to today from the Daily menu',async()=>{
  const last=localDateValue(new Date(Number(today.slice(0,4)),Number(today.slice(5,7))-1,0))

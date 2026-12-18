@@ -101,7 +101,7 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
     try { await onDelete(); if(kind === 'transactions' || isMemo)notifyRecordDeleted() } catch (error) { if (active.current) setError(errorMessage(error)); throw error }
     finally { working.current = false; if (active.current) setSubmitting(false) }
   }
-  return <InlineCreationGroup><form className="record-form" onSubmit={event => { event.preventDefault(); void submit() }} noValidate
+  return <InlineCreationGroup><form className="record-form" onSubmit={event => { event.preventDefault(); if(composing.current&&!(event.nativeEvent as SubmitEvent).submitter)return; void submit() }} noValidate
     onCompositionStartCapture={() => { composing.current = true }} onCompositionEndCapture={() => { composing.current = false }}
     onKeyDownCapture={event => {
       if ((event.key === 'Enter' || event.code === 'Enter') && (composing.current || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229)) {

@@ -64,3 +64,8 @@ it('shows the connected account before starting reauthentication and never opens
  fireEvent.click(screen.getByText('시작'));fireEvent.click(screen.getByRole('button',{name:'본인 확인할 Google 계정 linked@example.com'}));
  await waitFor(()=>expect(navigate).toHaveBeenCalledOnce());expect(a.start).toHaveBeenCalledWith({purpose:'reauth'});expect(openGoogleLoginPopup).not.toHaveBeenCalled();expect(complete).not.toHaveBeenCalled()
 })
+
+it('retries a confirmed reauthentication request directly after a start failure',async()=>{
+ const a=api(),navigate=vi.fn();vi.mocked(a.start).mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce('/api/v1/auth/google/authorization/google');render(<View a={a} complete={vi.fn()} purpose="reauth" account={{nickname:'테스트',email:'linked@example.com'}} navigate={navigate}/>);
+ fireEvent.click(screen.getByText('시작'));fireEvent.click(screen.getByRole('button',{name:'본인 확인할 Google 계정 linked@example.com'}));await screen.findByRole('button',{name:'다시 시도'});fireEvent.click(screen.getByRole('button',{name:'다시 시도'}));await waitFor(()=>expect(navigate).toHaveBeenCalledOnce());expect(a.start).toHaveBeenCalledTimes(2);expect(openGoogleLoginPopup).not.toHaveBeenCalled()
+})
