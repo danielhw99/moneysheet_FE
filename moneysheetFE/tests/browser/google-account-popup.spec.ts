@@ -17,10 +17,26 @@ for(const purpose of ['link','reauth','cancel'] as const){
    const response=financeResponse(route.request().url());return route.fulfill({status:response.status,contentType:'application/json',body:await response.text()})
   })
   await page.goto('/');await page.getByRole('button',{name:'MY',exact:true}).tap();await page.getByRole('button',{name:'계정관리',exact:true}).tap()
-  if(purpose==='reauth')await page.getByRole('button',{name:'회원 탈퇴',exact:true}).tap()
+  if(purpose==='reauth'){
+   await page.getByRole('button',{name:'계정 메뉴'}).tap();await page.getByRole('menuitem',{name:'탈퇴 및 계정 삭제'}).tap()
+   const dialog=page.getByRole('dialog',{name:'회원 탈퇴',exact:true})
+   await expect(dialog.locator('p.form-help')).toHaveCount(0)
+   await expect(dialog.getByText('정말로 탈퇴하시겠습니까?',{exact:true})).toBeVisible()
+   await expect(dialog.getByRole('button',{name:'회원 탈퇴',exact:true}).locator('svg')).toHaveCount(0)
+   await expect(dialog.getByRole('button',{name:'닫기',exact:true})).toHaveCount(0)
+   await page.setViewportSize({width:320,height:700})
+   for(const theme of ['light','dark','retro']){
+    await page.evaluate(theme=>{document.documentElement.dataset.theme=theme;document.documentElement.style.setProperty('--font-size-adjustment','3px')},theme)
+    const cancel=await dialog.getByRole('button',{name:'취소',exact:true}).boundingBox()
+    const confirm=await dialog.getByRole('button',{name:'회원 탈퇴',exact:true}).boundingBox()
+    expect(confirm!.x).toBeGreaterThan(cancel!.x);expect(Math.abs(confirm!.y-cancel!.y)).toBeLessThan(4)
+    expect(confirm!.x+confirm!.width).toBeLessThanOrEqual(320)
+    if(theme==='light')await page.screenshot({path:'test-results/google-deletion-verification.png'})
+   }
+  }
   else{await page.getByRole('button',{name:'Google 계정 연결',exact:true}).tap();await page.getByLabel('연결 확인 비밀번호').fill('test-password')}
   const opened=page.waitForEvent('popup')
-  await page.getByRole('button',{name:purpose==='reauth'?'회원 탈퇴를 위한 Google 확인':'확인 후 Google로 이동'}).tap()
+  await page.getByRole('button',{name:purpose==='reauth'?'회원 탈퇴':'확인 후 Google로 이동'}).tap()
   const popup=await opened
   await expect(popup.locator('#complete')).toBeVisible()
   await expect(page.getByRole('dialog',{name:'Google 로그인 중이에요'})).toBeVisible()

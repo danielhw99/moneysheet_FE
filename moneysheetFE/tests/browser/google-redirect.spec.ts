@@ -29,7 +29,7 @@ for(const kind of ['ios-login','pwa-login','ios-link','pwa-reauth'] as const){
   else{
    await page.getByRole('button',{name:'MY',exact:true}).tap();await page.getByRole('button',{name:'계정관리',exact:true}).tap()
    if(kind.endsWith('link')){await page.getByRole('button',{name:'Google 계정 연결',exact:true}).tap();await page.getByLabel('연결 확인 비밀번호').fill('test-password');await page.getByRole('button',{name:'확인 후 Google로 이동'}).tap();await expect(page.getByRole('button',{name:'Google 연결 정보'})).toBeVisible()}
-   else{await page.getByRole('button',{name:'회원 탈퇴',exact:true}).tap();await page.getByRole('button',{name:'회원 탈퇴를 위한 Google 확인'}).tap();await expect(page.getByRole('button',{name:'Google 계정 회원 탈퇴',exact:true})).toBeDisabled()}
+   else{await page.getByRole('button',{name:'계정 메뉴'}).tap();await page.getByRole('menuitem',{name:'탈퇴 및 계정 삭제'}).tap();await page.getByRole('button',{name:'회원 탈퇴',exact:true}).tap();await expect(page.getByRole('button',{name:'Google 계정 회원 탈퇴',exact:true})).toBeDisabled()}
   }
   if(kind.endsWith('login')){
    await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('moneysheet:google-accounts:v1')??'[]')[0])).toEqual(account)
