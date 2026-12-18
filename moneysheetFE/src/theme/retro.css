@@ -268,7 +268,8 @@
  box-shadow: none;
 }
 :root[data-theme="retro"] .prototype .email-login-card:focus-within {
- outline: none;
+ outline: 2px solid var(--primary);
+ outline-offset: 2px;
 }
 :root[data-theme="retro"] .prototype .email-login-card .field input:focus::placeholder {
  color: var(--primary-dark);
