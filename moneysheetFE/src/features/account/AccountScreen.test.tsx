@@ -39,3 +39,10 @@ it('uses 10-20 Unicode characters for new passwords while keeping a long current
  start(api());await userEvent.click(await screen.findByRole('button',{name:'비밀번호 변경'}));fireEvent.change(screen.getByLabelText('현재 비밀번호'),{target:{value:'x'.repeat(30)}});
  for(const n of [9,10,20,21]){for(const label of ['새 비밀번호','새 비밀번호 확인'])fireEvent.change(screen.getByLabelText(label),{target:{value:'😀'.repeat(n)}});if(n===10||n===20)expect(screen.getByRole('button',{name:'비밀번호 변경하기'})).toBeEnabled();else expect(screen.getByRole('button',{name:'비밀번호 변경하기'})).toBeDisabled();}
 })
+
+it('keeps email-only deletion editable after server failure and clears authentication only after success',async()=>{
+ const a=api();vi.mocked(a.deleteAccount).mockRejectedValueOnce(new ApiError(500,'INTERNAL','server error')).mockResolvedValueOnce(undefined);start(a,false,true);
+ await screen.findByRole('dialog',{name:'회원 탈퇴'});fireEvent.change(screen.getByLabelText('현재 비밀번호'),{target:{value:'current'}});fireEvent.click(screen.getByRole('checkbox'));
+ fireEvent.click(screen.getByRole('button',{name:'탈퇴하기'}));await screen.findByRole('alert');expect(screen.getByText('현재 사용자: Nick')).toBeInTheDocument();expect(screen.getByLabelText('현재 비밀번호')).toHaveValue('current');
+ fireEvent.click(screen.getByRole('button',{name:'탈퇴하기'}));await screen.findByText(/로그인 필요/);expect(a.deleteAccount).toHaveBeenCalledTimes(2)
+})
