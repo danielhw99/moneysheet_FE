@@ -19,7 +19,6 @@ export default function AccountManagement({deletionOnly=false,onClose=()=>{}}:{d
   if(deletionOnly)return <div className="account-deletion-flow">
     <GoogleAccountPanel onPasswordEnabled={receivePasswordEnabled} deletionOnly onClose={onClose}/>
     {passwordEnabled&&dialog==='deletion'&&<AccountDialog mode="deletion" close={onClose}/>}
-    {passwordEnabled===null&&<button type="button" className="secondary-button" disabled={auth.busy} onClick={onClose}>취소</button>}
   </div>
   return <div className="settings-form account-settings-list">
     <button ref={emailTrigger} type="button" className="account-method-row account-email-summary" disabled={auth.busy} onClick={()=>setDialog('email')}><span>이메일 주소 변경</span><span className="account-method-value">{auth.profile?.email ?? ''}</span><Icon name="chevron"/></button>
