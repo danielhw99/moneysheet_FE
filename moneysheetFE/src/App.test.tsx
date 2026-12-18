@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, afterEach, expect, it, vi } from 'vitest'
 import App from './App'
@@ -90,11 +90,11 @@ it('preserves an authenticated session on CSRF logout rejection and allows expli
   render(<App authApi={auth} />); await enterSetup(); await userEvent.click(await screen.findByRole('button', { name: 'MY' }))
   await userEvent.click(screen.getByRole('button', { name: '계정 메뉴' }))
   await userEvent.click(screen.getByRole('menuitem', { name: '로그아웃' }))
-  await userEvent.click(screen.getByRole('dialog').querySelector('[data-feedback-confirm]')!)
+  await userEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:/^로그아웃$/}))
   expect(await screen.findByRole('alert')).toHaveTextContent('다시 눌러')
   expect(screen.getByText(first.email)).toBeInTheDocument()
   expect(auth.logout).toHaveBeenCalledTimes(1)
-  await userEvent.click(screen.getByRole('dialog').querySelector('[data-feedback-confirm]')!)
+  await userEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:/^로그아웃$/}))
   expect(await screen.findByRole('button', { name: '로그인' })).toBeInTheDocument()
 })
 
