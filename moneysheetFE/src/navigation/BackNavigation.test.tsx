@@ -183,3 +183,8 @@ it.each(['input','click'])('restores native protection before a new %s after ref
   expect(screen.getByRole('dialog',{name:'Moneysheet를 정말 나가겠습니까?'})).toBeInTheDocument()
  }finally{ua.mockRestore();vi.unstubAllGlobals()}
 })
+
+it('handles Android close exceptions without sending the user to a previous login page',async()=>{
+ const ua=vi.spyOn(navigator,'userAgent','get').mockReturnValue('Android');const close=vi.spyOn(window,'close').mockImplementation(()=>{throw new Error('blocked')});const go=vi.spyOn(history,'go').mockImplementation(()=>{});
+ try{render(<BackNavigation root busy={false} onHome={vi.fn()}><Editor/></BackNavigation>);back();await act(async()=>fireEvent.click(screen.getByRole('button',{name:'종료'})));expect(close).toHaveBeenCalledOnce();expect(go).not.toHaveBeenCalled();expect(screen.getByRole('status')).toHaveTextContent('앱을 닫지 못했어요.');fireEvent.click(screen.getByRole('button',{name:'계속 사용'}));back();expect(screen.getByRole('dialog')).toBeVisible()}finally{ua.mockRestore();close.mockRestore();go.mockRestore()}
+})
