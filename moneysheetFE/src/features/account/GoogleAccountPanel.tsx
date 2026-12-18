@@ -25,7 +25,7 @@ export default function GoogleAccountPanel({onPasswordEnabled,api=googleApi,navi
    const status=await api.status();if(!current)return
    setEnabled(status.enabled)
    if(!status.enabled){setFailure('');onPasswordEnabled(true);return}
-   const value=await api.methods();if(current){setMethods(value);onPasswordEnabled(value.passwordEnabled);setReady(status.status==='reauthenticated');if((deletionOnly||status.status==='reauthenticated')&&!value.passwordEnabled)setMode('deletion');setFailure('')}
+   const value=await api.methods();if(current){if(value.userId!==undefined&&value.userId!==latest.current.profile?.id)throw new ApiError(409,'CONFLICT','계정 정보가 변경됐어요. 다시 확인해 주세요.');setMethods(value);onPasswordEnabled(value.passwordEnabled);setReady(status.status==='reauthenticated');if((deletionOnly||status.status==='reauthenticated')&&!value.passwordEnabled)setMode('deletion');setFailure('')}
   })().catch(()=>{if(current)setFailure('Google 계정 상태를 확인하지 못했어요.')})
   return()=>{current=false;active.current=false}
  },[api,onPasswordEnabled,attempt,deletionOnly])
@@ -44,9 +44,9 @@ export default function GoogleAccountPanel({onPasswordEnabled,api=googleApi,navi
  },navigate,auth.sessionKey,auth.profile?.id,auth.profile&&methods?.userId===auth.profile.id&&methods.googleLinked&&methods.googleEmail?{nickname:auth.profile.nickname,email:methods.googleEmail}:undefined)
  const blocked=busy||auth.busy||popup.busy
  const open=(next:NonNullable<typeof mode>,element:HTMLElement)=>{if(blocked)return;trigger.current=element;setMode(next);setFailure('');setPassword('');setAgreed(false)}
- const close=()=>{if(!blocked){setMode(null);setPassword('');setAgreed(false);if(deletionOnly)onClose?.()}}
+ const close=()=>{if(blocked)return;const finish=()=>{setMode(null);setReady(false);setPassword('');setAgreed(false);if(deletionOnly)onClose?.()};if(mode==='deletion')void run(async()=>{await api.cancel();const url=new URL(window.location.href);url.searchParams.delete('google');history.replaceState(history.state,'',url);finish()});else finish()}
  if(enabled===false)return null
- if(!methods)return failure?<div className="account-method-status" role="status">{failure} <button type="button" disabled={blocked} onClick={()=>setAttempt(n=>n+1)}>Google 계정 다시 확인</button></div>:null
+ if(!methods)return failure?<div className="account-method-status" role="status">{failure} <button type="button" disabled={blocked} onClick={()=>setAttempt(n=>n+1)}>Google 계정 다시 확인</button>{deletionOnly&&<button type="button" onClick={onClose}>닫기</button>}</div>:null
  const passwordValid=Array.from(password).length>=1&&Array.from(password).length<=128
  return <section className="google-account account-google-row" aria-label="로그인 방법" aria-busy={busy}>
   {!deletionOnly&&<button type="button" className="account-method-row" aria-label={methods.googleLinked?'Google 연결 정보':'Google 계정 연결'} disabled={blocked} onClick={event=>open(methods.googleLinked?'details':'link',event.currentTarget)}><GoogleMark/><span>Google</span><span className="account-method-value">{methods.googleLinked?(auth.profile?.nickname??'연결됨'):'연결하기'}</span><Icon name="chevron"/></button>}

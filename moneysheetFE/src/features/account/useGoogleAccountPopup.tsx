@@ -63,5 +63,5 @@ export function useGoogleAccountPopup(api:GoogleApi,complete:(purpose:Input['pur
   catch(error){if(active.current){setState('error');setFailure(authErrorMessage(error))}}
   finally{working.current=false;if(active.current)setStarting(false)}
  }
- return {authorize,busy:state!==null,failure,dialog:state&&<GoogleAuthDialog account={account} purpose={last.current?.purpose==='reauth'?'reauth':'login'} state={state} disabled={starting} onCancel={()=>void cancel()} onContinue={()=>void continueHere()} onRetry={()=>{if(last.current)void authorize(last.current)}}/>}
+ return {authorize,busy:state!==null,failure,dialog:state&&<GoogleAuthDialog account={account} purpose={last.current?.purpose==='reauth'?'reauth':'login'} state={state} disabled={starting} onCancel={()=>void cancel()} onContinue={()=>void continueHere()} onRetry={()=>{if(last.current)void authorize(last.current,true)}}/>}
 }
