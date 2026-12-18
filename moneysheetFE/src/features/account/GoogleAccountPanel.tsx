@@ -44,9 +44,16 @@ export default function GoogleAccountPanel({onPasswordEnabled,api=googleApi,navi
  },navigate,auth.sessionKey,auth.profile?.id,auth.profile&&methods?.userId===auth.profile.id&&methods.googleLinked&&methods.googleEmail?{nickname:auth.profile.nickname,email:methods.googleEmail}:undefined)
  const blocked=busy||auth.busy||popup.busy
  const open=(next:NonNullable<typeof mode>,element:HTMLElement)=>{if(blocked)return;trigger.current=element;setMode(next);setFailure('');setPassword('')}
- const close=()=>{if(blocked)return;const finish=()=>{setMode(null);setReady(false);setPassword('');if(deletionOnly)onClose?.()};if(mode==='deletion')void run(async()=>{await api.cancel();const url=new URL(window.location.href);url.searchParams.delete('google');history.replaceState(history.state,'',url);finish()});else finish()}
+ const close=()=>{if(blocked)return;const finish=()=>{setMode(null);setReady(false);setPassword('');if(deletionOnly)onClose?.()};if(mode==='deletion'&&ready)void run(async()=>{await api.cancel();const url=new URL(window.location.href);url.searchParams.delete('google');history.replaceState(history.state,'',url);finish()});else finish()}
  if(enabled===false)return null
- if(!methods)return failure?<div className="account-method-status" role="status">{failure} <button type="button" disabled={blocked} onClick={()=>setAttempt(n=>n+1)}>Google 계정 다시 확인</button>{deletionOnly&&<button type="button" onClick={onClose}>닫기</button>}</div>:null
+ if(!methods){
+  if(!failure)return null
+  const retry=<button type="button" className="secondary-button" disabled={blocked} onClick={()=>{setFailure('');setAttempt(n=>n+1)}}>Google 계정 다시 확인</button>
+  if(deletionOnly)return <GoogleDialog title="회원 탈퇴" blocked={blocked} close={close} trigger={trigger}>
+   <p role="alert" className="field-error">{failure}</p>{retry}
+  </GoogleDialog>
+  return <div className="account-method-status" role="status">{failure} {retry}</div>
+ }
  const passwordValid=Array.from(password).length>=1&&Array.from(password).length<=128
  return <section className="google-account account-google-row" aria-label="로그인 방법" aria-busy={busy}>
   {!deletionOnly&&<button type="button" className="account-method-row" aria-label={methods.googleLinked?'Google 연결 정보':'Google 계정 연결'} disabled={blocked} onClick={event=>open(methods.googleLinked?'details':'link',event.currentTarget)}><GoogleMark/><span>Google</span><span className="account-method-value">{methods.googleLinked?(auth.profile?.nickname??'연결됨'):'연결하기'}</span><Icon name="chevron"/></button>}

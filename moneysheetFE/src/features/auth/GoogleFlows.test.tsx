@@ -241,3 +241,25 @@ it('requires the current password for unlink and preserves it after failure',asy
  const a=api();vi.mocked(a.methods).mockResolvedValue({passwordEnabled:true,googleLinked:true,googleEmail:'linked@example.com'});vi.mocked(a.unlink).mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(undefined);render(<GoogleAccountPanel api={a} onPasswordEnabled={vi.fn()}/>);
  fireEvent.click(await screen.findByRole('button',{name:'Google 연결 정보'}));fireEvent.click(screen.getByRole('button',{name:'Google 연결 해제'}));const submit=screen.getByRole('button',{name:'연결 해제'});expect(submit).toBeDisabled();const field=screen.getByLabelText('연결 확인 비밀번호');expect(field).toHaveFocus();fireEvent.change(field,{target:{value:'current'}});fireEvent.click(submit);await screen.findByRole('alert');expect(field).toHaveValue('current');fireEvent.click(submit);await waitFor(()=>expect(a.unlink).toHaveBeenCalledTimes(2));expect(auth.logout).toHaveBeenCalled()
 })
+
+it('closes before reauthentication without cancelling any server flow',async()=>{
+ const a=api(),close=vi.fn()
+ vi.mocked(a.methods).mockResolvedValue({userId:'7',passwordEnabled:false,googleLinked:true,googleEmail:'x@example.com'})
+ render(<GoogleAccountPanel api={a} deletionOnly onClose={close} onPasswordEnabled={vi.fn()}/>)
+ fireEvent.click(await screen.findByRole('button',{name:'취소'}))
+ expect(close).toHaveBeenCalledOnce()
+ expect(a.cancel).not.toHaveBeenCalled()
+ expect(a.start).not.toHaveBeenCalled()
+})
+it('isolates a failed deletion lookup from the header and retries inside the dialog',async()=>{
+ const a=api()
+ vi.mocked(a.status).mockRejectedValueOnce(new Error('offline'))
+ vi.mocked(a.methods).mockResolvedValue({userId:'7',passwordEnabled:false,googleLinked:true,googleEmail:'x@example.com'})
+ render(<GoogleAccountPanel api={a} deletionOnly onPasswordEnabled={vi.fn()}/>)
+ const retry=await screen.findByRole('button',{name:'Google 계정 다시 확인'})
+ expect(retry.closest('dialog')).toHaveAttribute('open')
+ fireEvent.click(retry)
+ await screen.findByText('정말로 탈퇴하시겠습니까?')
+ expect(screen.getAllByRole('dialog')).toHaveLength(1)
+ expect(a.deleteAccount).not.toHaveBeenCalled()
+})

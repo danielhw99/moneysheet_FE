@@ -101,3 +101,13 @@ it('offers explicit session revalidation for a rejected authenticated request',a
  fireEvent.click(await screen.findByRole('button',{name:'로그인 상태 다시 확인'}))
  expect(state.retry).toHaveBeenCalledOnce()
 })
+
+it('discards a pending deletion when reopening the menu for another action',()=>{
+ render(<MyAccountMenu/>)
+ const trigger=screen.getByRole('button',{name:'계정 메뉴'})
+ fireEvent.click(trigger)
+ fireEvent.click(screen.getByRole('menuitem',{name:'탈퇴 및 계정 삭제'}))
+ fireEvent.click(trigger)
+ expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+ expect(screen.getByRole('menuitem',{name:'로그아웃'})).toHaveFocus()
+})

@@ -19,6 +19,7 @@ export default function MyAccountMenu(){
   if(wasDeleting.current&&!deleting)trigger.current?.focus()
   wasDeleting.current=deleting
  },[deleting])
+ const openMenu=()=>{setDeleting(false);setOpen(true)}
  const close=()=>{setOpen(false);trigger.current?.focus()}
  useEffect(()=>{
   if(!open)return
@@ -28,7 +29,7 @@ export default function MyAccountMenu(){
   return()=>document.removeEventListener('pointerdown',outside)
  },[open])
  return <div className="my-account-actions" ref={host}>
-  <button ref={trigger} type="button" className="icon-button" aria-label="계정 메뉴" aria-haspopup="menu" aria-expanded={open} aria-controls={open?id:undefined} disabled={auth.busy} onClick={()=>setOpen(value=>!value)} onKeyDown={event=>{if(event.key==='ArrowDown'){event.preventDefault();setOpen(true)}}}>
+  <button ref={trigger} type="button" className="icon-button" aria-label="계정 메뉴" aria-haspopup="menu" aria-expanded={open} aria-controls={open?id:undefined} disabled={auth.busy} onClick={open?close:openMenu} onKeyDown={event=>{if(event.key==='ArrowDown'){event.preventDefault();openMenu()}}}>
    <svg className="icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>
   </button>
   {open&&<div id={id} role="menu" aria-label="계정 작업" className="my-account-menu" onKeyDown={event=>{

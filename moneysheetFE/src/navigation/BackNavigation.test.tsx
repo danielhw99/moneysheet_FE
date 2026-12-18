@@ -188,3 +188,11 @@ it('handles Android close exceptions without sending the user to a previous logi
  const ua=vi.spyOn(navigator,'userAgent','get').mockReturnValue('Android');const close=vi.spyOn(window,'close').mockImplementation(()=>{throw new Error('blocked')});const go=vi.spyOn(history,'go').mockImplementation(()=>{});
  try{render(<BackNavigation root busy={false} onHome={vi.fn()}><Editor/></BackNavigation>);back();await act(async()=>fireEvent.click(screen.getByRole('button',{name:'종료'})));expect(close).toHaveBeenCalledOnce();expect(go).not.toHaveBeenCalled();expect(screen.getByRole('status')).toHaveTextContent('앱을 닫지 못했어요.');fireEvent.click(screen.getByRole('button',{name:'계속 사용'}));back();expect(screen.getByRole('dialog')).toBeVisible()}finally{ua.mockRestore();close.mockRestore();go.mockRestore()}
 })
+
+it('dismisses an open MY menu before following the non-Android header back action',()=>{
+ const move=vi.fn(),dismiss=vi.fn()
+ render(<BackNavigation root={false} busy={false} onHome={vi.fn()}><button aria-label="뒤로가기" onClick={move}/><div className="my-account-menu" onKeyDown={event=>dismiss(event.key)}/></BackNavigation>)
+ back()
+ expect(dismiss).toHaveBeenCalledWith('Escape')
+ expect(move).not.toHaveBeenCalled()
+})
