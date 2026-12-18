@@ -11,13 +11,13 @@ let finish:(result:PopupResult)=>void
 const popup={navigate:vi.fn(),cancel:vi.fn(),result:Promise.resolve('returned' as PopupResult)}
 beforeEach(()=>{vi.clearAllMocks();popup.result=new Promise(resolve=>{finish=resolve});popup.cancel.mockImplementation(()=>finish('cancelled'));vi.mocked(openGoogleLoginPopup).mockReturnValue(popup)})
 function api(status='idle'){return {methods:vi.fn().mockResolvedValue({googleLinked:false}),start:vi.fn().mockResolvedValue('/api/v1/auth/google/authorization/google'),status:vi.fn().mockResolvedValue({status}),cancel:vi.fn().mockResolvedValue(undefined)} as unknown as GoogleApi}
-function View({a,complete,purpose='link',sessionKey='session-A'}:{a:GoogleApi;complete:()=>Promise<void>;purpose?:'link'|'reauth';sessionKey?:string}){
- const flow=useGoogleAccountPopup(a,complete,undefined,sessionKey)
+function View({a,complete,purpose='link',sessionKey='session-A',account,navigate}:{account?:{nickname:string;email:string};navigate?:(url:string)=>void;a:GoogleApi;complete:()=>Promise<void>;purpose?:'link'|'reauth';sessionKey?:string}){
+ const flow=useGoogleAccountPopup(a,complete,navigate,sessionKey,undefined,account)
  return <><button onClick={()=>void flow.authorize({purpose,...(purpose==='link'?{currentPassword:'test-password'}:{})})}>시작</button>{flow.dialog}{flow.failure&&<p role="alert">{flow.failure}</p>}</>
 }
 it('opens synchronously and verifies the server before accepting link completion',async()=>{
  const a=api(),complete=vi.fn().mockResolvedValue(undefined)
- render(<View a={a} complete={complete}/>);fireEvent.click(screen.getByText('시작'));expect(openGoogleLoginPopup).toHaveBeenCalledWith('account')
+ render(<View a={a} complete={complete}/>);fireEvent.click(screen.getByText('시작'));expect(openGoogleLoginPopup).toHaveBeenCalledWith('account','login')
  await waitFor(()=>expect(popup.navigate).toHaveBeenCalledOnce());expect(a.start).toHaveBeenCalledWith({purpose:'link',currentPassword:'test-password'});expect(complete).not.toHaveBeenCalled()
  await act(async()=>finish('returned'));expect(a.status).toHaveBeenCalledOnce();expect(complete).toHaveBeenCalledOnce();expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
@@ -53,4 +53,14 @@ it('does not complete after the session changes during the server status query',
 })
 it('accepts completed reauthentication after a popup handle is severed without cancelling',async()=>{
  const a=api('reauthenticated'),complete=vi.fn().mockResolvedValue(undefined);render(<View a={a} complete={complete} purpose="reauth"/>);fireEvent.click(screen.getByText('시작'));await waitFor(()=>expect(popup.navigate).toHaveBeenCalledOnce());await act(async()=>finish('unavailable'));expect(complete).toHaveBeenCalledWith('reauth');expect(a.cancel).not.toHaveBeenCalled()
+})
+
+it('shows the connected account before starting reauthentication and never opens another window',async()=>{
+ const a=api(),complete=vi.fn(),navigate=vi.fn(),account={nickname:'테스트',email:'linked@example.com'}
+ render(<View a={a} complete={complete} purpose="reauth" account={account} navigate={navigate}/>);
+ fireEvent.click(screen.getByText('시작'));
+ expect(screen.getByRole('dialog',{name:'Google 본인 확인'})).toBeVisible();expect(a.start).not.toHaveBeenCalled();expect(openGoogleLoginPopup).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByRole('button',{name:'취소'}));expect(a.cancel).not.toHaveBeenCalled();expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+ fireEvent.click(screen.getByText('시작'));fireEvent.click(screen.getByRole('button',{name:'본인 확인할 Google 계정 linked@example.com'}));
+ await waitFor(()=>expect(navigate).toHaveBeenCalledOnce());expect(a.start).toHaveBeenCalledWith({purpose:'reauth'});expect(openGoogleLoginPopup).not.toHaveBeenCalled();expect(complete).not.toHaveBeenCalled()
 })

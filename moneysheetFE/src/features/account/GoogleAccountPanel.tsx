@@ -41,7 +41,7 @@ export default function GoogleAccountPanel({onPasswordEnabled,api=googleApi,navi
    if(profile&&value.userId===profile.id&&value.googleEmail)saveAccount({id:profile.id,nickname:profile.nickname,email:value.googleEmail},listRevision)
   }
   setAttempt(n=>n+1)
- },navigate,auth.sessionKey,auth.profile?.id)
+ },navigate,auth.sessionKey,auth.profile?.id,auth.profile&&methods?.userId===auth.profile.id&&methods.googleLinked&&methods.googleEmail?{nickname:auth.profile.nickname,email:methods.googleEmail}:undefined)
  const blocked=busy||auth.busy||popup.busy
  const open=(next:NonNullable<typeof mode>,element:HTMLElement)=>{if(blocked)return;trigger.current=element;setMode(next);setFailure('');setPassword('');setAgreed(false)}
  const close=()=>{if(!blocked){setMode(null);setPassword('');setAgreed(false);if(deletionOnly)onClose?.()}}

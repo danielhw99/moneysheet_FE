@@ -20,3 +20,15 @@ describe('Google 인증 안내',()=>{
   const view=render(<GoogleAuthDialog state="waiting" onCancel={vi.fn()} onContinue={vi.fn()} onRetry={vi.fn()}/>);view.unmount();expect(opener).toHaveFocus();opener.remove()
  })
 })
+
+it.each(['waiting','blocked','error'] as const)('탈퇴 본인 확인 %s 안내에는 로그인 문구를 쓰지 않는다',state=>{
+ render(<GoogleAuthDialog purpose="reauth" state={state} onCancel={vi.fn()} onContinue={vi.fn()} onRetry={vi.fn()}/>);
+ expect(screen.getByRole('dialog')).toHaveTextContent('본인 확인');expect(screen.getByRole('dialog')).not.toHaveTextContent('로그인')
+})
+
+it('탈퇴 본인 확인에서만 연결된 계정을 표시한다',()=>{
+ const props={state:'waiting' as const,onCancel:vi.fn(),onContinue:vi.fn(),onRetry:vi.fn(),account:{nickname:'테스트',email:'linked@example.com'}}
+ const view=render(<GoogleAuthDialog {...props} purpose="reauth"/>);
+ expect(screen.getByLabelText('본인 확인할 Google 계정 linked@example.com')).toHaveTextContent('테스트');expect(screen.getByLabelText('본인 확인할 Google 계정 linked@example.com')).toHaveTextContent('linked@example.com');
+ view.rerender(<GoogleAuthDialog {...props}/>);expect(screen.queryByLabelText('본인 확인할 Google 계정 linked@example.com')).not.toBeInTheDocument()
+})

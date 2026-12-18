@@ -35,11 +35,23 @@ for(const purpose of ['link','reauth','cancel'] as const){
    }
   }
   else{await page.getByRole('button',{name:'Google 계정 연결',exact:true}).tap();await page.getByLabel('연결 확인 비밀번호').fill('test-password')}
-  const opened=page.waitForEvent('popup')
-  await page.getByRole('button',{name:purpose==='reauth'?'회원 탈퇴':'확인 후 Google로 이동'}).tap()
-  const popup=await opened
-  await expect(popup.locator('#complete')).toBeVisible()
-  await expect(page.getByRole('dialog',{name:'Google 로그인 중이에요'})).toBeVisible()
+  const popups:unknown[]=[];page.on('popup',value=>popups.push(value))
+  let popup:typeof page
+  if(purpose==='reauth'){
+   await page.getByRole('button',{name:'회원 탈퇴',exact:true}).tap()
+   const sheet=page.getByRole('dialog',{name:'Google 본인 확인',exact:true})
+   await expect(sheet).toBeVisible()
+   const account=sheet.getByRole('button',{name:'본인 확인할 Google 계정 test@example.com'})
+   await expect(account).toContainText(profile.nickname);expect(starts).toBe(0);expect(popups).toHaveLength(0)
+   await account.tap();popup=page
+   await expect(page.locator('#complete')).toBeVisible()
+   expect(popups).toHaveLength(0);await expect(sheet).toHaveCount(0)
+  }else{
+   const opened=page.waitForEvent('popup')
+   await page.getByRole('button',{name:'확인 후 Google로 이동'}).tap()
+   popup=await opened;await expect(popup.locator('#complete')).toBeVisible()
+   await expect(page.getByRole('dialog',{name:'Google 로그인 중이에요'})).toBeVisible()
+  }
   if(purpose==='cancel'){
    await page.getByRole('button',{name:'취소',exact:true}).tap()
    await expect(page.getByLabel('연결 확인 비밀번호')).toHaveValue('test-password');await expect.poll(()=>cancels).toBe(1)
