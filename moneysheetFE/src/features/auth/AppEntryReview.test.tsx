@@ -10,7 +10,7 @@ const visibilityDescriptor=Object.getOwnPropertyDescriptor(document,'visibilityS
 afterEach(()=>{if(visibilityDescriptor)Object.defineProperty(document,'visibilityState',visibilityDescriptor);else Reflect.deleteProperty(document,'visibilityState')})
 function visible(value:'hidden'|'visible'){Object.defineProperty(document,'visibilityState',{configurable:true,value});fireEvent(document,new Event('visibilitychange'))}
 function deferred<T>(){let resolve!:(value:T)=>void;let reject!:(error:unknown)=>void;const promise=new Promise<T>((yes,no)=>{resolve=yes;reject=no});return {promise,resolve,reject}}
-function fixture():AuthApi{return {me:vi.fn().mockResolvedValue(profile),restoreSession:vi.fn().mockRejectedValue(unauthorized()),signup:vi.fn(),login:vi.fn(),logout:vi.fn(),requestEmailVerification:vi.fn(),confirmEmailVerification:vi.fn(),updateProfile:vi.fn(),uploadAvatar:vi.fn(),deleteAvatar:vi.fn(),changePassword:vi.fn(),deleteAccount:vi.fn(),resetCsrf:vi.fn(),onUnauthorized:vi.fn(()=>()=>{})}}
+function fixture():AuthApi{return {me:vi.fn().mockResolvedValue(profile),restoreSession:vi.fn().mockRejectedValue(unauthorized()),signup:vi.fn(),login:vi.fn(),logoutAll:vi.fn().mockResolvedValue(undefined),logout:vi.fn(),requestEmailVerification:vi.fn(),confirmEmailVerification:vi.fn(),updateProfile:vi.fn(),uploadAvatar:vi.fn(),deleteAvatar:vi.fn(),changePassword:vi.fn(),deleteAccount:vi.fn(),resetCsrf:vi.fn(),onUnauthorized:vi.fn(()=>()=>{})}}
 function Probe(){
  const auth=useAuth()
  return <><p>{auth.profile?.nickname??'anonymous'}</p><p role="status">{auth.initializing?'loading':'ready'}</p>

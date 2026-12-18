@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
+import AccountManagement from './AccountManagement'
 import Settings from './SettingsScreen'
 import ProfileSettingsScreen from './ProfileSettingsScreen'
 import { AuthProvider, useAuth } from '../auth/AuthProvider'
@@ -10,9 +11,9 @@ vi.mock('../auth/googleApi',()=>({googleApi:{status:vi.fn().mockResolvedValue({e
 HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','')}
 HTMLDialogElement.prototype.close=function(){this.removeAttribute('open')}
 const profile={id:'7',email:'a@example.com',nickname:'Nick'}
-function api():AuthApi{return {requestEmailVerification: vi.fn(), confirmEmailVerification: vi.fn(), me: vi.fn().mockResolvedValue(profile),login:vi.fn(),signup:vi.fn(),logout:vi.fn(),resetCsrf:vi.fn(),restoreSession:vi.fn().mockRejectedValue(new ApiError(401,'UNAUTHENTICATED','expired')),onUnauthorized:vi.fn(()=>()=>{}),uploadAvatar: vi.fn(), deleteAvatar: vi.fn(), updateProfile:vi.fn().mockResolvedValue({...profile,nickname:'New'}),changePassword:vi.fn().mockResolvedValue(undefined),deleteAccount:vi.fn().mockResolvedValue(undefined)}}
-function Probe({profileScreen=false}:{profileScreen?:boolean}){const a=useAuth();if(a.initializing)return null;if(!a.profile)return <p>로그인 필요 {a.notice}</p>;return <><p>현재 사용자: {a.profile.nickname}</p><>{profileScreen?<ProfileSettingsScreen go={()=>{}}/>:<Settings type="account" go={()=>{}}/>}</></>}
-const start=(a:AuthApi,profileScreen=false)=>render(<AuthProvider api={a}><Probe profileScreen={profileScreen}/></AuthProvider>)
+function api():AuthApi{return {requestEmailVerification: vi.fn(), confirmEmailVerification: vi.fn(), me: vi.fn().mockResolvedValue(profile),login:vi.fn(),signup:vi.fn(),logoutAll:vi.fn().mockResolvedValue(undefined),logout:vi.fn(),resetCsrf:vi.fn(),restoreSession:vi.fn().mockRejectedValue(new ApiError(401,'UNAUTHENTICATED','expired')),onUnauthorized:vi.fn(()=>()=>{}),uploadAvatar: vi.fn(), deleteAvatar: vi.fn(), updateProfile:vi.fn().mockResolvedValue({...profile,nickname:'New'}),changePassword:vi.fn().mockResolvedValue(undefined),deleteAccount:vi.fn().mockResolvedValue(undefined)}}
+function Probe({profileScreen=false,deletionOnly=false}:{profileScreen?:boolean;deletionOnly?:boolean}){const a=useAuth();if(a.initializing)return null;if(!a.profile)return <p>로그인 필요 {a.notice}</p>;return <><p>현재 사용자: {a.profile.nickname}</p><>{deletionOnly?<AccountManagement deletionOnly/>:profileScreen?<ProfileSettingsScreen go={()=>{}}/>:<Settings type="account" go={()=>{}}/>}</></>}
+const start=(a:AuthApi,profileScreen=false,deletionOnly=false)=>render(<AuthProvider api={a}><Probe profileScreen={profileScreen} deletionOnly={deletionOnly}/></AuthProvider>)
 it('updates nickname without logging out or letting an old profile overwrite it',async()=>{
  const a=api();start(a,true);await userEvent.click(await screen.findByRole('button',{name:'닉네임 수정'}));const dialog=within(await screen.findByRole('dialog',{name:'닉네임 수정'}));const field=dialog.getByRole('textbox',{name:'닉네임'});await waitFor(()=>expect(field).toHaveValue('Nick'));let resolve!:(v:typeof profile)=>void;vi.mocked(a.me).mockReturnValueOnce(new Promise(r=>{resolve=r}));act(()=>window.dispatchEvent(new Event('focus')))
  fireEvent.change(field,{target:{value:' New '}});fireEvent.click(dialog.getByRole('button',{name:'닉네임 저장'}));expect(await screen.findByText('현재 사용자: New')).toBeInTheDocument();await act(async()=>resolve(profile));expect(screen.getByText('현재 사용자: New')).toBeInTheDocument();expect(a.updateProfile).toHaveBeenCalledWith({nickname:'New'})
@@ -24,7 +25,7 @@ it('requires matching new passwords and clears the session after successful chan
  const a=api();start(a);await userEvent.click(await screen.findByRole('button',{name:'비밀번호 변경'}));fireEvent.change(screen.getByLabelText('현재 비밀번호'),{target:{value:'current'}});fireEvent.change(screen.getByLabelText('새 비밀번호'),{target:{value:'new secure password!'}});expect(screen.getByRole('button',{name:'비밀번호 변경하기'})).toBeDisabled();fireEvent.change(screen.getByLabelText('새 비밀번호 확인'),{target:{value:'new secure password!'}});await userEvent.click(screen.getByRole('button',{name:'비밀번호 변경하기'}));expect(await screen.findByText(/로그인 필요/)).toHaveTextContent('비밀번호가 변경');expect(a.resetCsrf).toHaveBeenCalled()
 })
 it('requires explicit deletion confirmation and removes only own guide state',async()=>{
- const a=api();localStorage.setItem('moneysheet:onboarding:v1:7','done');localStorage.setItem('moneysheet:onboarding:v1:8','done');start(a);await userEvent.click(await screen.findByRole('button',{name:'회원 탈퇴'}));fireEvent.change(screen.getByLabelText('현재 비밀번호'),{target:{value:'current'}});expect(screen.getByRole('button',{name:'탈퇴하기'})).toBeDisabled();await userEvent.click(screen.getByRole('checkbox'));await userEvent.click(screen.getByRole('button',{name:'탈퇴하기'}));await screen.findByText(/로그인 필요/);expect(a.deleteAccount).toHaveBeenCalledWith({currentPassword:'current'});expect(localStorage.getItem('moneysheet:onboarding:v1:7')).toBeNull();expect(localStorage.getItem('moneysheet:onboarding:v1:8')).toBe('done')
+ const a=api();localStorage.setItem('moneysheet:onboarding:v1:7','done');localStorage.setItem('moneysheet:onboarding:v1:8','done');start(a,false,true);await screen.findByRole('dialog',{name:'회원 탈퇴'});fireEvent.change(screen.getByLabelText('현재 비밀번호'),{target:{value:'current'}});await userEvent.click(screen.getByRole('button',{name:'회원 탈퇴'}));await screen.findByText(/로그인 필요/);expect(a.deleteAccount).toHaveBeenCalledWith({currentPassword:'current'});expect(localStorage.getItem('moneysheet:onboarding:v1:7')).toBeNull();expect(localStorage.getItem('moneysheet:onboarding:v1:8')).toBe('done')
 })
 it('prevents duplicate submissions while pending and keeps inputs on network failure',async()=>{
  const a=api();let reject!:(e:unknown)=>void;vi.mocked(a.updateProfile).mockReturnValue(new Promise((_,r)=>{reject=r}));start(a,true);await userEvent.click(await screen.findByRole('button',{name:'닉네임 수정'}));const dialog=within(await screen.findByRole('dialog',{name:'닉네임 수정'}));const field=dialog.getByRole('textbox',{name:'닉네임'});await waitFor(()=>expect(field).toHaveValue('Nick'));fireEvent.change(field,{target:{value:'New'}});const button=dialog.getByRole('button',{name:'닉네임 저장'});await userEvent.click(button);await userEvent.click(button);expect(a.updateProfile).toHaveBeenCalledTimes(1);await act(async()=>reject(new ApiError(0,'NETWORK','offline')));expect(await dialog.findByRole('alert')).toBeInTheDocument();expect(field).toHaveValue('New')
@@ -37,4 +38,11 @@ it('connects nickname conflicts to the input and permits correction',async()=>{
 it('uses 10-20 Unicode characters for new passwords while keeping a long current password',async()=>{
  start(api());await userEvent.click(await screen.findByRole('button',{name:'비밀번호 변경'}));fireEvent.change(screen.getByLabelText('현재 비밀번호'),{target:{value:'x'.repeat(30)}});
  for(const n of [9,10,20,21]){for(const label of ['새 비밀번호','새 비밀번호 확인'])fireEvent.change(screen.getByLabelText(label),{target:{value:'😀'.repeat(n)}});if(n===10||n===20)expect(screen.getByRole('button',{name:'비밀번호 변경하기'})).toBeEnabled();else expect(screen.getByRole('button',{name:'비밀번호 변경하기'})).toBeDisabled();}
+})
+
+it('keeps email-only deletion editable after server failure and clears authentication only after success',async()=>{
+ const a=api();vi.mocked(a.deleteAccount).mockRejectedValueOnce(new ApiError(500,'INTERNAL','server error')).mockResolvedValueOnce(undefined);start(a,false,true);
+ await screen.findByRole('dialog',{name:'회원 탈퇴'});fireEvent.change(screen.getByLabelText('현재 비밀번호'),{target:{value:'current'}});
+ fireEvent.click(screen.getByRole('button',{name:'회원 탈퇴'}));await screen.findByRole('alert');expect(screen.getByText('현재 사용자: Nick')).toBeInTheDocument();expect(screen.getByLabelText('현재 비밀번호')).toHaveValue('current');
+ fireEvent.click(screen.getByRole('button',{name:'회원 탈퇴'}));await screen.findByText(/로그인 필요/);expect(a.deleteAccount).toHaveBeenCalledTimes(2)
 })

@@ -40,13 +40,13 @@ it('requires current password and explicit action before linking',async()=>{
 })
 it('does not unlink the last method or delete immediately after Google reauthentication',async()=>{
  const a=api({enabled:true,status:'reauthenticated',email:'person@gmail.com',emailVerificationRequired:false});vi.mocked(a.methods).mockResolvedValue({passwordEnabled:false,googleLinked:true,googleEmail:'person@gmail.com'});const changed=vi.fn();render(<GoogleAccountPanel onPasswordEnabled={changed} api={a}/>);
- const button=await screen.findByRole('button',{name:'Google 계정 회원 탈퇴'});expect(changed).toHaveBeenCalledWith(false);expect(button).toBeDisabled();expect(screen.queryByRole('button',{name:'Google 연결 해제'})).not.toBeInTheDocument();expect(a.deleteAccount).not.toHaveBeenCalled();fireEvent.click(screen.getByRole('checkbox'));fireEvent.click(button);await waitFor(()=>expect(a.deleteAccount).toHaveBeenCalledOnce())
+ const button=await screen.findByRole('button',{name:'Google 계정 회원 탈퇴'});expect(changed).toHaveBeenCalledWith(false);expect(button).toBeEnabled();expect(screen.queryByRole('button',{name:'Google 연결 해제'})).not.toBeInTheDocument();expect(a.deleteAccount).not.toHaveBeenCalled();fireEvent.click(button);await waitFor(()=>expect(a.deleteAccount).toHaveBeenCalledOnce())
 })
 
 it('offers Google reauthentication again after a deletion proof expires',async()=>{
  const a=api({enabled:true,status:'reauthenticated',email:'person@gmail.com',emailVerificationRequired:false});vi.mocked(a.methods).mockResolvedValue({passwordEnabled:false,googleLinked:true,googleEmail:'person@gmail.com'});vi.mocked(a.deleteAccount).mockRejectedValue(new (await import('../../api/httpClient')).ApiError(401,'UNAUTHENTICATED','expired'));
- render(<GoogleAccountPanel onPasswordEnabled={vi.fn()} api={a}/>);await screen.findByRole('button',{name:'Google 계정 회원 탈퇴'});fireEvent.click(screen.getByRole('checkbox'));fireEvent.click(screen.getByRole('button',{name:'Google 계정 회원 탈퇴'}));
- expect(await screen.findByRole('button',{name:'회원 탈퇴를 위한 Google 확인'})).toBeInTheDocument();expect(auth.logout).not.toHaveBeenCalled()
+ render(<GoogleAccountPanel onPasswordEnabled={vi.fn()} api={a}/>);await screen.findByRole('button',{name:'Google 계정 회원 탈퇴'});fireEvent.click(screen.getByRole('button',{name:'Google 계정 회원 탈퇴'}));
+ expect(await screen.findByRole('button',{name:'회원 탈퇴'})).toBeInTheDocument();expect(auth.logout).not.toHaveBeenCalled()
 })
 
 it('suggests the Google name and previews only the session photo, allowing opt out',async()=>{
@@ -71,7 +71,7 @@ it('clears a failed account lookup after retry succeeds',async()=>{
 })
 it('ends local authentication after Google deletion without logout or reloading',async()=>{
  const a=api({enabled:true,status:'reauthenticated',email:'person@gmail.com',emailVerificationRequired:false});vi.mocked(a.methods).mockResolvedValue({passwordEnabled:false,googleLinked:true,googleEmail:'person@gmail.com'});
- render(<GoogleAccountPanel onPasswordEnabled={vi.fn()} api={a}/>);const button=await screen.findByRole('button',{name:'Google 계정 회원 탈퇴'});fireEvent.click(screen.getByRole('checkbox'));fireEvent.click(button);
+ render(<GoogleAccountPanel onPasswordEnabled={vi.fn()} api={a}/>);const button=await screen.findByRole('button',{name:'Google 계정 회원 탈퇴'});fireEvent.click(button);
  await waitFor(()=>expect(auth.completeAccountDeletion).toHaveBeenCalledOnce());expect(auth.logout).not.toHaveBeenCalled();expect(auth.retry).not.toHaveBeenCalled()
 })
 it('invalidates cancelled signup even when the following status request fails',async()=>{
@@ -97,10 +97,10 @@ it('explicitly restores email account actions when Google is disabled',async()=>
 })
 
 it('checks a password before unlinking the connected Google account',async()=>{
- const a=api();vi.mocked(a.methods).mockResolvedValue({passwordEnabled:true,googleLinked:true,googleEmail:'person@gmail.com'});render(<GoogleAccountPanel onPasswordEnabled={vi.fn()} api={a}/>);fireEvent.click(await screen.findByRole('button',{name:'Google 연결 정보'}));fireEvent.click(screen.getByRole('button',{name:'Google 연결 해제'}));expect(screen.getByLabelText('연결 확인 비밀번호')).toHaveFocus();expect(screen.getByRole('button',{name:'연결 해제 확인'})).toBeDisabled();fireEvent.change(screen.getByLabelText('연결 확인 비밀번호'),{target:{value:'current password'}});fireEvent.click(screen.getByRole('button',{name:'연결 해제 확인'}));await waitFor(()=>expect(a.unlink).toHaveBeenCalledWith('current password'));expect(auth.logout).toHaveBeenCalledTimes(1)
+ const a=api();vi.mocked(a.methods).mockResolvedValue({passwordEnabled:true,googleLinked:true,googleEmail:'person@gmail.com'});render(<GoogleAccountPanel onPasswordEnabled={vi.fn()} api={a}/>);fireEvent.click(await screen.findByRole('button',{name:'Google 연결 정보'}));fireEvent.click(screen.getByRole('button',{name:'Google 연결 해제'}));expect(screen.getByLabelText('연결 확인 비밀번호')).toHaveFocus();expect(screen.getByRole('button',{name:'연결 해제'})).toBeDisabled();fireEvent.change(screen.getByLabelText('연결 확인 비밀번호'),{target:{value:'current password'}});fireEvent.click(screen.getByRole('button',{name:'연결 해제'}));await waitFor(()=>expect(a.unlink).toHaveBeenCalledWith('current password'));expect(auth.logout).toHaveBeenCalledTimes(1)
 })
 it('requires Google reauthentication before a Google-only deletion',async()=>{
- const a=api(),navigate=vi.fn();vi.mocked(a.methods).mockResolvedValue({passwordEnabled:false,googleLinked:true,googleEmail:'person@gmail.com'});render(<GoogleAccountPanel onPasswordEnabled={vi.fn()} api={a} navigate={navigate}/>);fireEvent.click(await screen.findByRole('button',{name:'회원 탈퇴'}));expect(a.deleteAccount).not.toHaveBeenCalled();fireEvent.click(screen.getByRole('button',{name:'회원 탈퇴를 위한 Google 확인'}));await waitFor(()=>expect(a.start).toHaveBeenCalledWith({purpose:'reauth'}));expect(a.unlink).not.toHaveBeenCalled()
+ const a=api(),navigate=vi.fn();vi.mocked(a.methods).mockResolvedValue({passwordEnabled:false,googleLinked:true,googleEmail:'person@gmail.com'});render(<GoogleAccountPanel deletionOnly onPasswordEnabled={vi.fn()} api={a} navigate={navigate}/>);await screen.findByRole('dialog',{name:'회원 탈퇴'});expect(a.deleteAccount).not.toHaveBeenCalled();fireEvent.click(screen.getByRole('button',{name:'회원 탈퇴'}));await waitFor(()=>expect(a.start).toHaveBeenCalledWith({purpose:'reauth'}));expect(a.unlink).not.toHaveBeenCalled()
 })
 
 it('shows the MoneySheet nickname in the linked Google row',async()=>{
@@ -226,4 +226,40 @@ it('retries with the selected hint and drops it after cancellation and re-entry'
   await waitFor(()=>expect(a.start).toHaveBeenCalledTimes(5))
   expect(vi.mocked(a.start).mock.calls[4][0]).not.toHaveProperty('loginHint')
  }finally{localStorage.removeItem(key)}
+})
+
+it('retains the final deletion dialog if cancelling the server proof fails',async()=>{
+ const a=api({enabled:true,status:'reauthenticated',email:'x@example.com',emailVerificationRequired:false});vi.mocked(a.methods).mockResolvedValue({passwordEnabled:false,googleLinked:true,googleEmail:'x@example.com'});vi.mocked(a.cancel).mockRejectedValueOnce(new Error('offline'));render(<GoogleAccountPanel api={a} onPasswordEnabled={vi.fn()}/>);
+ fireEvent.click(await screen.findByRole('button',{name:'닫기'}));await screen.findByRole('alert');expect(screen.getByRole('button',{name:'Google 계정 회원 탈퇴'})).toBeVisible();fireEvent.click(screen.getByRole('button',{name:'닫기'}));await waitFor(()=>expect(screen.queryByRole('dialog')).not.toBeInTheDocument());expect(a.cancel).toHaveBeenCalledTimes(2)
+})
+it('rejects another user methods response without starting authentication',async()=>{
+ const a=api();vi.mocked(a.methods).mockResolvedValue({userId:'other',passwordEnabled:false,googleLinked:true,googleEmail:'other@example.com'});const close=vi.fn();render(<GoogleAccountPanel api={a} deletionOnly onClose={close} onPasswordEnabled={vi.fn()}/>);
+ await screen.findByRole('button',{name:'Google 계정 다시 확인'});expect(screen.queryByRole('button',{name:'회원 탈퇴'})).not.toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'닫기'}));expect(close).toHaveBeenCalledOnce();expect(a.start).not.toHaveBeenCalled()
+})
+
+it('requires the current password for unlink and preserves it after failure',async()=>{
+ const a=api();vi.mocked(a.methods).mockResolvedValue({passwordEnabled:true,googleLinked:true,googleEmail:'linked@example.com'});vi.mocked(a.unlink).mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(undefined);render(<GoogleAccountPanel api={a} onPasswordEnabled={vi.fn()}/>);
+ fireEvent.click(await screen.findByRole('button',{name:'Google 연결 정보'}));fireEvent.click(screen.getByRole('button',{name:'Google 연결 해제'}));const submit=screen.getByRole('button',{name:'연결 해제'});expect(submit).toBeDisabled();const field=screen.getByLabelText('연결 확인 비밀번호');expect(field).toHaveFocus();fireEvent.change(field,{target:{value:'current'}});fireEvent.click(submit);await screen.findByRole('alert');expect(field).toHaveValue('current');fireEvent.click(submit);await waitFor(()=>expect(a.unlink).toHaveBeenCalledTimes(2));expect(auth.logout).toHaveBeenCalled()
+})
+
+it('closes before reauthentication without cancelling any server flow',async()=>{
+ const a=api(),close=vi.fn()
+ vi.mocked(a.methods).mockResolvedValue({userId:'7',passwordEnabled:false,googleLinked:true,googleEmail:'x@example.com'})
+ render(<GoogleAccountPanel api={a} deletionOnly onClose={close} onPasswordEnabled={vi.fn()}/>)
+ fireEvent.click(await screen.findByRole('button',{name:'취소'}))
+ expect(close).toHaveBeenCalledOnce()
+ expect(a.cancel).not.toHaveBeenCalled()
+ expect(a.start).not.toHaveBeenCalled()
+})
+it('isolates a failed deletion lookup from the header and retries inside the dialog',async()=>{
+ const a=api()
+ vi.mocked(a.status).mockRejectedValueOnce(new Error('offline'))
+ vi.mocked(a.methods).mockResolvedValue({userId:'7',passwordEnabled:false,googleLinked:true,googleEmail:'x@example.com'})
+ render(<GoogleAccountPanel api={a} deletionOnly onPasswordEnabled={vi.fn()}/>)
+ const retry=await screen.findByRole('button',{name:'Google 계정 다시 확인'})
+ expect(retry.closest('dialog')).toHaveAttribute('open')
+ fireEvent.click(retry)
+ await screen.findByText('정말로 탈퇴하시겠습니까?')
+ expect(screen.getAllByRole('dialog')).toHaveLength(1)
+ expect(a.deleteAccount).not.toHaveBeenCalled()
 })

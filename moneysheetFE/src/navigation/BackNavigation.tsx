@@ -78,7 +78,7 @@ export function BackNavigation({children,root,busy,onHome,beforeExit}:{children:
    if(dialog){const cancel=new Event('cancel',{cancelable:true});if(dialog.dispatchEvent(cancel))dialog.close();return}
    // Android system Back must never simulate an in-app header click.
    if(/Android/i.test(navigator.userAgent)){setExitOpen(true);return}
-   const menu=document.querySelector<HTMLElement>('.app-settings-dropdown, .home-quick-options')
+   const menu=document.querySelector<HTMLElement>('.app-settings-dropdown, .home-quick-options, .my-account-menu')
    if(menu){menu.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));return}
    const header=Array.from(document.querySelectorAll<HTMLButtonElement>('button[aria-label="뒤로가기"], button[data-back-navigation]')).find(button=>!button.closest('[hidden], [inert]'))
    if(header){header.click();return}
@@ -118,15 +118,16 @@ export function BackNavigation({children,root,busy,onHome,beforeExit}:{children:
    leaving.current=true
    watcher.current?.destroy();watcher.current=null
    setExitOpen(false)
-   if(native.current || installed()){
-    window.close()
+   const closeWindow=()=>{try{window.close()}catch{setNotice('앱을 닫지 못했어요. 브라우저의 탭 닫기 또는 뒤로가기로 나갈 수 있어요.')}}
+   if(native.current || installed() || /Android/i.test(navigator.userAgent)){
+    closeWindow()
     // If Chromium refuses script-close, stop intercepting Back instead of looping.
     exitTimer.current=window.setTimeout(()=>{
      if(!window.closed)setNotice('앱이 닫히지 않았다면 뒤로가기를 한 번 더 눌러 주세요.')
     },500)
    }else if(hadPrevious.current)window.history.go(-2)
    else {
-    window.close()
+    closeWindow()
     exitTimer.current=window.setTimeout(()=>{if(!window.closed)setNotice('브라우저의 탭 닫기 또는 뒤로가기로 나갈 수 있어요.')},500)
    }
   }}/>

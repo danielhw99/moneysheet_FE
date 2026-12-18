@@ -598,3 +598,22 @@ button.account-method-row { cursor:pointer; }
   box-shadow: none;
   pointer-events: none;
 }
+
+.my-account-actions { position: relative; }
+.my-account-actions > .icon-button circle { fill: currentColor; stroke: none; }
+.my-account-menu { position: absolute; top: calc(100% + 8px); right: 0; z-index: 50; width: max-content; min-width: 220px; max-width: calc(100vw - 32px); padding: 8px; border: 1px solid var(--divider); border-radius: 16px; background: var(--surface, #fff); color: var(--text); box-shadow: 0 10px 30px var(--elevation-shadow, #19322420); text-align: left; }
+.my-account-menu > button { display: block; width: 100%; min-height: 48px; padding: 12px 16px; border: 0; border-radius: 8px; background: transparent; text-align: left; color: inherit; font-size: inherit; white-space: normal; }
+.my-account-menu > button:focus-visible, .my-account-menu > button:hover:not(:disabled) { background: var(--tint); }
+.my-account-menu > button.account-delete { color: var(--danger, #c43838); }
+.my-account-menu > button:disabled { opacity: .45; }
+.my-account-actions .account-deletion-flow { text-align: left; }
+
+.google-deletion-confirm { width: min(360px, calc(100vw - 32px)); box-sizing: border-box; padding: 24px; border: 1px solid var(--divider); border-radius: 24px; background: var(--background); color: var(--text); }
+.google-deletion-confirm h2 { margin: 0; font-size: 1.15em; font-weight: 600; }
+.google-deletion-actions { display: flex; justify-content: flex-end; align-items: flex-end; gap: 16px; margin-top: 24px; }
+.google-deletion-actions .google-deletion-cancel { min-height: 44px; padding: 10px 8px; border: 0; background: transparent; color: var(--muted); font: inherit; }
+.google-deletion-question { margin: 24px 0 0; line-height: 1.6; }
+.prototype .google-deletion-actions .google-deletion-submit { min-height: 44px; padding: 10px 18px; border: 0; border-radius: 999px; background: #c23838; color: #fff; font: inherit; font-weight: 600; box-shadow: none; }
+.prototype .google-deletion-actions .google-deletion-submit:disabled { opacity: .5; }
+
+.account-dialog form > .google-deletion-actions > .secondary-button { order:-1; }

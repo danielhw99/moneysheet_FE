@@ -39,3 +39,5 @@
 .google-auth-dialog[open] {animation:google-auth-rise 200ms ease-out both}
 @keyframes google-auth-rise {from {transform:translateY(100%);opacity:0} to {transform:translateY(0);opacity:1}}
 @media (prefers-reduced-motion:reduce) {.google-auth-dialog[open] {animation:none}}
+
+.google-verification-account { width:100%; margin-top:20px; border:0; border-bottom:1px solid var(--divider); background:transparent; color:var(--text); font:inherit; cursor:pointer; }

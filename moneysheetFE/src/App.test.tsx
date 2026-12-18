@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, afterEach, expect, it, vi } from 'vitest'
 import App from './App'
@@ -9,7 +9,7 @@ const first = { id: '1', email: 'first@example.com', nickname: 'First' }
 const second = { id: '2', email: 'second@example.com', nickname: 'Second' }
 function api(): AuthApi {
   return { requestEmailVerification: vi.fn(), confirmEmailVerification: vi.fn(), me: vi.fn().mockResolvedValue(first), login: vi.fn().mockResolvedValue(first), signup: vi.fn(),
-    logout: vi.fn().mockResolvedValue(undefined), uploadAvatar: vi.fn(), deleteAvatar: vi.fn(), updateProfile:vi.fn(),changePassword:vi.fn(),deleteAccount:vi.fn(),resetCsrf: vi.fn(), restoreSession:vi.fn().mockRejectedValue(new ApiError(401,'UNAUTHENTICATED','expired')),onUnauthorized: vi.fn(() => () => {}) }
+    logoutAll:vi.fn().mockResolvedValue(undefined),logout: vi.fn().mockResolvedValue(undefined), uploadAvatar: vi.fn(), deleteAvatar: vi.fn(), updateProfile:vi.fn(),changePassword:vi.fn(),deleteAccount:vi.fn(),resetCsrf: vi.fn(), restoreSession:vi.fn().mockRejectedValue(new ApiError(401,'UNAUTHENTICATED','expired')),onUnauthorized: vi.fn(() => () => {}) }
 }
 beforeEach(() => vi.stubGlobal('fetch', vi.fn(async (url: RequestInfo | URL) => {
   const path = String(url)
@@ -88,11 +88,13 @@ it('preserves an authenticated session on CSRF logout rejection and allows expli
   vi.stubEnv('DEV', true)
   const auth = api(); vi.mocked(auth.logout).mockRejectedValueOnce(new ApiError(403, 'CSRF_INVALID', 'csrf')).mockResolvedValueOnce(undefined)
   render(<App authApi={auth} />); await enterSetup(); await userEvent.click(await screen.findByRole('button', { name: 'MY' }))
-  await userEvent.click(screen.getByRole('button', { name: '로그아웃' }))
+  await userEvent.click(screen.getByRole('button', { name: '계정 메뉴' }))
+  await userEvent.click(screen.getByRole('menuitem', { name: '로그아웃' }))
+  await userEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:/^로그아웃$/}))
   expect(await screen.findByRole('alert')).toHaveTextContent('다시 눌러')
   expect(screen.getByText(first.email)).toBeInTheDocument()
   expect(auth.logout).toHaveBeenCalledTimes(1)
-  await userEvent.click(screen.getByRole('button', { name: '로그아웃' }))
+  await userEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:/^로그아웃$/}))
   expect(await screen.findByRole('button', { name: '로그인' })).toBeInTheDocument()
 })
 

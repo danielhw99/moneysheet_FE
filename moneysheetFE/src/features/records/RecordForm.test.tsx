@@ -212,3 +212,10 @@ it.each([['income','입금 방법','5'],['extra','결제수단','1']] as const)(
   fireEvent.click(screen.getByRole('button',{name:'저장'}))
   await waitFor(()=>expect(onSave).toHaveBeenCalledWith(expect.objectContaining({paymentMethodId:selected,direction:kind==='income'?'income':'expense'}),expect.any(Object)))
 })
+
+it('saves an explicit click during IME composition while composition Enter does not submit',async()=>{
+ const save=vi.fn().mockResolvedValue(undefined)
+ render(<DataProvider implementation={createMockDataAccess()}><RecordForm kind="memos" initialDate="2026-11-10" budget={null} refreshing={false} onSave={save} onDelete={vi.fn()} onCancel={vi.fn()}/></DataProvider>);
+ fireEvent.change(screen.getByLabelText('임시 출금 금액'),{target:{value:'5000'}});const content=screen.getByLabelText('내용');fireEvent.compositionStart(content);fireEvent.change(content,{target:{value:'친구 정산'}});
+ fireEvent.keyDown(content,{key:'Enter',isComposing:true,keyCode:229});expect(save).not.toHaveBeenCalled();fireEvent.click(screen.getByRole('button',{name:'저장'}));await waitFor(()=>expect(save).toHaveBeenCalledOnce());expect(save.mock.calls[0][0]).toBeDefined()
+})

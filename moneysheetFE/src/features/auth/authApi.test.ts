@@ -165,3 +165,47 @@ it('keeps a session when a parallel entry has already rotated its proof',async()
  expect(fetcher.mock.calls.filter(([url])=>url.includes('/auth/session'))).toHaveLength(1)
  expect(fetcher.mock.calls.filter(([url])=>url.endsWith('/me'))).toHaveLength(2)
 })
+
+it('posts no body with CSRF for logout-all and invalidates CSRF after success',async()=>{
+ const fetcher=vi.fn().mockResolvedValueOnce(json({token:'first',headerName:'X-CSRF-TOKEN'})).mockResolvedValueOnce(new Response(null,{status:204}))
+  .mockResolvedValueOnce(json({token:'next',headerName:'X-CSRF-TOKEN'})).mockResolvedValueOnce(new Response(null,{status:204}))
+ const api=createAuthApi(createHttpClient({fetcher}))
+ await api.logoutAll();await api.logoutAll()
+ const [url,options]=fetcher.mock.calls[1]!
+ expect(url).toBe('/api/v1/auth/logout-all')
+ expect(options.method).toBe('POST');expect(options.body).toBeUndefined()
+ expect(options.headers.get('X-CSRF-TOKEN')).toBe('first')
+ expect(fetcher.mock.calls[2]![0]).toBe('/api/v1/auth/csrf')
+})
+it('does not announce unauthorized or restore a session on failed logout-all',async()=>{
+ const fetcher=vi.fn().mockResolvedValueOnce(json({token:'csrf',headerName:'X-CSRF-TOKEN'}))
+ .mockResolvedValueOnce(new Response(JSON.stringify({code:'UNAUTHENTICATED'}),{status:401,headers:{'Content-Type':'application/json'}}))
+ const api=createAuthApi(createHttpClient({fetcher})),unauthorized=vi.fn()
+ api.onUnauthorized(unauthorized)
+ await expect(api.logoutAll()).rejects.toMatchObject({status:401})
+ expect(unauthorized).not.toHaveBeenCalled()
+ expect(fetcher.mock.calls.map(call=>call[0])).not.toContain('/api/v1/auth/session')
+})
+
+it('sends displayed account ID and CSRF without a password for confirmed deletion',async()=>{
+ const fetcher=vi.fn().mockResolvedValueOnce(json({token:'csrf',headerName:'X-CSRF-TOKEN'})).mockResolvedValueOnce(new Response(null,{status:204}))
+ const api=createAuthApi(createHttpClient({fetcher}))
+ await api.deleteAccount({expectedUserId:'7'})
+ const [url,options]=fetcher.mock.calls[1]!
+ expect(url).toBe('/api/v1/me/confirmed-deletion')
+ expect(JSON.parse(options.body)).toEqual({expectedUserId:'7'})
+ expect(options.headers.get('X-CSRF-TOKEN')).toBe('csrf')
+})
+it('rejects a successful status containing an unexpected deletion body',async()=>{
+ const fetcher=vi.fn().mockResolvedValueOnce(json({token:'csrf',headerName:'X-CSRF-TOKEN'})).mockResolvedValueOnce(json({success:true}))
+ const api=createAuthApi(createHttpClient({fetcher}))
+ await expect(api.deleteAccount({expectedUserId:'7'})).rejects.toMatchObject({code:'PROTOCOL'})
+})
+
+it('binds all-device logout to the displayed user ID',async()=>{
+ const fetcher=vi.fn().mockResolvedValueOnce(json({token:'csrf',headerName:'X-CSRF-TOKEN'})).mockResolvedValueOnce(new Response(null,{status:204}))
+ const api=createAuthApi(createHttpClient({fetcher}))
+ await api.logoutAll('7')
+ expect(fetcher.mock.calls[1][0]).toBe('/api/v1/auth/logout-all-confirmed')
+ expect(JSON.parse(fetcher.mock.calls[1][1].body)).toEqual({expectedUserId:'7'})
+})

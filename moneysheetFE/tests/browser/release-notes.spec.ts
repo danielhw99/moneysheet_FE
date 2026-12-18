@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test'
+import {readFileSync} from 'node:fs'
+const currentVersion:string=JSON.parse(readFileSync(new URL('../../package.json',import.meta.url),'utf8')).version
 import { financeResponse, profile } from '../../src/test/financeFixtures'
 
 test('release notes open through app information, switch versions and return with MY selected',async({page})=>{
@@ -14,6 +16,8 @@ test('release notes open through app information, switch versions and return wit
  await page.getByRole('button',{name:'설정',exact:true}).tap()
  await page.getByRole('button',{name:'앱 정보',exact:true}).tap()
  await page.getByRole('button',{name:'패치노트',exact:true}).tap()
+ await expect(page.getByRole('article',{name:currentVersion+' 변경사항'})).toBeVisible()
+ await page.getByRole('button',{name:'1.13.2',exact:true}).tap()
  await expect(page.getByRole('article',{name:'1.13.2 변경사항'})).toContainText('저장')
  await page.getByRole('button',{name:'1.12.2',exact:true}).tap()
  await expect(page.getByRole('article',{name:'1.12.2 변경사항'})).toContainText('종료 확인')

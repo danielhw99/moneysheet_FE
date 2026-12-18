@@ -16,7 +16,7 @@ it('opens Monthly analysis, keeps Monthly selected, and does not enter setup for
   if(path.includes(prior)&&path.endsWith('/budget'))return new Response(JSON.stringify({code:'BUDGET_NOT_READY',message:'월 예산 설정을 먼저 완료해주세요.'}),{status:409})
   return financeResponse(url)
  }))
- const auth:AuthApi={requestEmailVerification:vi.fn(),confirmEmailVerification:vi.fn(),me:vi.fn().mockResolvedValue(profile),login:vi.fn(),signup:vi.fn(),logout:vi.fn(),uploadAvatar:vi.fn(),deleteAvatar:vi.fn(),updateProfile:vi.fn(),changePassword:vi.fn(),deleteAccount:vi.fn(),resetCsrf:vi.fn(),restoreSession:vi.fn().mockRejectedValue(new ApiError(401,'UNAUTHENTICATED','expired')),onUnauthorized:vi.fn(()=>()=>{})}
+ const auth:AuthApi={requestEmailVerification:vi.fn(),confirmEmailVerification:vi.fn(),me:vi.fn().mockResolvedValue(profile),login:vi.fn(),signup:vi.fn(),logoutAll:vi.fn().mockResolvedValue(undefined),logout:vi.fn(),uploadAvatar:vi.fn(),deleteAvatar:vi.fn(),updateProfile:vi.fn(),changePassword:vi.fn(),deleteAccount:vi.fn(),resetCsrf:vi.fn(),restoreSession:vi.fn().mockRejectedValue(new ApiError(401,'UNAUTHENTICATED','expired')),onUnauthorized:vi.fn(()=>()=>{})}
  render(<App authApi={auth}/>);await screen.findByRole('navigation',{name:'하단 메뉴'})
  fireEvent.click(screen.getByRole('button',{name:'Monthly'}))
  fireEvent.click(await screen.findByRole('button',{name:/월별 분석/}))

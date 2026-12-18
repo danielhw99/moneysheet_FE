@@ -58,7 +58,7 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
   const managementMonth = initialDate.slice(0, 7)
   useUnsavedChanges(time !== originalTime.current || date !== (item?.date ?? continuation?.date ?? initialDate) || direction !== (item?.direction ?? continuation?.direction ?? 'expense') || amount !== (item ? won(Math.abs(item.amount)) : '') || title !== (item?.title ?? '') || categoryId !== (item?.categoryId ?? continuation?.categoryId ?? null) || (paymentMethodId !== (item?.paymentMethodId ?? continuation?.paymentMethodId ?? null)) || budgetItemId !== (item?.budgetItemId ?? ''))
   const submit = async (keepWriting = false) => {
-    if (blocked || working.current || composing.current) return
+    if (blocked || working.current) return
     if (isFixed && !selectedBudget) {
       setError('고정지출 예산 항목을 선택해 주세요.')
       return
@@ -101,7 +101,7 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
     try { await onDelete(); if(kind === 'transactions' || isMemo)notifyRecordDeleted() } catch (error) { if (active.current) setError(errorMessage(error)); throw error }
     finally { working.current = false; if (active.current) setSubmitting(false) }
   }
-  return <InlineCreationGroup><form className="record-form" onSubmit={event => { event.preventDefault(); void submit() }} noValidate
+  return <InlineCreationGroup><form className="record-form" onSubmit={event => { event.preventDefault(); if(composing.current&&!(event.nativeEvent as SubmitEvent).submitter)return; void submit() }} noValidate
     onCompositionStartCapture={() => { composing.current = true }} onCompositionEndCapture={() => { composing.current = false }}
     onKeyDownCapture={event => {
       if ((event.key === 'Enter' || event.code === 'Enter') && (composing.current || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229)) {

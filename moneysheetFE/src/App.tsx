@@ -1,3 +1,4 @@
+import MyAccountMenu from './features/account/MyAccountMenu'
 import {useSlideMotion} from './navigation/useSlideMotion'
 import {screenSlideDirection} from './navigation/screenTransition'
 import { PromotionVisibilityProvider } from './features/promotions/PromotionVisibility'
@@ -75,7 +76,7 @@ function Screens() {
   const business = !['my','account','profile','profile-photo','settings','display-settings','service-terms','app-version','patch-notes','living-budget-settings','categories','fixed-categories','transaction-categories','payment-methods','analysis'].includes(screen)
   let view: React.ReactNode, ownNavigation = false
   if (screen === 'my') { view = <My go={go} showNavigation={false} reserveNavigationSpace />; ownNavigation = true }
-  else if (screen === 'account' || screen === 'settings' || screen === 'display-settings' || screen === 'service-terms' || screen === 'app-version') view = <SimpleSettings type={screen} go={go} busy={pending || auth.busy} />
+  else if (screen === 'account' || screen === 'settings' || screen === 'display-settings' || screen === 'service-terms' || screen === 'app-version') view = <SimpleSettings type={screen} go={go} busy={pending || auth.busy} accountMenu={<MyAccountMenu/>}/>
   else if (screen === 'patch-notes') view = <PatchNotesScreen key={patchVersion ?? 'latest'} initialVersion={patchVersion} onBack={()=>go(patchOrigin)}/>
   else if (screen === 'profile') view = <ProfileSettingsScreen go={go}/>
   else if (screen === 'profile-photo') view = <ProfilePhotoScreen go={go}/>
@@ -109,7 +110,7 @@ function Screens() {
     : ['basic', 'income', 'extra', 'categories', 'fixed-categories', 'transaction-categories', 'payment-methods', 'living-budget-settings', 'analysis'].includes(screen) ? 'monthly'
     : ['transactions', 'memos', 'fixed-pay'].includes(screen) ? 'daily' : screen
   return <BackNavigation root={screen === 'home'} busy={pending || auth.busy} onHome={() => go('home')}><div className="prototype"><div className="phone-frame signed-in-frame">
-    {screen !== 'my' && <AppSettings key={screen} disabled={pending || auth.busy} openGuide={() => guide?.openManual()} openCategories={() => go('categories')} openPaymentMethods={() => go('payment-methods')} openLivingBudget={() => go('living-budget-settings')} openFixed={() => go('basic')} />}
+    {!['my','account','settings','display-settings','service-terms','app-version','profile'].includes(screen) && <AppSettings key={screen} disabled={pending || auth.busy} openGuide={() => guide?.openManual()} openCategories={() => go('categories')} openPaymentMethods={() => go('payment-methods')} openLivingBudget={() => go('living-budget-settings')} openFixed={() => go('basic')} />}
     {auth.notice && <p className="session-note" role="status">{auth.notice}</p>}
     <div ref={transitionRef} className={`workspace-content ${ownNavigation ? '' : 'with-workspace-nav'}`}>{view}<BottomNav screen={navScreen} go={go} /></div>
     <AppUpdateNotice busy={pending || auth.busy} allowed={!guide?.guideOpen} />

@@ -16,15 +16,16 @@ export function isGooglePopupReturn():boolean{
  }catch{return false}
 }
 
-export function openGoogleLoginPopup(returnType:'login'|'account'='login'):GoogleLoginPopup|null{
+export function openGoogleLoginPopup(returnType:'login'|'account'='login',purpose:'login'|'reauth'='login'):GoogleLoginPopup|null{
  let child:Window|null=null
  try{
   child=window.open('about:blank','_blank','popup,width=480,height=720')
   if(!child)return null
   const marker:Marker={id:crypto.randomUUID(),createdAt:Date.now(),returnType}
   child.sessionStorage.setItem(key,JSON.stringify(marker))
-  child.document.title='Google 로그인 준비 중'
-  child.document.body.textContent='Google 로그인 창을 준비하고 있어요.'
+  const action=purpose==='reauth'?'본인 확인':'로그인'
+  child.document.title=`Google ${action} 준비 중`
+  child.document.body.textContent=`Google ${action} 창을 준비하고 있어요.`
   let done=false,finish!:(value:PopupResult)=>void
   const result=new Promise<PopupResult>(resolve=>{finish=resolve})
   const complete=(value:PopupResult)=>{if(done)return;done=true;window.clearInterval(timer);try{child?.close()}catch{/* The browser may have severed the handle. */}finish(value)}

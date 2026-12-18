@@ -110,7 +110,7 @@
  box-shadow: inset 1px 2px 0 #9d8b7026;
 }
 /* Composite amounts own the ring; the account-balance field keeps its existing exception. */
-:root[data-theme="retro"] .prototype :is(input:not(.money-input input):not(.account-balance input), select, textarea, .time-trigger):focus-visible,
+:root[data-theme="retro"] .prototype :is(input:not(.money-input input):not(.account-balance input), select, textarea, .time-trigger):not(:where(.email-login-card input)):focus-visible,
 :root[data-theme="retro"] .prototype .money-input:focus-within {
  border-color: var(--primary-dark);
  outline: 2px solid var(--primary-dark);
@@ -258,3 +258,19 @@
 }
 
 :root[data-theme="retro"] .app-select-dialog { font-family: 'Galmuri11', sans-serif; }
+
+:root[data-theme="retro"] .prototype .email-login-card .field input,
+:root[data-theme="retro"] .prototype .email-login-card .field input:focus-visible {
+ background-color: var(--background);
+ border: 0;
+ border-radius: 0;
+ outline: none;
+ box-shadow: none;
+}
+:root[data-theme="retro"] .prototype .email-login-card:focus-within {
+ outline: 2px solid var(--primary);
+ outline-offset: 2px;
+}
+:root[data-theme="retro"] .prototype .email-login-card .field input:focus::placeholder {
+ color: var(--primary-dark);
+}

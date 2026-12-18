@@ -25,8 +25,9 @@ type AuthState = {
   updateProfile: (input: { nickname: string }) => Promise<void>;
   uploadAvatar: (file: File) => Promise<void>; deleteAvatar: () => Promise<void>;
   changePassword: (input: { currentPassword: string; newPassword: string }) => Promise<void>;
-  deleteAccount: (input: { currentPassword: string }) => Promise<void>;
+  deleteAccount: (input: { currentPassword: string } | { expectedUserId: string }) => Promise<void>;
   completeAccountDeletion: () => void;
+  logoutAll: (expectedUserId?:string) => Promise<void>;
   login: (input: LoginInput) => Promise<void>; signup: (input: SignupInput, avatar?:File) => Promise<void>; logout: (message?:string) => Promise<void>;
   requestEmailVerification: (email: string) => Promise<VerificationSent>;
   confirmEmailVerification: (input: VerificationConfirmation) => Promise<VerificationConfirmed>;
@@ -202,8 +203,20 @@ export function AuthProvider({ children, api: implementation }: { children: Reac
     uploadAvatar: file => run(() => api.uploadAvatar(file), value => accept(value),true),
     deleteAvatar: () => run(() => api.deleteAvatar(), value => accept(value),true),
     changePassword: input => run(() => api.changePassword(input), () => { api.resetCsrf(); clear('비밀번호가 변경됐어요. 다시 로그인해 주세요.') }),
-    deleteAccount: input => run(() => api.deleteAccount(input), completeAccountDeletion),
+    deleteAccount: input => {
+      const owner='expectedUserId' in input?input.expectedUserId:current.current?.id
+      let message=''
+      return run(async()=>{
+        await api.deleteAccount(input)
+        const cleaned=!owner||forgetAccount(owner)
+        if(owner)try{localStorage.removeItem(`moneysheet:onboarding:v1:${owner}`)}catch{/* Account deletion has already committed. */}
+        message=cleaned?'회원 탈퇴가 완료됐어요.':'회원 탈퇴가 완료됐어요. 이 브라우저의 저장 계정 정리를 마치지 못했어요. 계정 목록을 다시 열면 정리를 재시도합니다.'
+        // A concurrent 401 can clear this session before its deletion response arrives.
+        if(!current.current){api.resetCsrf();setNotice(message)}
+      },()=>{if(!current.current||current.current.id===owner){api.resetCsrf();clear(message)}})
+    },
     completeAccountDeletion,
+    logoutAll: expectedUserId => run(() => api.logoutAll(expectedUserId??current.current?.id), () => {api.resetCsrf();disableGoogleIdentityAutoSelect();clear()}),
     logout: message => run(() => api.logout(), () => {disableGoogleIdentityAutoSelect();clear(message)}),
   }}>{children}</Context.Provider>
 }

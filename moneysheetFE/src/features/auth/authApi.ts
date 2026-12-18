@@ -98,8 +98,20 @@ export function createAuthApi(client: HttpClient = httpClient) {
     async uploadAvatar(file: File) { await settleRestore(); const body = new FormData(); body.append('file',file); return profile(await client.put('/me/avatar',body)) },
     async deleteAvatar() { await settleRestore(); return profile(await client.delete('/me/avatar')) },
     async changePassword(input: { currentPassword: string; newPassword: string }) { await settleRestore(); await client.put<void>('/me/password', input); client.invalidateCsrf() },
-    async deleteAccount(input: { currentPassword: string }) { await settleRestore(); await client.post<void>('/me/deletion', input); client.invalidateCsrf() },
+    async deleteAccount(input: { currentPassword: string } | { expectedUserId: string }) {
+      await settleRestore()
+      const path='expectedUserId' in input ? '/me/confirmed-deletion' : '/me/deletion'
+      const result=await client.post<void>(path,input)
+      if(result!==undefined)throw new ApiError(0,'PROTOCOL','탈퇴 응답을 확인하지 못했어요.')
+      client.invalidateCsrf()
+    },
     async logout() { await settleRestore(); await client.post<void>('/auth/logout', undefined, { notifyUnauthorized: false }); client.invalidateCsrf() },
+    async logoutAll(expectedUserId?:string) {
+      await settleRestore()
+      const result = await client.post<void>(expectedUserId?'/auth/logout-all-confirmed':'/auth/logout-all', expectedUserId?{expectedUserId}:undefined, { notifyUnauthorized: false })
+      if (result !== undefined) throw new ApiError(0, 'PROTOCOL', '전체 로그아웃 응답을 확인하지 못했어요.')
+      client.invalidateCsrf()
+    },
     onUnauthorized: client.onUnauthorized,
     resetCsrf,
   }

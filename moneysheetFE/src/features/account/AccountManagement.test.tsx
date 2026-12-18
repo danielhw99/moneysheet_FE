@@ -12,7 +12,7 @@ it('waits for methods, closes stale password dialogs and restores email menus ex
  act(()=>state.notify?.(true));fireEvent.click(screen.getByRole('button',{name:'비밀번호 변경'}));await screen.findByRole('dialog',{name:'비밀번호 변경'});
  act(()=>state.notify?.(null));expect(screen.queryByRole('dialog')).not.toBeInTheDocument();expect(screen.queryByRole('button',{name:'회원 탈퇴'})).not.toBeInTheDocument();
  act(()=>state.notify?.(false));expect(screen.queryByRole('button',{name:'비밀번호 변경'})).not.toBeInTheDocument();
- act(()=>state.notify?.(true));await waitFor(()=>expect(screen.getByRole('button',{name:'회원 탈퇴'})).toBeEnabled());expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+ act(()=>state.notify?.(true));await waitFor(()=>expect(screen.getByRole('button',{name:'비밀번호 변경'})).toBeEnabled());expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
 
 it('opens only a preparation notice for email changes',async()=>{

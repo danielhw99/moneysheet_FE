@@ -31,6 +31,16 @@ test('login inputs keep theme colors when autofilled without hiding selection or
    if(cdp){expect(colors.shadow).toContain(colors.card);expect(colors.fill).toBe(colors.ink);expect(colors.caret).toBe(colors.ink)}
   }
   await page.screenshot({path:`test-results/login-autofill-${browserName}-${theme}.png`})
+  if(theme==='retro'){
+   for(const field of [email,password]){
+    await field.focus()
+    await expect(field).toHaveCSS('border-top-width','0px')
+    await expect(field).toHaveCSS('outline-style','none')
+    await expect(page.locator('.email-login-card')).toHaveCSS('outline-style','solid')
+    await expect(page.locator('.email-login-card')).toHaveCSS('outline-width','2px')
+    if(!cdp)expect(await field.evaluate(el=>getComputedStyle(el).backgroundColor===getComputedStyle(el.closest('.email-login-card')!).backgroundColor)).toBe(true)
+   }
+  }
   await expect(email).toHaveValue('fixture@example.com');await expect(password).toHaveAttribute('type','password')
   await email.focus()
   expect(await page.locator('.email-login-card').evaluate(element=>getComputedStyle(element).outlineStyle)).not.toBe('none')
