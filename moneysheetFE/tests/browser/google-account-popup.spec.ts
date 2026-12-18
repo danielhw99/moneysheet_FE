@@ -46,7 +46,16 @@ for(const purpose of ['link','reauth','cancel'] as const){
   }else{
    returned=true;await popup.bringToFront();await popup.locator('#complete').tap()
    if(purpose==='link'){await expect(page.getByRole('button',{name:'Google 연결 정보'})).toBeVisible();await expect.poll(()=>page.evaluate(()=>localStorage.getItem('moneysheet:google-accounts:v1'))).toContain('test@example.com')}
-   else await expect(page.getByRole('button',{name:'Google 계정 회원 탈퇴',exact:true})).toBeDisabled()
+   else {
+    const dialog=page.getByRole('dialog',{name:'회원 탈퇴',exact:true})
+    const remove=dialog.getByRole('button',{name:'Google 계정 회원 탈퇴',exact:true})
+    await expect(remove).toBeDisabled()
+    const bounds=await remove.boundingBox(),close=await dialog.getByRole('button',{name:'닫기',exact:true}).boundingBox()
+    expect(bounds!.x).toBeGreaterThan(close!.x)
+    expect(Math.abs(bounds!.y+bounds!.height-close!.y-close!.height)).toBeLessThan(4)
+    expect(bounds!.x+bounds!.width).toBeLessThanOrEqual(320)
+    await expect(dialog.locator('.google-deletion-actions').getByRole('button').last()).toHaveText('Google 계정 회원 탈퇴')
+   }
   }
   expect(starts).toBe(1);expect(deletions).toBe(0);expect(new URL(page.url()).pathname).toBe('/')
  })
