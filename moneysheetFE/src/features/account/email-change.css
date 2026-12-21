@@ -20,3 +20,5 @@
 .email-change-resend .form-help{font-size:.8rem;line-height:1.6;color:var(--muted)}
 .email-change-edit{background:transparent;border:0;color:var(--primary);font:inherit;font-size:.85rem;padding:12px;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
 .email-change-edit:disabled{color:var(--muted);cursor:default}
+
+.email-change-screen .feedback-dialog-actions>button{word-break:keep-all}

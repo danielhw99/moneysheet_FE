@@ -1,5 +1,6 @@
 import {fireEvent,render,screen,waitFor} from '@testing-library/react'
 import {afterEach,beforeEach,expect,it,vi} from 'vitest'
+import {ApiError} from '../../api/httpClient'
 import EmailChangeScreen from './EmailChangeScreen'
 import {emailChangeReturn,saveEmailChangeReturn,isEmailChangeReturn} from './emailChangeReturn'
 import type {EmailChangeApi} from './emailChangeApi'
@@ -76,4 +77,15 @@ it('expires navigation drafts after ten minutes and carries no authentication pr
  vi.mocked(Date.now).mockReturnValue(1600000)
  expect(emailChangeReturn()).toBeNull()
  vi.restoreAllMocks()
+})
+
+it('asks Google-only users to verify again when Google proof expires without mentioning passwords',async()=>{
+ const request=setup();request.mockRejectedValue(new ApiError(401,'INVALID_CREDENTIALS','expired'))
+ await screen.findByText(/연결된 Google 계정으로/)
+ fireEvent.change(screen.getByRole('textbox',{name:'새 이메일 주소'}),{target:{value:'new@example.com'}})
+ fireEvent.click(screen.getByRole('button',{name:'Google 본인 확인'}))
+ await screen.findByRole('button',{name:'인증번호 받기'})
+ fireEvent.click(screen.getByRole('button',{name:'인증번호 받기'}))
+ expect(await screen.findByRole('alert')).toHaveTextContent('Google 본인 확인이 만료됐어요. 다시 확인해 주세요.')
+ expect(screen.queryByLabelText('현재 비밀번호')).not.toBeInTheDocument()
 })

@@ -44,7 +44,7 @@ export default function EmailChangeScreen({onBack,accountMenu,api=emailChangeApi
    if(current()){clearEmailChangeReturn();setGoogleReady(false);const time=Date.now();setNow(time);setRetryAt(time+value.resendAfterSeconds*1000);setSent(value);setPassword('');setEmail(normalized)}
   }catch(error){
    if(current()){
-    setGoogleReady(false);clearEmailChangeReturn();setSendError(error instanceof ApiError&&error.code==='INVALID_CREDENTIALS'?'현재 비밀번호를 확인해 주세요.':error instanceof ApiError&&error.code==='EMAIL_ALREADY_EXISTS'?'이미 사용 중인 이메일 주소입니다. 다른 주소를 입력해 주세요.':authErrorMessage(error))
+    setGoogleReady(false);clearEmailChangeReturn();setSendError(error instanceof ApiError&&error.code==='INVALID_CREDENTIALS'?(passwordEnabled?'현재 비밀번호를 확인해 주세요.':'Google 본인 확인이 만료됐어요. 다시 확인해 주세요.'):error instanceof ApiError&&error.code==='EMAIL_ALREADY_EXISTS'?'이미 사용 중인 이메일 주소입니다. 다른 주소를 입력해 주세요.':authErrorMessage(error))
     if(error instanceof ApiError&&error.retryAfterSeconds){const time=Date.now();setNow(time);setRetryAt(time+error.retryAfterSeconds*1000)}
    }
   }finally{working.current=false;if(current())setSending(false)}
