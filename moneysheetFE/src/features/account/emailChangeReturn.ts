@@ -14,5 +14,5 @@ export function saveEmailChangeReturn(userId:string,email:string){
 }
 export function clearEmailChangeReturn(){try{sessionStorage.removeItem(key)}catch{/* Expiring navigation draft carries no authentication proof. */}}
 export function isEmailChangeReturn(){
- return new URLSearchParams(location.search).has('google')&&emailChangeReturn()!==null
+ return new URLSearchParams(location.search).get('google')==='account'&&emailChangeReturn()!==null
 }

@@ -1,19 +1,28 @@
 import AppVersionInfo from '../../version/AppVersionInfo'
 import FontSizeSettings from '../../theme/FontSizeSettings'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { setTheme, useTheme } from '../../theme/theme'
 import LegalNoticeDialog from '../legal/LegalNoticeDialog'
 import type { LegalDocumentKind } from '../legal/legalDocuments'
 import AccountManagement from './AccountManagement'
 import {isEmailChangeReturn,clearEmailChangeReturn} from './emailChangeReturn'
 import EmailChangeScreen from './EmailChangeScreen'
+import {googleApi} from '../auth/googleApi'
 import type { Screen } from '../../types/navigation'
 import Icon from '../../components/Icon'
 import Header from '../../components/Header'
 
 export default function SimpleSettings({ type, go, busy = false, accountMenu }: { accountMenu?:ReactNode; busy?: boolean; type: 'account' | 'settings' | 'display-settings' | 'service-terms' | 'app-version'; go: (s: Screen) => void }) {
   const theme = useTheme()
-  const [emailChange,setEmailChange]=useState(isEmailChangeReturn)
+  const [emailChange,setEmailChange]=useState(false)
+  useEffect(()=>{
+    if(type!=='account'||!isEmailChangeReturn())return
+    let active=true
+    void googleApi.status().then(result=>{
+      if(active&&result.enabled&&result.status==='email_change_verified'&&isEmailChangeReturn())setEmailChange(true)
+    }).catch(()=>{/* The account panel retains its existing status retry path. */})
+    return()=>{active=false}
+  },[type])
   const [legal,setLegal] = useState<LegalDocumentKind|null>(null)
   if(type==='account'&&emailChange)return <EmailChangeScreen onBack={()=>{clearEmailChangeReturn();setEmailChange(false)}} accountMenu={accountMenu}/>
   if (type === 'display-settings') return (

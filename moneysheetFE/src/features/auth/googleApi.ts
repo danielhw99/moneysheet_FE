@@ -1,3 +1,4 @@
+import {clearEmailChangeReturn} from '../account/emailChangeReturn'
 import { ApiError, httpClient, type HttpClient } from '../../api/httpClient'
 export type GoogleStatus = {resultId?:string|null;identityEnabled?:boolean;enabled:boolean;status:'idle'|'signup_required'|'link_required'|'reauthenticated'|'email_change_verified'|'error';email:string|null;emailVerificationRequired:boolean;name?:string|null;hasPhoto?:boolean;photoDataUrl?:string|null}
 export type AuthenticationMethods = {userId?:string;passwordEnabled:boolean;googleLinked:boolean;googleEmail:string|null}
@@ -24,6 +25,7 @@ export function createGoogleApi(client:HttpClient=httpClient){
   async session(){try{await client.get('/me',{notifyUnauthorized:false});return true}catch(error){if(error instanceof ApiError&&error.status===401)return false;throw error}},
   async start(input:{purpose:'login'|'link'|'reauth'|'email_change';rememberMe?:boolean;currentPassword?:string;loginHint?:string}){
    const value=await client.post<{authorizationUrl:string}>('/auth/google/start',{...input,rememberMe:input.rememberMe??false})
+   if(input.purpose!=='email_change')clearEmailChangeReturn()
    if(!isGoogleAuthorizationUrl(value?.authorizationUrl))throw invalid()
    return value.authorizationUrl
   },

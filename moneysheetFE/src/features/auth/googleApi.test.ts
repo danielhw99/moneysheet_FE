@@ -67,3 +67,15 @@ it('supports the email-change purpose and its separate verification status',asyn
  await api.start({purpose:'email_change'})
  expect(JSON.parse(fetcher.mock.calls[2][1].body)).toEqual({purpose:'email_change',rememberMe:false})
 })
+
+it.each(['login','link','reauth','email_change'] as const)('invalidates an old email return when a %s attempt replaces it',async purpose=>{
+ const {saveEmailChangeReturn,emailChangeReturn,isEmailChangeReturn}=await import('../account/emailChangeReturn')
+ try{
+  saveEmailChangeReturn('1','new@example.com')
+  history.replaceState(null,'','/?google=account')
+  const fetcher=vi.fn().mockResolvedValueOnce(json({token:'csrf',headerName:'X-CSRF-TOKEN'})).mockResolvedValueOnce(json({authorizationUrl:GOOGLE_AUTHORIZATION_URL}))
+  await createGoogleApi(createHttpClient({fetcher})).start({purpose})
+  expect(emailChangeReturn()!==null).toBe(purpose==='email_change')
+  expect(isEmailChangeReturn()).toBe(purpose==='email_change')
+ }finally{sessionStorage.clear();history.replaceState(null,'','/')}
+})
