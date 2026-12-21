@@ -15,3 +15,8 @@
 .email-change-actions .primary-button{width:100%;min-height:52px;border-radius:26px;font-weight:600}
 .email-change-actions .form-help{font-size:.75rem;line-height:1.6;margin:12px 0 0}
 @media(max-height:650px){.email-change-content{padding-top:24px}.email-change-content>h1+.form-help{margin-bottom:24px}.email-change-actions{padding-top:24px}}
+
+.email-change-resend{text-align:center;margin-top:12px}
+.email-change-resend .form-help{font-size:.8rem;line-height:1.6;color:var(--muted)}
+.email-change-edit{background:transparent;border:0;color:var(--primary);font:inherit;font-size:.85rem;padding:12px;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+.email-change-edit:disabled{color:var(--muted);cursor:default}

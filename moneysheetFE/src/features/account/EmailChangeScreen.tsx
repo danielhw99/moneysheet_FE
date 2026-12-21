@@ -4,13 +4,15 @@ import ClearableInput from '../../components/ClearableInput'
 import {authErrorMessage,useAuth} from '../auth/AuthProvider'
 import {googleApi} from '../auth/googleApi'
 import {ApiError} from '../../api/httpClient'
-import {emailChangeApi,type EmailChangeApi,type EmailChangeSent} from './emailChangeApi'
+import {emailChangeApi,type EmailChangeApi,type EmailChangeSent,type EmailChangeVerified} from './emailChangeApi'
+import EmailChangeVerification from './EmailChangeVerification'
 import './email-change.css'
 
 export default function EmailChangeScreen({onBack,accountMenu,api=emailChangeApi}:{onBack:()=>void;accountMenu?:ReactNode;api?:EmailChangeApi}){
  const auth=useAuth()
  const title=useRef<HTMLHeadingElement>(null)
  const [password,setPassword]=useState('')
+ const [verified,setVerified]=useState<EmailChangeVerified|null>(null)
  const [sent,setSent]=useState<EmailChangeSent|null>(null)
  const [sending,setSending]=useState(false)
  const [sendError,setSendError]=useState('')
@@ -26,7 +28,7 @@ export default function EmailChangeScreen({onBack,accountMenu,api=emailChangeApi
   event.preventDefault()
   const normalized=email.trim().toLowerCase()
   if(!valid||passwordEnabled!==true||auth.busy||working.current||wait>0||owner.current!==auth.sessionKey||!auth.profile)return
-  working.current=true;setSending(true);setSendError('')
+  working.current=true;setSending(true);setSendError('');setVerified(null)
   const session=auth.sessionKey
   const current=()=>mounted.current&&latest.current.sessionKey===session
   try{
@@ -45,7 +47,7 @@ export default function EmailChangeScreen({onBack,accountMenu,api=emailChangeApi
  const [passwordEnabled,setPasswordEnabled]=useState<boolean|null>(null)
  const [failure,setFailure]=useState(false)
  const [attempt,setAttempt]=useState(0)
- useEffect(()=>{title.current?.focus({preventScroll:true})},[sent])
+ useEffect(()=>{title.current?.focus({preventScroll:true})},[sent,verified])
  useEffect(()=>{
   let active=true
   setPasswordEnabled(null);setFailure(false)
@@ -56,15 +58,15 @@ export default function EmailChangeScreen({onBack,accountMenu,api=emailChangeApi
   })().catch(()=>{if(active)setFailure(true)})
   return()=>{active=false}
  },[auth.profile?.id,attempt])
- if(sent)return <main className="detail-shell settings-screen email-change-screen">
-  <Header title="이메일 주소 변경" onBack={()=>setSent(null)} right={accountMenu}/>
+ if(verified&&Date.parse(verified.expiresAt)>now)return <main className="detail-shell settings-screen email-change-screen">
+  <Header title="이메일 주소 변경" onBack={()=>{setVerified(null);setSent(null)}} right={accountMenu}/>
   <section className="email-change-content">
-   <h1 ref={title} tabIndex={-1}>인증번호를 보냈어요.</h1>
+   <h1 ref={title} tabIndex={-1}>이메일 인증을 마쳤어요.</h1>
    <p className="form-help">{email}</p>
-   <p className="form-help" role="status">이메일로 받은 6자리 인증번호를 확인해 주세요.</p>
-   <div className="email-change-actions"><button type="button" className="primary-button" disabled>인증번호 확인</button></div>
+   <div className="email-change-actions"><button type="button" className="primary-button" disabled>이메일 변경</button></div>
   </section>
  </main>
+ if(sent)return <EmailChangeVerification key={sent.challengeId} email={email} sent={sent} retryAt={retryAt} api={api} accountMenu={accountMenu} onBack={()=>{setVerified(null);setSent(null)}} onVerified={value=>{setNow(Date.now());setVerified(value)}}/>
  return <main className="detail-shell settings-screen email-change-screen">
   <Header title="이메일 주소 변경" onBack={()=>{if(!working.current)onBack()}} right={accountMenu}/>
   <form className="email-change-content" onSubmit={requestCode} noValidate aria-busy={sending}>

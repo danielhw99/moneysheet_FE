@@ -1,5 +1,6 @@
 import {act,fireEvent,render,screen} from '@testing-library/react'
 import {beforeEach,expect,it,vi} from 'vitest'
+import type {EmailChangeApi} from './emailChangeApi'
 import {ApiError} from '../../api/httpClient'
 import EmailChangeScreen from './EmailChangeScreen'
 const state=vi.hoisted(()=>({methods:vi.fn(),status:vi.fn(),request:vi.fn()}))
@@ -36,7 +37,7 @@ async function enter(){
  fireEvent.change(screen.getByRole('textbox',{name:'새 이메일 주소'}),{target:{value:' NEW@example.com '}})
  fireEvent.change(screen.getByLabelText('현재 비밀번호'),{target:{value:' current '}})
 }
-const sent={challengeId:'12345678-1234-1234-1234-123456789abc',expiresAt:'2026-12-22T00:10:00Z',resendAfterSeconds:60}
+const sent={challengeId:'12345678-1234-1234-1234-123456789abc',expiresAt:new Date(Date.now()+600000).toISOString(),resendAfterSeconds:60}
 it('sends normalized email and unchanged password once, disables editing and advances after success',async()=>{
  let finish!:(value:typeof sent)=>void
  state.request.mockImplementation(()=>new Promise(resolve=>{finish=resolve}))
@@ -99,4 +100,24 @@ it('ignores a response after leaving the screen',async()=>{
  view.unmount()
  await act(async()=>finish(sent))
  expect(screen.queryByRole('heading',{name:'인증번호를 보냈어요.'})).not.toBeInTheDocument()
+})
+
+it('discards a verified proof when editing the email and requires a new challenge',async()=>{
+ const confirm=vi.fn().mockResolvedValue({verificationToken:'a'.repeat(43),expiresAt:sent.expiresAt})
+ state.request.mockResolvedValue(sent)
+ state.status.mockResolvedValue({enabled:false})
+ render(<EmailChangeScreen onBack={()=>{}} api={{request:state.request,confirm,change:vi.fn()} as EmailChangeApi}/>)
+ await screen.findByLabelText('현재 비밀번호')
+ fireEvent.change(screen.getByRole('textbox',{name:'새 이메일 주소'}),{target:{value:'new@example.com'}})
+ fireEvent.change(screen.getByLabelText('현재 비밀번호'),{target:{value:'current'}})
+ fireEvent.click(screen.getByRole('button',{name:'인증번호 받기'}))
+ await screen.findByLabelText('인증번호')
+ fireEvent.change(screen.getByLabelText('인증번호'),{target:{value:'001234'}})
+ fireEvent.click(screen.getByRole('button',{name:'인증번호 확인'}))
+ await screen.findByRole('heading',{name:'이메일 인증을 마쳤어요.'})
+ fireEvent.click(screen.getByRole('button',{name:'뒤로가기'}))
+ expect(screen.getByLabelText('현재 비밀번호')).toHaveValue('')
+ expect(screen.queryByRole('heading',{name:'이메일 인증을 마쳤어요.'})).not.toBeInTheDocument()
+ fireEvent.change(screen.getByRole('textbox',{name:'새 이메일 주소'}),{target:{value:'other@example.com'}})
+ expect(screen.getByRole('button',{name:/초 후 다시 시도/})).toBeDisabled()
 })
