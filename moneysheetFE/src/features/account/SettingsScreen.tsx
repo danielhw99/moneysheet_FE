@@ -5,13 +5,16 @@ import { setTheme, useTheme } from '../../theme/theme'
 import LegalNoticeDialog from '../legal/LegalNoticeDialog'
 import type { LegalDocumentKind } from '../legal/legalDocuments'
 import AccountManagement from './AccountManagement'
+import EmailChangeScreen from './EmailChangeScreen'
 import type { Screen } from '../../types/navigation'
 import Icon from '../../components/Icon'
 import Header from '../../components/Header'
 
 export default function SimpleSettings({ type, go, busy = false, accountMenu }: { accountMenu?:ReactNode; busy?: boolean; type: 'account' | 'settings' | 'display-settings' | 'service-terms' | 'app-version'; go: (s: Screen) => void }) {
   const theme = useTheme()
+  const [emailChange,setEmailChange]=useState(false)
   const [legal,setLegal] = useState<LegalDocumentKind|null>(null)
+  if(type==='account'&&emailChange)return <EmailChangeScreen onBack={()=>setEmailChange(false)} accountMenu={accountMenu}/>
   if (type === 'display-settings') return (
     <main className="detail-shell settings-screen">
       <Header title="화면 설정" onBack={() => go('settings')} right={accountMenu}/>
@@ -43,7 +46,7 @@ export default function SimpleSettings({ type, go, busy = false, accountMenu }: 
   return (
     <main className="detail-shell settings-screen">
       <Header title={type === 'account' ? '계정관리' : '설정'} onBack={() => go('my')} right={accountMenu}/>
-      {type === 'account' ? <AccountManagement /> : <div className="settings-groups">
+      {type === 'account' ? <AccountManagement onEmailChange={()=>setEmailChange(true)}/> : <div className="settings-groups">
         <section className="settings-group" aria-label="화면"><h2>화면</h2><div className="menu-list">
           <button type="button" onClick={() => go('display-settings')}><span>화면 설정</span><Icon name="chevron" /></button>
         </div></section>

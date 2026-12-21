@@ -1,0 +1,7 @@
+.email-change-content{width:min(100%,480px);margin:0 auto;padding:32px 24px;box-sizing:border-box}
+.email-change-content h1{font-size:1.6rem;line-height:1.5;margin:8px 0 12px;outline:none}
+.email-change-current{display:flex;flex-direction:column;gap:8px;margin:32px 0;color:var(--muted)}
+.email-change-current strong{color:var(--text);font-weight:500;overflow-wrap:anywhere}
+.email-change-content .field{margin:24px 0}
+.email-change-actions{margin-top:40px;text-align:center}
+.email-change-actions .primary-button{width:100%}
