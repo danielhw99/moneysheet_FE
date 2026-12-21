@@ -107,7 +107,7 @@ export default function EmailChangeScreen({onBack,accountMenu,api=emailChangeApi
   </section>
   <FeedbackDialog open={confirming} mode="confirm" title="이메일 주소를 변경할까요?" description={normalized+'으로 변경하면 모든 기기에서 로그아웃됩니다.'} confirmLabel="이메일 변경" onClose={()=>setConfirming(false)} onConfirm={changeEmail} confirmDisabled={changing||auth.busy||owner.current!==auth.sessionKey}/>
  </main>
- if(sent)return <EmailChangeVerification key={sent.challengeId} email={email} sent={sent} retryAt={retryAt} api={api} accountMenu={accountMenu} onBack={()=>{setVerified(null);setSent(null)}} onVerified={value=>{setNow(Date.now());setVerified(value)}}/>
+ if(sent)return <EmailChangeVerification key={sent.challengeId} email={email} sent={sent} retryAt={retryAt} api={api} accountMenu={accountMenu} onBack={()=>{setVerified(null);setSent(null)}} onVerified={value=>{setConfirming(false);setNow(Date.now());setVerified(value)}}/>
  return <main className="detail-shell settings-screen email-change-screen">
   <Header title="이메일 주소 변경" onBack={()=>{if(!working.current&&!popup.busy){clearEmailChangeReturn();onBack()}}} right={accountMenu}/>
   <form className="email-change-content" onSubmit={requestCode} noValidate aria-busy={sending}>

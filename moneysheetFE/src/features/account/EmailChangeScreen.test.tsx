@@ -171,3 +171,31 @@ it('discards the old proof after a definite server rejection',async()=>{
  expect(screen.getByLabelText('현재 비밀번호')).toHaveValue('')
  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
+
+it('requires a new confirmation click after the previous dialog expires',async()=>{
+ state.status.mockResolvedValue({enabled:false})
+ const expiry=()=>new Date(Date.now()+600000).toISOString()
+ const request=vi.fn().mockImplementation(async()=>({...sent,expiresAt:expiry()}))
+ const confirm=vi.fn().mockImplementation(async()=>({verificationToken:'a'.repeat(43),expiresAt:expiry()}))
+ vi.useFakeTimers()
+ try{
+  await act(async()=>{render(<EmailChangeScreen onBack={()=>{}} api={{request,confirm,change:vi.fn()}}/>)})
+  fireEvent.change(screen.getByLabelText('새 이메일 주소'),{target:{value:'new@example.com'}})
+  const verify=async()=>{
+   fireEvent.change(screen.getByLabelText('현재 비밀번호'),{target:{value:'current'}})
+   await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'인증번호 받기'}))})
+   fireEvent.change(screen.getByLabelText('인증번호'),{target:{value:'001234'}})
+   await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'인증번호 확인'}))})
+   expect(screen.getByRole('heading',{name:'이메일 인증을 마쳤어요.'})).toBeVisible()
+  }
+  await verify()
+  fireEvent.click(screen.getByRole('button',{name:'이메일 변경'}))
+  expect(screen.getByRole('dialog')).toBeVisible()
+  act(()=>vi.advanceTimersByTime(601000))
+  expect(screen.queryByRole('dialog')).toBeNull()
+  fireEvent.click(screen.getByRole('button',{name:'인증번호 다시 받기'}))
+  await verify()
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(state.changeEmail).not.toHaveBeenCalled()
+ }finally{vi.useRealTimers()}
+})
