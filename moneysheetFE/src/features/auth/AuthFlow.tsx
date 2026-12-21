@@ -5,12 +5,13 @@ import {clearGoogleSignupConsent} from './googleSignupConsent'
 import {useTheme} from '../../theme/theme'
 import {useAuth} from './AuthProvider'
 import EmailLoginScreen from './EmailLoginScreen'
+import PasswordResetScreen from './PasswordResetScreen'
 import LoginChoiceScreen from './LoginChoiceScreen'
 import EmailSignupScreen,{emptyEmailSignupDraft} from './EmailSignupScreen'
 import SignupProfileScreen from './SignupProfileScreen'
 import SignupConsentDialog,{type SignupConsent} from './SignupConsentDialog'
 
-type EntryScreen='start'|'login'|'email-login'|'signup'|'profile'
+type EntryScreen='start'|'login'|'email-login'|'password-reset'|'signup'|'profile'
 export default function AuthFlow(){
  const auth=useAuth(),[googleBusy,setGoogleBusy]=useState(false)
  const cancel=useRef<(()=>Promise<boolean>)|null>(null)
@@ -26,6 +27,7 @@ function AuthEntry({googleBusy,onGoogleBusyChange,registerCancel,beforeBack}:{be
   const callback=new URLSearchParams(window.location.search).get('google')
   return callback==='login'||callback==='account'?'login':auth.notice?'email-login':'start'
  })
+ const [resetEmail,setResetEmail]=useState('')
  const [nickname,setNickname]=useState(''),[file,setFile]=useState<File|null>(null)
  const [draft,setDraft]=useState(emptyEmailSignupDraft),[verificationRevision,setVerificationRevision]=useState(0)
  useUnsavedChanges((screen==='signup'||screen==='profile') && !!(draft.email || draft.password || draft.confirmation || draft.verificationToken || nickname || file),true)
@@ -40,7 +42,7 @@ function AuthEntry({googleBusy,onGoogleBusyChange,registerCancel,beforeBack}:{be
   try{
    if(!await beforeBack())return
    const url=new URL(window.location.href);url.searchParams.delete('google');history.replaceState(history.state,'',url)
-   go(screen==='email-login'?'login':'start')
+   go(screen==='password-reset'?'email-login':screen==='email-login'?'login':'start')
   }catch{setBackFailure('가입 상태를 정리하지 못했어요. 다시 시도해 주세요.')}
   finally{setReturning(false)}
  }
@@ -57,7 +59,8 @@ function AuthEntry({googleBusy,onGoogleBusyChange,registerCancel,beforeBack}:{be
   {(screen==='signup'||screen==='profile')&&<div className="auth-signup-step" hidden={screen!=='signup'}><EmailSignupScreen consent={consent} onCancelSignupReady={registerCancel} onGoogleBusyChange={onGoogleBusyChange} draft={draft} onChange={setDraft} verificationRevision={verificationRevision} onNext={()=>setScreen('profile')} onLogin={()=>go('login')}/></div>}
   {screen==='profile'&&<SignupProfileScreen draft={draft} consent={consent} nickname={nickname} setNickname={setNickname} file={file} setFile={setFile} onReverify={()=>go('signup')} onLogin={()=>{setDraft(emptyEmailSignupDraft);setFile(null);setScreen('email-login')}}/>}
   {screen==='login'&&<LoginChoiceScreen onCancelSignupReady={registerCancel} onGoogleBusyChange={onGoogleBusyChange} onEmail={()=>go('email-login')} onSignup={()=>go('signup')}/>}
-  {screen==='email-login'&&<EmailLoginScreen onSignup={()=>go('signup')}/>}
+  {(screen==='email-login'||screen==='password-reset')&&<div className="auth-signup-step" hidden={screen!=='email-login'}><EmailLoginScreen onSignup={()=>go('signup')} onForgot={email=>{if(auth.busy)return;setResetEmail(email);setScreen('password-reset')}}/></div>}
+  {screen==='password-reset'&&<PasswordResetScreen email={resetEmail} onEmailChange={setResetEmail}/>}
   {backFailure&&<p role="alert" className="field-error">{backFailure}</p>}
   {consentDialog}
  </div>
