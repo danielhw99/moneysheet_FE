@@ -89,7 +89,7 @@ export function createHttpClient({ fetcher = (...args) => fetch(...args), timeou
       send<T>(path, 'GET', undefined, undefined, options.notifyUnauthorized ?? true),
     post: <T,>(path: string, body?: unknown, options?: WriteOptions) => write<T>('POST', path, body, options),
     patch: <T,>(path: string, body?: unknown) => write<T>('PATCH', path, body),
-    put: <T,>(path: string, body?: unknown) => write<T>('PUT', path, body),
+    put: <T,>(path: string, body?: unknown, options?: WriteOptions) => write<T>('PUT', path, body, options),
     delete: <T = void,>(path: string) => write<T>('DELETE', path),
     csrf,
     invalidateCsrf,

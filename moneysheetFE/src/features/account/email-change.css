@@ -1,0 +1,24 @@
+.email-change-screen{display:flex;flex-direction:column}
+.email-change-screen>.topbar{flex-shrink:0}
+.email-change-content{width:min(100%,480px);margin:0 auto;padding:48px 28px 28px;box-sizing:border-box;flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column}
+.email-change-content h1{font-size:1.55rem;font-weight:600;line-height:1.55;letter-spacing:-.035em;margin:8px 0 12px;text-align:center;outline:none}
+.email-change-content>h1+.form-help{text-align:center;margin:0 0 40px}
+.email-change-current{display:flex;flex-direction:column;gap:8px;padding:0 4px;margin:0 0 28px;color:var(--muted);font-size:.85rem}
+.email-change-current strong{color:var(--text);font-size:1rem;font-weight:500;overflow-wrap:anywhere}
+.email-change-content .field{margin:0 0 12px;gap:10px}
+.email-change-content .field>span{padding-left:4px;font-size:.85rem;color:var(--muted)}
+.email-change-content .clearable-input{border-radius:18px;background:var(--surface)}
+.email-change-content .field input{min-height:60px;background:transparent;border:1px solid transparent;border-radius:18px;padding-left:18px}
+.email-change-content .field input:focus-visible{border-color:var(--primary);box-shadow:0 0 0 2px var(--primary-soft)}
+.email-change-content>.form-help{font-size:.82rem;line-height:1.65;margin:0 4px 24px}
+.email-change-actions{margin-top:auto;padding-top:48px;text-align:center}
+.email-change-actions .primary-button{width:100%;min-height:52px;border-radius:26px;font-weight:600}
+.email-change-actions .form-help{font-size:.75rem;line-height:1.6;margin:12px 0 0}
+@media(max-height:650px){.email-change-content{padding-top:24px}.email-change-content>h1+.form-help{margin-bottom:24px}.email-change-actions{padding-top:24px}}
+
+.email-change-resend{text-align:center;margin-top:12px}
+.email-change-resend .form-help{font-size:.8rem;line-height:1.6;color:var(--muted)}
+.email-change-edit{background:transparent;border:0;color:var(--primary);font:inherit;font-size:.85rem;padding:12px;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+.email-change-edit:disabled{color:var(--muted);cursor:default}
+
+.email-change-screen .feedback-dialog-actions>button{word-break:keep-all}

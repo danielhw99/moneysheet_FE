@@ -7,7 +7,7 @@ import {authErrorMessage} from '../auth/AuthProvider'
 import GoogleAuthDialog,{type GoogleAuthDialogState,type GoogleVerificationAccount} from '../auth/GoogleAuthDialog'
 import {openGoogleLoginPopup,type GoogleLoginPopup} from '../auth/googleLoginPopup'
 
-type Input={purpose:'link'|'reauth';currentPassword?:string}
+type Input={purpose:'link'|'reauth'|'email_change';currentPassword?:string}
 export function useGoogleAccountPopup(api:GoogleApi,complete:(purpose:Input['purpose'])=>Promise<void>,navigate?:((url:string)=>void),sessionKey='',userId?:string,account?:GoogleVerificationAccount){
  const session=useRef(sessionKey);session.current=sessionKey
  const [state,setState]=useState<GoogleAuthDialogState|null>(null),[starting,setStarting]=useState(false),[failure,setFailure]=useState('')
@@ -15,12 +15,12 @@ export function useGoogleAccountPopup(api:GoogleApi,complete:(purpose:Input['pur
  useEffect(()=>{active.current=true;return()=>{active.current=false;child.current?.cancel();last.current=null}},[])
  const authorize=async(input:Input,confirmed=false)=>{
   if(working.current)return
-  if(input.purpose==='reauth'&&account&&!confirmed){last.current=input;url.current=null;setFailure('');setState('ready');return}
+  if(input.purpose!=='link'&&account&&!confirmed){last.current=input;url.current=null;setFailure('');setState('ready');return}
   const owner=sessionKey
   const current=()=>active.current&&session.current===owner
   working.current=true;last.current=input;setFailure('');setStarting(true)
-  const redirect=useGoogleRedirect()||(input.purpose==='reauth'&&!!account)
-  const popup=navigate||redirect?null:openGoogleLoginPopup('account',input.purpose==='reauth'?'reauth':'login');child.current=popup;url.current=null
+  const redirect=useGoogleRedirect()||(input.purpose!=='link'&&!!account)
+  const popup=navigate||redirect?null:openGoogleLoginPopup('account',input.purpose!=='link'?'reauth':'login');child.current=popup;url.current=null
   if(!navigate&&!redirect)setState(popup?'waiting':'blocked')
   try{
    const destination=await api.start(input)
@@ -34,7 +34,7 @@ export function useGoogleAccountPopup(api:GoogleApi,complete:(purpose:Input['pur
    if(!current())return
    if(result==='returned'||(result==='unavailable'&&await googlePopupCompleted(api,input.purpose,userId))){
     const status=await api.status()
-    if(status.status==='error'||(input.purpose==='reauth'&&status.status!=='reauthenticated'))throw new ApiError(401,'UNAUTHENTICATED','Google 계정을 확인하지 못했어요.')
+    if(status.status==='error'||(input.purpose==='reauth'&&status.status!=='reauthenticated')||(input.purpose==='email_change'&&status.status!=='email_change_verified'))throw new ApiError(401,'UNAUTHENTICATED','Google 계정을 확인하지 못했어요.')
     if(!current())return
     await complete(input.purpose);if(active.current){setState(null);url.current=null;last.current=null}
    }else{
@@ -63,5 +63,5 @@ export function useGoogleAccountPopup(api:GoogleApi,complete:(purpose:Input['pur
   catch(error){if(active.current){setState('error');setFailure(authErrorMessage(error))}}
   finally{working.current=false;if(active.current)setStarting(false)}
  }
- return {authorize,busy:state!==null,failure,dialog:state&&<GoogleAuthDialog account={account} purpose={last.current?.purpose==='reauth'?'reauth':'login'} state={state} disabled={starting} onCancel={()=>void cancel()} onContinue={()=>void continueHere()} onRetry={()=>{if(last.current)void authorize(last.current,true)}}/>}
+ return {authorize,busy:starting||state!==null,failure,dialog:state&&<GoogleAuthDialog account={account} purpose={last.current?.purpose!=='link'?'reauth':'login'} state={state} disabled={starting} onCancel={()=>void cancel()} onContinue={()=>void continueHere()} onRetry={()=>{if(last.current)void authorize(last.current,true)}}/>}
 }

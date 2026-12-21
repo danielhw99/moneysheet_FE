@@ -1,3 +1,4 @@
+import {emailChangeApi,EmailChangeNotSentError,type EmailChangeApi,type EmailChangeInput} from '../account/emailChangeApi'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import {forgetAccount,saveAccount,accountListRevision} from './googleAccounts'
 import {googleApi} from './googleApi'
@@ -27,6 +28,7 @@ type AuthState = {
   changePassword: (input: { currentPassword: string; newPassword: string }) => Promise<void>;
   deleteAccount: (input: { currentPassword: string } | { expectedUserId: string }) => Promise<void>;
   completeAccountDeletion: () => void;
+  changeEmail:(input:EmailChangeInput,expectedUserId:string)=>Promise<void>;
   logoutAll: (expectedUserId?:string) => Promise<void>;
   login: (input: LoginInput) => Promise<void>; signup: (input: SignupInput, avatar?:File) => Promise<void>; logout: (message?:string) => Promise<void>;
   requestEmailVerification: (email: string) => Promise<VerificationSent>;
@@ -35,7 +37,7 @@ type AuthState = {
 const Context = createContext<AuthState | null>(null)
 const unauthorized = (error: unknown) => error instanceof ApiError && error.status === 401
 
-export function AuthProvider({ children, api: implementation }: { children: ReactNode; api?: AuthApi }) {
+export function AuthProvider({ children, api: implementation,emailApi=emailChangeApi }: { children: ReactNode; api?: AuthApi;emailApi?:EmailChangeApi }) {
   const [api] = useState(() => implementation ?? createAuthApi())
   const [profile, setProfile] = useState<UserProfile | null>(null)
   const [validationRevision, setValidationRevision] = useState(0)
@@ -214,6 +216,25 @@ export function AuthProvider({ children, api: implementation }: { children: Reac
         // A concurrent 401 can clear this session before its deletion response arrives.
         if(!current.current){api.resetCsrf();setNotice(message)}
       },()=>{if(!current.current||current.current.id===owner){api.resetCsrf();clear(message)}})
+    },
+    changeEmail:(input,expectedUserId)=>{
+      if(!current.current||current.current.id!==expectedUserId)throw new ApiError(409,'SESSION_CHANGED','계정이 변경됐어요. 다시 확인해 주세요.')
+      return run(async()=>{
+        const ticket=epoch.current
+        const finish=(message:string)=>{
+          // A concurrent 401 may have cleared the old session. Preserve a newer login.
+          if(!current.current||epoch.current===ticket){epoch.current++;api.resetCsrf();disableGoogleIdentityAutoSelect();clear(message)}
+        }
+        try{
+          await emailApi.change(input)
+          finish('이메일 주소가 변경됐어요. 모든 기기에서 로그아웃되었습니다. 다시 로그인해 주세요.')
+        }catch(error){
+          if(error instanceof EmailChangeNotSentError)throw error
+          if(error instanceof ApiError&&[400,403,409,429].includes(error.status))throw error
+          finish(error instanceof ApiError&&error.status===401?'로그인이 만료됐어요. 다시 로그인해 주세요.':'이메일 변경 결과를 확인하지 못했어요. 다시 로그인하여 이메일 주소를 확인해 주세요.')
+          throw error
+        }
+      },()=>{})
     },
     completeAccountDeletion,
     logoutAll: expectedUserId => run(() => api.logoutAll(expectedUserId??current.current?.id), () => {api.resetCsrf();disableGoogleIdentityAutoSelect();clear()}),
