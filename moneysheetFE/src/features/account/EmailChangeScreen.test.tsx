@@ -1,12 +1,16 @@
 import {act,fireEvent,render,screen} from '@testing-library/react'
 import {beforeEach,expect,it,vi} from 'vitest'
 import type {EmailChangeApi} from './emailChangeApi'
+import {mockDialog} from '../../test/mockDialog'
+import {EmailChangeNotSentError} from './emailChangeApi'
+import {within} from '@testing-library/react'
 import {ApiError} from '../../api/httpClient'
 import EmailChangeScreen from './EmailChangeScreen'
-const state=vi.hoisted(()=>({methods:vi.fn(),status:vi.fn(),request:vi.fn()}))
-vi.mock('../auth/AuthProvider',()=>({authErrorMessage:(e:unknown)=>e instanceof Error?e.message:'오류',useAuth:()=>({sessionKey:'session-1',profile:{id:'1',email:'old@example.com'}})}))
-beforeEach(()=>{state.request.mockReset()})
-vi.mock('./emailChangeApi',()=>({emailChangeApi:{request:state.request}}))
+mockDialog()
+const state=vi.hoisted(()=>({methods:vi.fn(),status:vi.fn(),request:vi.fn(),changeEmail:vi.fn()}))
+vi.mock('../auth/AuthProvider',()=>({authErrorMessage:(e:unknown)=>e instanceof Error?e.message:'오류',useAuth:()=>({changeEmail:state.changeEmail,sessionKey:'session-1',profile:{id:'1',email:'old@example.com'}})}))
+beforeEach(()=>{state.request.mockReset();state.changeEmail.mockReset()})
+vi.mock('./emailChangeApi',async()=>({...await vi.importActual('./emailChangeApi'),emailChangeApi:{request:state.request}}))
 vi.mock('../auth/googleApi',()=>({googleApi:state}))
 it('shows the address and password flow, permits editing and returns without submission',async()=>{
  state.status.mockResolvedValue({enabled:false})
@@ -120,4 +124,50 @@ it('discards a verified proof when editing the email and requires a new challeng
  expect(screen.queryByRole('heading',{name:'이메일 인증을 마쳤어요.'})).not.toBeInTheDocument()
  fireEvent.change(screen.getByRole('textbox',{name:'새 이메일 주소'}),{target:{value:'other@example.com'}})
  expect(screen.getByRole('button',{name:/초 후 다시 시도/})).toBeDisabled()
+})
+
+async function verifyForFinal(){
+ const confirm=vi.fn().mockResolvedValue({verificationToken:'a'.repeat(43),expiresAt:sent.expiresAt})
+ state.request.mockResolvedValue(sent);state.status.mockResolvedValue({enabled:false})
+ render(<EmailChangeScreen onBack={()=>{}} api={{request:state.request,confirm,change:vi.fn()} as EmailChangeApi}/>)
+ await screen.findByLabelText('현재 비밀번호')
+ fireEvent.change(screen.getByRole('textbox',{name:'새 이메일 주소'}),{target:{value:'new@example.com'}})
+ fireEvent.change(screen.getByLabelText('현재 비밀번호'),{target:{value:'current'}})
+ fireEvent.click(screen.getByRole('button',{name:'인증번호 받기'}))
+ await screen.findByLabelText('인증번호')
+ fireEvent.change(screen.getByLabelText('인증번호'),{target:{value:'001234'}})
+ fireEvent.click(screen.getByRole('button',{name:'인증번호 확인'}))
+ await screen.findByRole('heading',{name:'이메일 인증을 마쳤어요.'})
+ fireEvent.click(screen.getByRole('button',{name:'이메일 변경'}))
+ return within(screen.getByRole('dialog',{name:'이메일 주소를 변경할까요?'}))
+}
+it('requires final confirmation and sends the verified email to AuthProvider',async()=>{
+ const dialog=await verifyForFinal()
+ expect(dialog.getByText(/모든 기기에서 로그아웃됩니다/)).toHaveTextContent('new@example.com')
+ expect(state.changeEmail).not.toHaveBeenCalled()
+ fireEvent.click(dialog.getByRole('button',{name:'취소'}))
+ expect(state.changeEmail).not.toHaveBeenCalled()
+ fireEvent.click(screen.getByRole('button',{name:'이메일 변경'}))
+ fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:'이메일 변경'}))
+ await act(async()=>{})
+ expect(state.changeEmail).toHaveBeenCalledWith({newEmail:'new@example.com',verificationToken:'a'.repeat(43)},'1')
+})
+it('keeps the final proof for a preflight failure and allows an explicit retry',async()=>{
+ state.changeEmail.mockRejectedValueOnce(new EmailChangeNotSentError(new ApiError(0,'NETWORK','offline'))).mockResolvedValueOnce(undefined)
+ const dialog=await verifyForFinal()
+ fireEvent.click(dialog.getByRole('button',{name:'이메일 변경'}))
+ await screen.findByRole('alert')
+ expect(screen.getByRole('heading',{name:'이메일 인증을 마쳤어요.'})).toBeInTheDocument()
+ fireEvent.click(dialog.getByRole('button',{name:'이메일 변경'}))
+ await act(async()=>{})
+ expect(state.changeEmail).toHaveBeenCalledTimes(2)
+})
+it('discards the old proof after a definite server rejection',async()=>{
+ state.changeEmail.mockRejectedValue(new ApiError(409,'EMAIL_ALREADY_EXISTS','duplicate'))
+ const dialog=await verifyForFinal()
+ fireEvent.click(dialog.getByRole('button',{name:'이메일 변경'}))
+ expect(await screen.findByRole('alert')).toHaveTextContent('이미 사용 중인 이메일')
+ expect(screen.getByRole('textbox',{name:'새 이메일 주소'})).toHaveValue('new@example.com')
+ expect(screen.getByLabelText('현재 비밀번호')).toHaveValue('')
+ expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })

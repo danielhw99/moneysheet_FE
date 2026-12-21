@@ -1,6 +1,6 @@
 import {expect,it,vi} from 'vitest'
 import {createHttpClient} from '../../api/httpClient'
-import {createEmailChangeApi} from './emailChangeApi'
+import {EmailChangeNotSentError,createEmailChangeApi} from './emailChangeApi'
 const json=(value:unknown,status=200,headers:Record<string,string>={})=>new Response(JSON.stringify(value),{status,headers})
 const csrf=()=>json({token:'csrf',headerName:'X-CSRF-TOKEN'})
 const sent={challengeId:'12345678-1234-1234-1234-123456789abc',expiresAt:'2026-12-22T00:10:00Z',resendAfterSeconds:60}
@@ -56,4 +56,18 @@ it('does not retry an uncertain final write',async()=>{
  const fetcher=vi.fn().mockResolvedValueOnce(csrf()).mockRejectedValueOnce(new Error('offline'))
  await expect(createEmailChangeApi(createHttpClient({fetcher})).change({newEmail:'new@example.com',verificationToken:verified.verificationToken})).rejects.toMatchObject({code:'NETWORK'})
  expect(fetcher).toHaveBeenCalledTimes(2)
+})
+
+it('distinguishes failure before sending a final change',async()=>{
+ const fetcher=vi.fn().mockRejectedValue(new Error('offline'))
+ await expect(createEmailChangeApi(createHttpClient({fetcher})).change({newEmail:'new@example.com',verificationToken:verified.verificationToken})).rejects.toBeInstanceOf(EmailChangeNotSentError)
+ expect(fetcher).toHaveBeenCalledTimes(1)
+})
+
+it('leaves final-write 401 handling to AuthProvider instead of broadcasting an early invalidation',async()=>{
+ const fetcher=vi.fn().mockResolvedValueOnce(csrf()).mockResolvedValueOnce(json({code:'UNAUTHENTICATED',message:'expired'},401))
+ const client=createHttpClient({fetcher}),listener=vi.fn()
+ client.onUnauthorized(listener)
+ await expect(createEmailChangeApi(client).change({newEmail:'new@example.com',verificationToken:verified.verificationToken})).rejects.toMatchObject({status:401})
+ expect(listener).not.toHaveBeenCalled()
 })

@@ -1,10 +1,11 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react'
+import FeedbackDialog from '../../components/FeedbackDialog'
 import Header from '../../components/Header'
 import ClearableInput from '../../components/ClearableInput'
 import {authErrorMessage,useAuth} from '../auth/AuthProvider'
 import {googleApi,type AuthenticationMethods} from '../auth/googleApi'
 import {ApiError} from '../../api/httpClient'
-import {emailChangeApi,type EmailChangeApi,type EmailChangeSent,type EmailChangeVerified} from './emailChangeApi'
+import {emailChangeApi,EmailChangeNotSentError,type EmailChangeApi,type EmailChangeSent,type EmailChangeVerified} from './emailChangeApi'
 import {useGoogleAccountPopup} from './useGoogleAccountPopup'
 import {emailChangeReturn,saveEmailChangeReturn,clearEmailChangeReturn} from './emailChangeReturn'
 import EmailChangeVerification from './EmailChangeVerification'
@@ -13,6 +14,9 @@ import './email-change.css'
 export default function EmailChangeScreen({onBack,accountMenu,api=emailChangeApi}:{onBack:()=>void;accountMenu?:ReactNode;api?:EmailChangeApi}){
  const auth=useAuth()
  const title=useRef<HTMLHeadingElement>(null)
+ const [confirming,setConfirming]=useState(false)
+ const [changing,setChanging]=useState(false)
+ const changingRef=useRef(false)
  const [googleReady,setGoogleReady]=useState(false)
  const [methods,setMethods]=useState<AuthenticationMethods|null>(null)
  const [password,setPassword]=useState('')
@@ -78,13 +82,30 @@ export default function EmailChangeScreen({onBack,accountMenu,api=emailChangeApi
   await popup.authorize({purpose:'email_change'})
  }
  const editEmail=(value:string)=>{setEmail(value);setSendError('');setGoogleReady(false);clearEmailChangeReturn()}
- if(verified&&Date.parse(verified.expiresAt)>now)return <main className="detail-shell settings-screen email-change-screen">
-  <Header title="이메일 주소 변경" onBack={()=>{setVerified(null);setSent(null)}} right={accountMenu}/>
+ const changeEmail=async()=>{
+  if(changingRef.current||auth.busy||!verified||owner.current!==auth.sessionKey||!auth.profile)return
+  if(Date.now()>=Date.parse(verified.expiresAt)){
+   setVerified(null);setSent(null);setConfirming(false);setSendError('인증 시간이 만료됐어요. 새 인증번호를 받아 주세요.');return
+  }
+  changingRef.current=true;setChanging(true)
+  const session=auth.sessionKey
+  try{await auth.changeEmail({newEmail:normalized,verificationToken:verified.verificationToken},auth.profile.id)}
+  catch(error){
+   if(!mounted.current||latest.current.sessionKey!==session)return
+   if(error instanceof EmailChangeNotSentError)throw error.originalError
+   setVerified(null);setSent(null);setConfirming(false)
+   if(error instanceof ApiError&&error.retryAfterSeconds){const time=Date.now();setNow(time);setRetryAt(time+error.retryAfterSeconds*1000)}
+   setSendError(error instanceof ApiError&&error.code==='EMAIL_ALREADY_EXISTS'?'이미 사용 중인 이메일 주소입니다. 다른 주소를 입력해 주세요.':authErrorMessage(error))
+  }finally{changingRef.current=false;if(mounted.current)setChanging(false)}
+ }
+ if(verified&&(changing||Date.parse(verified.expiresAt)>now))return <main className="detail-shell settings-screen email-change-screen">
+  <Header title="이메일 주소 변경" onBack={()=>{if(!changingRef.current){setVerified(null);setSent(null)}}} right={accountMenu}/>
   <section className="email-change-content">
    <h1 ref={title} tabIndex={-1}>이메일 인증을 마쳤어요.</h1>
    <p className="form-help">{email}</p>
-   <div className="email-change-actions"><button type="button" className="primary-button" disabled>이메일 변경</button></div>
+   <div className="email-change-actions"><button type="button" className="primary-button" disabled={changing||auth.busy||owner.current!==auth.sessionKey} onClick={()=>setConfirming(true)}>이메일 변경</button></div>
   </section>
+  <FeedbackDialog open={confirming} mode="confirm" title="이메일 주소를 변경할까요?" description={normalized+'으로 변경하면 모든 기기에서 로그아웃됩니다.'} confirmLabel="이메일 변경" onClose={()=>setConfirming(false)} onConfirm={changeEmail} confirmDisabled={changing||auth.busy||owner.current!==auth.sessionKey}/>
  </main>
  if(sent)return <EmailChangeVerification key={sent.challengeId} email={email} sent={sent} retryAt={retryAt} api={api} accountMenu={accountMenu} onBack={()=>{setVerified(null);setSent(null)}} onVerified={value=>{setNow(Date.now());setVerified(value)}}/>
  return <main className="detail-shell settings-screen email-change-screen">

@@ -6,6 +6,9 @@ export type EmailChangeConfirmation={challengeId:string;code:string}
 export type EmailChangeVerified={verificationToken:string;expiresAt:string}
 export type EmailChangeInput={newEmail:string;verificationToken:string}
 
+export class EmailChangeNotSentError extends Error{
+ constructor(public readonly originalError:unknown){super('Email change request was not sent');this.name='EmailChangeNotSentError'}
+}
 const invalid=(message:string)=>new ApiError(0,'PROTOCOL',message)
 const object=(value:unknown):value is Record<string,unknown>=>typeof value==='object'&&value!==null&&!Array.isArray(value)
 const instant=(value:unknown):value is string=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?Z$/.test(value)&&Number.isFinite(Date.parse(value))
@@ -24,7 +27,8 @@ export function createEmailChangeApi(client:HttpClient=httpClient){
    return {verificationToken:value.verificationToken,expiresAt:value.expiresAt}
   },
   async change(input:EmailChangeInput):Promise<void>{
-   const value=await client.put<unknown>('/me/email',input)
+   try{await client.csrf()}catch(error){throw new EmailChangeNotSentError(error)}
+   const value=await client.put<unknown>('/me/email',input,{notifyUnauthorized:false})
    if(value!==undefined)throw invalid('이메일 변경 응답을 확인하지 못했어요.')
    client.invalidateCsrf()
   },
