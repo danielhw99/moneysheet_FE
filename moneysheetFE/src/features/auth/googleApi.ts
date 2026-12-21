@@ -1,5 +1,5 @@
 import { ApiError, httpClient, type HttpClient } from '../../api/httpClient'
-export type GoogleStatus = {resultId?:string|null;identityEnabled?:boolean;enabled:boolean;status:'idle'|'signup_required'|'link_required'|'reauthenticated'|'error';email:string|null;emailVerificationRequired:boolean;name?:string|null;hasPhoto?:boolean;photoDataUrl?:string|null}
+export type GoogleStatus = {resultId?:string|null;identityEnabled?:boolean;enabled:boolean;status:'idle'|'signup_required'|'link_required'|'reauthenticated'|'email_change_verified'|'error';email:string|null;emailVerificationRequired:boolean;name?:string|null;hasPhoto?:boolean;photoDataUrl?:string|null}
 export type AuthenticationMethods = {userId?:string;passwordEnabled:boolean;googleLinked:boolean;googleEmail:string|null}
 export type GoogleSignup = {resultId?:string;nickname:string;termsAgreed:boolean;termsVersion:string;privacyAgreed:boolean;privacyPolicyVersion:string;ageConfirmed:boolean;verificationToken?:string;useGooglePhoto?:boolean}
 export const GOOGLE_AUTHORIZATION_URL='/api/v1/auth/google/authorization/google'
@@ -11,7 +11,7 @@ export function createGoogleApi(client:HttpClient=httpClient){
  return {
   async status():Promise<GoogleStatus>{
    const value=await client.get<GoogleStatus>('/auth/google/status',{notifyUnauthorized:false})
-   if(!value||typeof value.enabled!=='boolean'||!['idle','signup_required','link_required','reauthenticated','error'].includes(value.status)||!(value.email===null||typeof value.email==='string')||typeof value.emailVerificationRequired!=='boolean')throw invalid()
+   if(!value||typeof value.enabled!=='boolean'||!['idle','signup_required','link_required','reauthenticated','email_change_verified','error'].includes(value.status)||!(value.email===null||typeof value.email==='string')||typeof value.emailVerificationRequired!=='boolean')throw invalid()
    if(value.resultId!==undefined&&value.resultId!==null&&(typeof value.resultId!=='string'||value.resultId.length!==36||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value.resultId)))throw invalid()
    if(value.identityEnabled!==undefined&&typeof value.identityEnabled!=='boolean')throw invalid()
    if(value.status==='signup_required'&&!value.email)throw invalid()
@@ -22,7 +22,7 @@ export function createGoogleApi(client:HttpClient=httpClient){
    return value
   },
   async session(){try{await client.get('/me',{notifyUnauthorized:false});return true}catch(error){if(error instanceof ApiError&&error.status===401)return false;throw error}},
-  async start(input:{purpose:'login'|'link'|'reauth';rememberMe?:boolean;currentPassword?:string;loginHint?:string}){
+  async start(input:{purpose:'login'|'link'|'reauth'|'email_change';rememberMe?:boolean;currentPassword?:string;loginHint?:string}){
    const value=await client.post<{authorizationUrl:string}>('/auth/google/start',{...input,rememberMe:input.rememberMe??false})
    if(!isGoogleAuthorizationUrl(value?.authorizationUrl))throw invalid()
    return value.authorizationUrl

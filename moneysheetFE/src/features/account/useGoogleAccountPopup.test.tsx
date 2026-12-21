@@ -11,7 +11,7 @@ let finish:(result:PopupResult)=>void
 const popup={navigate:vi.fn(),cancel:vi.fn(),result:Promise.resolve('returned' as PopupResult)}
 beforeEach(()=>{vi.clearAllMocks();popup.result=new Promise(resolve=>{finish=resolve});popup.cancel.mockImplementation(()=>finish('cancelled'));vi.mocked(openGoogleLoginPopup).mockReturnValue(popup)})
 function api(status='idle'){return {methods:vi.fn().mockResolvedValue({googleLinked:false}),start:vi.fn().mockResolvedValue('/api/v1/auth/google/authorization/google'),status:vi.fn().mockResolvedValue({status}),cancel:vi.fn().mockResolvedValue(undefined)} as unknown as GoogleApi}
-function View({a,complete,purpose='link',sessionKey='session-A',account,navigate}:{account?:{nickname:string;email:string};navigate?:(url:string)=>void;a:GoogleApi;complete:()=>Promise<void>;purpose?:'link'|'reauth';sessionKey?:string}){
+function View({a,complete,purpose='link',sessionKey='session-A',account,navigate}:{account?:{nickname:string;email:string};navigate?:(url:string)=>void;a:GoogleApi;complete:()=>Promise<void>;purpose?:'link'|'reauth'|'email_change';sessionKey?:string}){
  const flow=useGoogleAccountPopup(a,complete,navigate,sessionKey,undefined,account)
  return <><button onClick={()=>void flow.authorize({purpose,...(purpose==='link'?{currentPassword:'test-password'}:{})})}>시작</button>{flow.dialog}{flow.failure&&<p role="alert">{flow.failure}</p>}</>
 }
@@ -68,4 +68,25 @@ it('shows the connected account before starting reauthentication and never opens
 it('retries a confirmed reauthentication request directly after a start failure',async()=>{
  const a=api(),navigate=vi.fn();vi.mocked(a.start).mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce('/api/v1/auth/google/authorization/google');render(<View a={a} complete={vi.fn()} purpose="reauth" account={{nickname:'테스트',email:'linked@example.com'}} navigate={navigate}/>);
  fireEvent.click(screen.getByText('시작'));fireEvent.click(screen.getByRole('button',{name:'본인 확인할 Google 계정 linked@example.com'}));await screen.findByRole('button',{name:'다시 시도'});fireEvent.click(screen.getByRole('button',{name:'다시 시도'}));await waitFor(()=>expect(navigate).toHaveBeenCalledOnce());expect(a.start).toHaveBeenCalledTimes(2);expect(openGoogleLoginPopup).not.toHaveBeenCalled()
+})
+
+it('only accepts email-change-specific verification and recovers a severed completed popup',async()=>{
+ const a=api('email_change_verified'),complete=vi.fn().mockResolvedValue(undefined)
+ render(<View a={a} complete={complete} purpose="email_change"/>)
+ fireEvent.click(screen.getByText('시작'))
+ await waitFor(()=>expect(popup.navigate).toHaveBeenCalledOnce())
+ expect(a.start).toHaveBeenCalledWith({purpose:'email_change'})
+ expect(openGoogleLoginPopup).toHaveBeenCalledWith('account','reauth')
+ await act(async()=>finish('unavailable'))
+ expect(complete).toHaveBeenCalledWith('email_change')
+ expect(a.cancel).not.toHaveBeenCalled()
+})
+it('does not use a deletion verification result for email change',async()=>{
+ const a=api('reauthenticated'),complete=vi.fn()
+ render(<View a={a} complete={complete} purpose="email_change"/>)
+ fireEvent.click(screen.getByText('시작'))
+ await waitFor(()=>expect(popup.navigate).toHaveBeenCalledOnce())
+ await act(async()=>finish('returned'))
+ expect(complete).not.toHaveBeenCalled()
+ expect(screen.getByRole('alert')).toBeVisible()
 })

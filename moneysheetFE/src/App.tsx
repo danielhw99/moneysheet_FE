@@ -1,3 +1,4 @@
+import {isEmailChangeReturn} from './features/account/emailChangeReturn'
 import MyAccountMenu from './features/account/MyAccountMenu'
 import {useSlideMotion} from './navigation/useSlideMotion'
 import {screenSlideDirection} from './navigation/screenTransition'
@@ -37,7 +38,7 @@ import { useBudgetQuery, useDataQuery } from './data/useDataQuery'
 import { currentMonth } from './utils/date'
 
 function Screens() {
-  const [screen, setScreen] = useState<Screen>(()=>new URLSearchParams(window.location.search).get('google')==='account'?'account':'home')
+  const [screen, setScreen] = useState<Screen>(()=>(isEmailChangeReturn()||new URLSearchParams(window.location.search).get('google')==='account')?'account':'home')
   const [setupReturnMonth,setSetupReturnMonth]=useState<string|null>(null)
   const [patchVersion,setPatchVersion]=useState<string|undefined>()
   const [patchOrigin,setPatchOrigin]=useState<Screen>('app-version')

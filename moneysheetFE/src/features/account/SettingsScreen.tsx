@@ -5,6 +5,7 @@ import { setTheme, useTheme } from '../../theme/theme'
 import LegalNoticeDialog from '../legal/LegalNoticeDialog'
 import type { LegalDocumentKind } from '../legal/legalDocuments'
 import AccountManagement from './AccountManagement'
+import {isEmailChangeReturn,clearEmailChangeReturn} from './emailChangeReturn'
 import EmailChangeScreen from './EmailChangeScreen'
 import type { Screen } from '../../types/navigation'
 import Icon from '../../components/Icon'
@@ -12,9 +13,9 @@ import Header from '../../components/Header'
 
 export default function SimpleSettings({ type, go, busy = false, accountMenu }: { accountMenu?:ReactNode; busy?: boolean; type: 'account' | 'settings' | 'display-settings' | 'service-terms' | 'app-version'; go: (s: Screen) => void }) {
   const theme = useTheme()
-  const [emailChange,setEmailChange]=useState(false)
+  const [emailChange,setEmailChange]=useState(isEmailChangeReturn)
   const [legal,setLegal] = useState<LegalDocumentKind|null>(null)
-  if(type==='account'&&emailChange)return <EmailChangeScreen onBack={()=>setEmailChange(false)} accountMenu={accountMenu}/>
+  if(type==='account'&&emailChange)return <EmailChangeScreen onBack={()=>{clearEmailChangeReturn();setEmailChange(false)}} accountMenu={accountMenu}/>
   if (type === 'display-settings') return (
     <main className="detail-shell settings-screen">
       <Header title="화면 설정" onBack={() => go('settings')} right={accountMenu}/>

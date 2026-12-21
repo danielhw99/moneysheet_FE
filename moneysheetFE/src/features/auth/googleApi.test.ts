@@ -58,3 +58,12 @@ it('accepts only the fixed Google path with one UUID attempt',()=>{
  expect(isGoogleAuthorizationUrl(url)).toBe(true)
  for(const invalid of [url+'&extra=x',url+'&attempt=x',url+'#x',url+'\n',url.replace('?attempt=','?other='),url.replace('12345678-1234','bad'), 'https://evil.example'+url])expect(isGoogleAuthorizationUrl(invalid)).toBe(false)
 })
+
+it('supports the email-change purpose and its separate verification status',async()=>{
+ const status={enabled:true,status:'email_change_verified',email:'linked@example.com',emailVerificationRequired:false}
+ const fetcher=vi.fn().mockResolvedValueOnce(json(status)).mockResolvedValueOnce(json({token:'csrf',headerName:'X-CSRF-TOKEN'})).mockResolvedValueOnce(json({authorizationUrl:GOOGLE_AUTHORIZATION_URL}))
+ const api=createGoogleApi(createHttpClient({fetcher}))
+ expect(await api.status()).toEqual(status)
+ await api.start({purpose:'email_change'})
+ expect(JSON.parse(fetcher.mock.calls[2][1].body)).toEqual({purpose:'email_change',rememberMe:false})
+})
