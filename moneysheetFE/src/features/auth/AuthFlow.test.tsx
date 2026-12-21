@@ -58,7 +58,7 @@ it('opens email recovery with the login address and returns to the email form',a
  fireEvent.click(screen.getByRole('button',{name:'로그인'}));fireEvent.click(screen.getByRole('button',{name:'email choice'}));fireEvent.click(screen.getByRole('button',{name:'forgot'}))
  expect(screen.getByRole('heading',{name:'비밀번호 찾기'})).toBeVisible()
  expect(screen.getByLabelText('이메일 주소')).toHaveValue('person@example.com')
- expect(screen.getByRole('button',{name:'인증번호 받기'})).toBeDisabled()
+ expect(screen.getByRole('button',{name:'인증번호 받기'})).toBeEnabled()
  fireEvent.change(screen.getByLabelText('이메일 주소'),{target:{value:'edited@example.com'}})
  await act(async()=>fireEvent.click(screen.getByRole('button',{name:'뒤로가기'})))
  expect(screen.getByRole('region',{name:'login form'})).toBeVisible()

@@ -1,12 +1,64 @@
-import {fireEvent,render,screen} from '@testing-library/react'
-import {expect,it,vi} from 'vitest'
-import PasswordResetScreen from './PasswordResetScreen'
-it('shows the address, clears it and keeps sending unavailable before API wiring',()=>{
- const onEmailChange=vi.fn()
- render(<PasswordResetScreen email="person@example.com" onEmailChange={onEmailChange}/>)
+import {act,fireEvent,render,screen} from '@testing-library/react'
+import {afterEach,beforeEach,expect,it,vi} from 'vitest'
+import {useState} from 'react'
+import {ApiError} from '../../api/httpClient'
+import PasswordResetScreen,{recoveryNotice} from './PasswordResetScreen'
+import type {PasswordResetApi} from './passwordResetApi'
+const sent=()=>({challengeId:'11111111-1111-4111-8111-111111111111',expiresAt:new Date(Date.now()+600000).toISOString(),resendAfterSeconds:60})
+beforeEach(()=>{vi.useRealTimers()})
+afterEach(()=>{vi.useRealTimers()})
+function setup(initial='person@example.com'){
+ const request=vi.fn().mockImplementation(async()=>sent()),onBusyChange=vi.fn()
+ const api={request,confirm:vi.fn(),complete:vi.fn()} as PasswordResetApi
+ function View(){const [email,setEmail]=useState(initial);return <PasswordResetScreen email={email} onEmailChange={setEmail} onBusyChange={onBusyChange} api={api}/>}
+ const view=render(<View/>)
+ return {request,onBusyChange,view,api}
+}
+it('clears the inherited address without sending',()=>{
+ const {request}=setup()
  expect(screen.getByRole('heading',{name:'비밀번호 찾기'})).toHaveFocus()
- expect(screen.getByLabelText('이메일 주소')).toHaveValue('person@example.com')
  fireEvent.click(screen.getByRole('button',{name:'이메일 주소 지우기'}))
- expect(onEmailChange).toHaveBeenCalledWith('')
- expect(screen.getByRole('button',{name:'인증번호 받기'})).toBeDisabled()
+ expect(screen.getByLabelText('이메일 주소')).toHaveValue('')
+ expect(screen.getByRole('button',{name:'인증번호 받기'})).toBeDisabled();expect(request).not.toHaveBeenCalled()
+})
+it('normalizes only the address and presents the same eligibility-neutral notice',async()=>{
+ const {request,onBusyChange}=setup(' Person@Example.COM ')
+ await act(async()=>fireEvent.click(screen.getByRole('button',{name:'인증번호 받기'})))
+ expect(request).toHaveBeenCalledWith('person@example.com')
+ expect(screen.getByRole('status')).toHaveTextContent(recoveryNotice)
+ expect(screen.getByLabelText('이메일 주소')).toHaveValue('person@example.com')
+ expect(onBusyChange.mock.calls.slice(0,2)).toEqual([[true],[false]])
+})
+it.each(['','wrong','person@example','x'.repeat(255)+'@example.com'])('blocks invalid email %s',async value=>{
+ const {request}=setup(value)
+ fireEvent.submit(screen.getByLabelText('이메일 주소').closest('form')!)
+ expect(request).not.toHaveBeenCalled()
+})
+it('prevents duplicate sends and edits while a request is pending',async()=>{
+ const {request}=setup();let finish!:(value:ReturnType<typeof sent>)=>void
+ request.mockImplementation(()=>new Promise(resolve=>{finish=resolve}))
+ fireEvent.click(screen.getByRole('button',{name:'인증번호 받기'}))
+ fireEvent.submit(screen.getByLabelText('이메일 주소').closest('form')!)
+ expect(screen.getByLabelText('이메일 주소')).toBeDisabled();expect(request).toHaveBeenCalledOnce()
+ await act(async()=>finish(sent()))
+})
+it('preserves an address on failure and permits an explicit retry',async()=>{
+ const {request}=setup();request.mockRejectedValueOnce(new ApiError(0,'NETWORK','offline'))
+ await act(async()=>fireEvent.click(screen.getByRole('button',{name:'인증번호 받기'})))
+ expect(screen.getByRole('alert')).toBeVisible();expect(screen.getByLabelText('이메일 주소')).toHaveValue('person@example.com')
+ await act(async()=>fireEvent.click(screen.getByRole('button',{name:'인증번호 받기'})))
+ expect(request).toHaveBeenCalledTimes(2);expect(screen.getByRole('status')).toBeVisible()
+})
+it('honors server retry-after',async()=>{
+ vi.useFakeTimers();const {request}=setup();request.mockRejectedValue(new ApiError(429,'RATE_LIMITED','wait',[],'',12))
+ await act(async()=>fireEvent.click(screen.getByRole('button',{name:'인증번호 받기'})))
+ expect(screen.getByRole('button',{name:'12초 후 다시 시도'})).toBeDisabled()
+ act(()=>vi.advanceTimersByTime(12000))
+ expect(screen.getByRole('button',{name:'인증번호 받기'})).toBeEnabled()
+})
+it('ignores a late response after leaving',async()=>{
+ const {request,view,onBusyChange}=setup();let finish!:(value:ReturnType<typeof sent>)=>void
+ request.mockImplementation(()=>new Promise(resolve=>{finish=resolve}))
+ fireEvent.click(screen.getByRole('button',{name:'인증번호 받기'}));view.unmount()
+ await act(async()=>finish(sent()));expect(onBusyChange).toHaveBeenLastCalledWith(false)
 })

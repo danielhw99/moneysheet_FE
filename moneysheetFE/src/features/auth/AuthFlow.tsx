@@ -13,15 +13,15 @@ import SignupConsentDialog,{type SignupConsent} from './SignupConsentDialog'
 
 type EntryScreen='start'|'login'|'email-login'|'password-reset'|'signup'|'profile'
 export default function AuthFlow(){
- const auth=useAuth(),[googleBusy,setGoogleBusy]=useState(false)
+ const auth=useAuth(),[googleBusy,setGoogleBusy]=useState(false),[resetBusy,setResetBusy]=useState(false)
  const cancel=useRef<(()=>Promise<boolean>)|null>(null)
  const registerCancel=useCallback((action:(()=>Promise<boolean>)|null)=>{cancel.current=action},[])
- return <BackNavigation root busy={auth.busy||googleBusy} onHome={()=>{}} beforeExit={async()=>{
+ return <BackNavigation root busy={auth.busy||googleBusy||resetBusy} onHome={()=>{}} beforeExit={async()=>{
   if(cancel.current&&!await cancel.current())return false
   clearGoogleSignupConsent();return true
- }}><AuthEntry googleBusy={googleBusy} onGoogleBusyChange={setGoogleBusy} registerCancel={registerCancel} beforeBack={async()=>!cancel.current||await cancel.current()}/></BackNavigation>
+ }}><AuthEntry resetBusy={resetBusy} onResetBusyChange={setResetBusy} googleBusy={googleBusy} onGoogleBusyChange={setGoogleBusy} registerCancel={registerCancel} beforeBack={async()=>!cancel.current||await cancel.current()}/></BackNavigation>
 }
-function AuthEntry({googleBusy,onGoogleBusyChange,registerCancel,beforeBack}:{beforeBack:()=>Promise<boolean>;googleBusy:boolean;onGoogleBusyChange:(value:boolean)=>void;registerCancel:(action:(()=>Promise<boolean>)|null)=>void}){
+function AuthEntry({resetBusy,onResetBusyChange,googleBusy,onGoogleBusyChange,registerCancel,beforeBack}:{resetBusy:boolean;onResetBusyChange:(value:boolean)=>void;beforeBack:()=>Promise<boolean>;googleBusy:boolean;onGoogleBusyChange:(value:boolean)=>void;registerCancel:(action:(()=>Promise<boolean>)|null)=>void}){
  const auth=useAuth(),theme=useTheme(),requestExit=useRequestExit()
  const [screen,setScreen]=useState<EntryScreen>(()=>{
   const callback=new URLSearchParams(window.location.search).get('google')
@@ -36,7 +36,7 @@ function AuthEntry({googleBusy,onGoogleBusyChange,registerCancel,beforeBack}:{be
  const go=(next:EntryScreen,opener?:HTMLElement)=>{if(auth.busy)return;if(next==='signup'&&screen==='profile'){setDraft(previous=>({...previous,verificationToken:'',verificationExpiresAt:''}));setVerificationRevision(value=>value+1);setScreen('signup');return}if(next==='signup'){clearGoogleSignupConsent();setConsent(undefined);consentOpener.current=opener??(document.activeElement instanceof HTMLButtonElement?document.activeElement:back.current);setConsentOpen(true);return}clearGoogleSignupConsent();setConsent(undefined);setScreen(next)}
  const [returning,setReturning]=useState(false),[backFailure,setBackFailure]=useState('')
  const returnToEntry=async()=>{
-  if(auth.busy||googleBusy||returning)return
+  if(auth.busy||googleBusy||resetBusy||returning)return
   if(screen==='profile'){requestExit();return}
   setReturning(true);setBackFailure('')
   try{
@@ -55,12 +55,12 @@ function AuthEntry({googleBusy,onGoogleBusyChange,registerCancel,beforeBack}:{be
   </div>
  </main>{consentDialog}</>
  return <div className="auth-entry" data-auth-view={screen}>
-  <button ref={back} type="button" className="icon-button auth-entry-back" aria-label="뒤로가기" disabled={auth.busy||googleBusy||returning} onClick={()=>void returnToEntry()}><Icon name="back"/></button>
+  <button ref={back} type="button" className="icon-button auth-entry-back" aria-label="뒤로가기" disabled={auth.busy||googleBusy||resetBusy||returning} onClick={()=>void returnToEntry()}><Icon name="back"/></button>
   {(screen==='signup'||screen==='profile')&&<div className="auth-signup-step" hidden={screen!=='signup'}><EmailSignupScreen consent={consent} onCancelSignupReady={registerCancel} onGoogleBusyChange={onGoogleBusyChange} draft={draft} onChange={setDraft} verificationRevision={verificationRevision} onNext={()=>setScreen('profile')} onLogin={()=>go('login')}/></div>}
   {screen==='profile'&&<SignupProfileScreen draft={draft} consent={consent} nickname={nickname} setNickname={setNickname} file={file} setFile={setFile} onReverify={()=>go('signup')} onLogin={()=>{setDraft(emptyEmailSignupDraft);setFile(null);setScreen('email-login')}}/>}
   {screen==='login'&&<LoginChoiceScreen onCancelSignupReady={registerCancel} onGoogleBusyChange={onGoogleBusyChange} onEmail={()=>go('email-login')} onSignup={()=>go('signup')}/>}
   {(screen==='email-login'||screen==='password-reset')&&<div className="auth-signup-step" hidden={screen!=='email-login'}><EmailLoginScreen onSignup={()=>go('signup')} onForgot={email=>{if(auth.busy)return;setResetEmail(email);setScreen('password-reset')}}/></div>}
-  {screen==='password-reset'&&<PasswordResetScreen email={resetEmail} onEmailChange={setResetEmail}/>}
+  {screen==='password-reset'&&<PasswordResetScreen email={resetEmail} onEmailChange={setResetEmail} onBusyChange={onResetBusyChange}/>}
   {backFailure&&<p role="alert" className="field-error">{backFailure}</p>}
   {consentDialog}
  </div>
