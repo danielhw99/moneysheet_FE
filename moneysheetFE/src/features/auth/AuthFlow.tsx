@@ -28,6 +28,8 @@ function AuthEntry({resetBusy,onResetBusyChange,googleBusy,onGoogleBusyChange,re
   return callback==='login'||callback==='account'?'login':auth.notice?'email-login':'start'
  })
  const [resetEmail,setResetEmail]=useState('')
+ const resetBack=useRef<(()=>boolean)|null>(null)
+ const registerResetBack=useCallback((action:(()=>boolean)|null)=>{resetBack.current=action},[])
  const [nickname,setNickname]=useState(''),[file,setFile]=useState<File|null>(null)
  const [draft,setDraft]=useState(emptyEmailSignupDraft),[verificationRevision,setVerificationRevision]=useState(0)
  useUnsavedChanges((screen==='signup'||screen==='profile') && !!(draft.email || draft.password || draft.confirmation || draft.verificationToken || nickname || file),true)
@@ -38,6 +40,7 @@ function AuthEntry({resetBusy,onResetBusyChange,googleBusy,onGoogleBusyChange,re
  const returnToEntry=async()=>{
   if(auth.busy||googleBusy||resetBusy||returning)return
   if(screen==='profile'){requestExit();return}
+  if(screen==='password-reset'&&resetBack.current?.())return
   setReturning(true);setBackFailure('')
   try{
    if(!await beforeBack())return
@@ -60,7 +63,7 @@ function AuthEntry({resetBusy,onResetBusyChange,googleBusy,onGoogleBusyChange,re
   {screen==='profile'&&<SignupProfileScreen draft={draft} consent={consent} nickname={nickname} setNickname={setNickname} file={file} setFile={setFile} onReverify={()=>go('signup')} onLogin={()=>{setDraft(emptyEmailSignupDraft);setFile(null);setScreen('email-login')}}/>}
   {screen==='login'&&<LoginChoiceScreen onCancelSignupReady={registerCancel} onGoogleBusyChange={onGoogleBusyChange} onEmail={()=>go('email-login')} onSignup={()=>go('signup')}/>}
   {(screen==='email-login'||screen==='password-reset')&&<div className="auth-signup-step" hidden={screen!=='email-login'}><EmailLoginScreen onSignup={()=>go('signup')} onForgot={email=>{if(auth.busy)return;setResetEmail(email);setScreen('password-reset')}}/></div>}
-  {screen==='password-reset'&&<PasswordResetScreen email={resetEmail} onEmailChange={setResetEmail} onBusyChange={onResetBusyChange}/>}
+  {screen==='password-reset'&&<PasswordResetScreen email={resetEmail} onEmailChange={setResetEmail} onBusyChange={onResetBusyChange} registerBack={registerResetBack}/>}
   {backFailure&&<p role="alert" className="field-error">{backFailure}</p>}
   {consentDialog}
  </div>
