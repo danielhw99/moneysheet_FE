@@ -27,6 +27,7 @@ function AuthEntry({resetBusy,onResetBusyChange,googleBusy,onGoogleBusyChange,re
   const callback=new URLSearchParams(window.location.search).get('google')
   return callback==='login'||callback==='account'?'login':auth.notice?'email-login':'start'
  })
+ const [loginRevision,setLoginRevision]=useState(0)
  const [resetEmail,setResetEmail]=useState('')
  const resetBack=useRef<(()=>boolean)|null>(null)
  const registerResetBack=useCallback((action:(()=>boolean)|null)=>{resetBack.current=action},[])
@@ -62,8 +63,8 @@ function AuthEntry({resetBusy,onResetBusyChange,googleBusy,onGoogleBusyChange,re
   {(screen==='signup'||screen==='profile')&&<div className="auth-signup-step" hidden={screen!=='signup'}><EmailSignupScreen consent={consent} onCancelSignupReady={registerCancel} onGoogleBusyChange={onGoogleBusyChange} draft={draft} onChange={setDraft} verificationRevision={verificationRevision} onNext={()=>setScreen('profile')} onLogin={()=>go('login')}/></div>}
   {screen==='profile'&&<SignupProfileScreen draft={draft} consent={consent} nickname={nickname} setNickname={setNickname} file={file} setFile={setFile} onReverify={()=>go('signup')} onLogin={()=>{setDraft(emptyEmailSignupDraft);setFile(null);setScreen('email-login')}}/>}
   {screen==='login'&&<LoginChoiceScreen onCancelSignupReady={registerCancel} onGoogleBusyChange={onGoogleBusyChange} onEmail={()=>go('email-login')} onSignup={()=>go('signup')}/>}
-  {(screen==='email-login'||screen==='password-reset')&&<div className="auth-signup-step" hidden={screen!=='email-login'}><EmailLoginScreen onSignup={()=>go('signup')} onForgot={email=>{if(auth.busy)return;setResetEmail(email);setScreen('password-reset')}}/></div>}
-  {screen==='password-reset'&&<PasswordResetScreen email={resetEmail} onEmailChange={setResetEmail} onBusyChange={onResetBusyChange} registerBack={registerResetBack}/>}
+  {(screen==='email-login'||screen==='password-reset')&&<div className="auth-signup-step" hidden={screen!=='email-login'}><EmailLoginScreen key={loginRevision} onSignup={()=>go('signup')} onForgot={email=>{if(auth.busy)return;setResetEmail(email);setScreen('password-reset')}}/></div>}
+  {screen==='password-reset'&&<PasswordResetScreen email={resetEmail} onEmailChange={setResetEmail} onBusyChange={onResetBusyChange} registerBack={registerResetBack} onLogin={()=>{setLoginRevision(value=>value+1);setResetEmail('');setScreen('email-login')}}/>}
   {backFailure&&<p role="alert" className="field-error">{backFailure}</p>}
   {consentDialog}
  </div>

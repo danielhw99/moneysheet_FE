@@ -2,13 +2,16 @@ import {useCallback,useEffect,useRef,useState} from 'react'
 import ClearableInput from '../../components/ClearableInput'
 import {ApiError} from '../../api/httpClient'
 import {authErrorMessage} from './AuthProvider'
-import {passwordResetApi,type PasswordResetApi,type PasswordResetSent,type PasswordResetVerified} from './passwordResetApi'
+import {passwordResetApi,PasswordResetNotSentError,type PasswordResetApi,type PasswordResetSent,type PasswordResetVerified} from './passwordResetApi'
 import PasswordResetVerification from './PasswordResetVerification'
 import PasswordResetNewPassword from './PasswordResetNewPassword'
 import './password-reset.css'
 
-export default function PasswordResetScreen({email,onEmailChange,onBusyChange,registerBack,api=passwordResetApi}:{email:string;onEmailChange:(value:string)=>void;onBusyChange?:(value:boolean)=>void;registerBack?:(action:(()=>boolean)|null)=>void;api?:PasswordResetApi}){
+export default function PasswordResetScreen({email,onEmailChange,onBusyChange,registerBack,onLogin,api=passwordResetApi}:{email:string;onEmailChange:(value:string)=>void;onBusyChange?:(value:boolean)=>void;registerBack?:(action:(()=>boolean)|null)=>void;onLogin?:()=>void;api?:PasswordResetApi}){
  const title=useRef<HTMLHeadingElement>(null),working=useRef(false),mounted=useRef(false)
+ const [submitAfter,setSubmitAfter]=useState(0)
+ const [completion,setCompletion]=useState<'done'|'uncertain'|null>(null)
+ const resultTitle=useRef<HTMLHeadingElement>(null)
  const [verified,setVerified]=useState<PasswordResetVerified|null>(null)
  const [busy,setBusy]=useState(false),[touched,setTouched]=useState(false),[failure,setFailure]=useState('')
  const [sent,setSent]=useState<PasswordResetSent|null>(null),[retryAt,setRetryAt]=useState(0),[retryEmail,setRetryEmail]=useState(''),[now,setNow]=useState(Date.now)
@@ -16,15 +19,15 @@ export default function PasswordResetScreen({email,onEmailChange,onBusyChange,re
  useEffect(()=>{mounted.current=true;title.current?.focus({preventScroll:true});return()=>{mounted.current=false;busyCallback.current?.(false)}},[])
  useEffect(()=>{if(!retryAt)return;const timer=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(timer)},[retryAt])
  const reportBusy=useCallback((value:boolean)=>{working.current=value;setBusy(value);busyCallback.current?.(value)},[])
- const backToEmail=()=>{if(working.current)return;setSent(null);setVerified(null);setFailure('')}
  useEffect(()=>{
-  registerBack?.(()=>{if(working.current)return true;if(verified){setVerified(null);return true}if(sent){setSent(null);return true}return false})
+  registerBack?.(()=>{if(working.current)return true;if(completion){onLogin?.();return true}if(verified){setVerified(null);return true}if(sent){setSent(null);return true}return false})
   return()=>registerBack?.(null)
- },[registerBack,sent,verified])
+ },[registerBack,sent,verified,completion,onLogin])
  useEffect(()=>{
-  if(verified&&Date.parse(verified.expiresAt)<=now){setVerified(null);setSent(null);setFailure('인증 시간이 만료됐어요. 새 인증번호를 받아 주세요.')}
- },[now,verified])
+  if(!busy&&verified&&Date.parse(verified.expiresAt)<=now){setVerified(null);setSent(null);setFailure('인증 시간이 만료됐어요. 새 인증번호를 받아 주세요.')}
+ },[now,verified,busy])
  useEffect(()=>{title.current?.focus({preventScroll:true})},[sent,verified])
+ useEffect(()=>{if(completion)resultTitle.current?.focus({preventScroll:true})},[completion])
  const normalized=email.trim().toLowerCase()
  const error=!normalized?'이메일을 입력해 주세요.':normalized.length>254||!/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(normalized)?'올바른 이메일 형식을 입력해 주세요.':''
  const wait=normalized===retryEmail?Math.max(0,Math.ceil((retryAt-now)/1000)):0
@@ -45,8 +48,29 @@ export default function PasswordResetScreen({email,onEmailChange,onBusyChange,re
    setFailure(authErrorMessage(error))
   }finally{if(mounted.current)reportBusy(false)}
  }
- if(verified)return <PasswordResetNewPassword email={normalized}/>
- if(sent)return <PasswordResetVerification key={sent.challengeId} email={normalized} sent={sent} retryAt={retryAt} pending={busy} api={api} onBusyChange={reportBusy} onBack={backToEmail} onResend={()=>void request()} onVerified={value=>{setNow(Date.now());setVerified(value)}}/>
+ const complete=async(newPassword:string)=>{
+  if(working.current||!verified||Date.now()<submitAfter)return
+  if(Date.now()>=Date.parse(verified.expiresAt)){setVerified(null);setSent(null);setFailure('인증 시간이 만료됐어요. 새 인증번호를 받아 주세요.');return}
+  reportBusy(true);setFailure('')
+  try{
+   await api.complete({email:normalized,verificationToken:verified.verificationToken,newPassword})
+   if(!mounted.current)return
+   setVerified(null);setSent(null);setCompletion('done')
+  }catch(error){
+   if(!mounted.current)return
+   if(error instanceof PasswordResetNotSentError)setFailure(authErrorMessage(error.originalError))
+   else if(error instanceof ApiError&&error.status>=400&&error.status<500){
+    setFailure(authErrorMessage(error))
+    if(error.status===429&&error.retryAfterSeconds){setNow(Date.now());setSubmitAfter(Date.now()+error.retryAfterSeconds*1000)}
+   }else{setVerified(null);setSent(null);setCompletion('uncertain')}
+  }finally{if(mounted.current)reportBusy(false)}
+ }
+ if(completion)return <main className="auth-screen password-reset-screen"><div className="password-reset-form"><div className="password-reset-content">
+  <h1 ref={resultTitle} tabIndex={-1}>{completion==='done'?'비밀번호를 변경했어요.':'변경 결과를 확인하지 못했어요.'}</h1>
+  <p role="status" className="form-help">{completion==='done'?'모든 기기에서 로그아웃됐어요. 새 비밀번호로 다시 로그인해 주세요.':'새 비밀번호로 로그인을 확인해 주세요. 로그인되지 않으면 비밀번호 찾기를 다시 진행해 주세요.'}</p>
+ </div><button type="button" className="primary-button" onClick={onLogin}>로그인으로 돌아가기</button></div></main>
+ if(verified)return <PasswordResetNewPassword email={normalized} busy={busy||now<submitAfter} failure={failure} onSubmit={complete}/>
+ if(sent)return <PasswordResetVerification key={sent.challengeId} email={normalized} sent={sent} retryAt={retryAt} pending={busy} api={api} onBusyChange={reportBusy} onResend={()=>void request()} onVerified={value=>{setNow(Date.now());setVerified(value)}}/>
  return <main className="auth-screen password-reset-screen">
   <form className="password-reset-form" noValidate aria-busy={busy} onSubmit={event=>{event.preventDefault();void request()}}>
    <div className="password-reset-content">

@@ -5,7 +5,7 @@ import {authErrorMessage} from './AuthProvider'
 import type {PasswordResetApi,PasswordResetSent,PasswordResetVerified} from './passwordResetApi'
 
 export const recoveryNotice='등록된 이메일 계정이라면 인증번호가 발송됩니다. 메일이 오지 않으면 주소와 스팸함을 확인하거나 Google로 로그인해 주세요.'
-export default function PasswordResetVerification({email,sent,retryAt,pending,api,onBusyChange,onBack,onResend,onVerified}:{email:string;sent:PasswordResetSent;retryAt:number;pending:boolean;api:PasswordResetApi;onBusyChange:(value:boolean)=>void;onBack:()=>void;onResend:()=>void;onVerified:(value:PasswordResetVerified)=>void}){
+export default function PasswordResetVerification({email,sent,retryAt,pending,api,onBusyChange,onResend,onVerified}:{email:string;sent:PasswordResetSent;retryAt:number;pending:boolean;api:PasswordResetApi;onBusyChange:(value:boolean)=>void;onResend:()=>void;onVerified:(value:PasswordResetVerified)=>void}){
  const [code,setCode]=useState(''),[failure,setFailure]=useState(''),[busy,setBusy]=useState(false),[now,setNow]=useState(Date.now),[blockedUntil,setBlockedUntil]=useState(0)
  const title=useRef<HTMLHeadingElement>(null),working=useRef(false),mounted=useRef(false)
  const callbacks=useRef({onBusyChange});callbacks.current={onBusyChange}
@@ -38,7 +38,6 @@ export default function PasswordResetVerification({email,sent,retryAt,pending,ap
     {failure&&<p role="alert" className="field-error">{failure}</p>}
     <div className="password-reset-resend">
      <button type="button" className="text-button" disabled={disabled||retry>0} onClick={()=>{if(!working.current&&!pending&&Date.now()>=retryAt)onResend()}}>{retry>0?retry+'초 후 다시 받기':'인증번호 다시 받기'}</button>
-     <button type="button" className="text-button" disabled={disabled} onClick={()=>{if(!working.current&&!pending)onBack()}}>이메일 주소 수정</button>
     </div>
    </div>
    <button type="submit" className="primary-button" disabled={disabled||remaining===0||blocked>0||!/^\d{6}$/.test(code)}>{disabled?'확인 중…':blocked>0?blocked+'초 후 다시 시도':'인증번호 확인'}</button>

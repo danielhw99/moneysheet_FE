@@ -4,7 +4,7 @@ import {useState} from 'react'
 import {ApiError} from '../../api/httpClient'
 import PasswordResetScreen from './PasswordResetScreen'
 import {recoveryNotice} from './PasswordResetVerification'
-import type {PasswordResetApi} from './passwordResetApi'
+import {PasswordResetNotSentError,type PasswordResetApi} from './passwordResetApi'
 const sent=()=>({challengeId:'11111111-1111-4111-8111-111111111111',expiresAt:new Date(Date.now()+600000).toISOString(),resendAfterSeconds:60})
 beforeEach(()=>{vi.useRealTimers()})
 afterEach(()=>{vi.useRealTimers()})
@@ -88,4 +88,53 @@ it('discards the previous challenge when a resend result is uncertain',async()=>
  expect(screen.getByLabelText('이메일 주소')).toHaveValue('person@example.com')
  expect(screen.getByRole('alert')).toBeVisible()
  expect(api.confirm).not.toHaveBeenCalled()
+})
+
+async function enterNewPassword(api:PasswordResetApi){
+ await act(async()=>fireEvent.click(screen.getByRole('button',{name:'인증번호 받기'})))
+ vi.mocked(api.confirm).mockResolvedValue({verificationToken:'a'.repeat(43),expiresAt:new Date(Date.now()+600000).toISOString()})
+ fireEvent.change(screen.getByLabelText('인증번호'),{target:{value:'001234'}})
+ await act(async()=>fireEvent.click(screen.getByRole('button',{name:'인증번호 확인'})))
+ fireEvent.change(screen.getByLabelText('새 비밀번호',{exact:true}),{target:{value:'NewPassword123'}})
+ fireEvent.change(screen.getByLabelText('비밀번호 확인',{exact:true}),{target:{value:'NewPassword123'}})
+}
+it('completes once and removes secret inputs with an explicit login instruction',async()=>{
+ const {api,onBusyChange}=setup();await enterNewPassword(api)
+ let finish!:()=>void;vi.mocked(api.complete).mockImplementation(()=>new Promise(resolve=>{finish=resolve}))
+ fireEvent.click(screen.getByRole('button',{name:'비밀번호 변경'}))
+ fireEvent.submit(screen.getByLabelText('새 비밀번호',{exact:true}).closest('form')!)
+ expect(api.complete).toHaveBeenCalledExactlyOnceWith({email:'person@example.com',verificationToken:'a'.repeat(43),newPassword:'NewPassword123'})
+ expect(screen.getByLabelText('새 비밀번호',{exact:true})).toBeDisabled()
+ await act(async()=>finish())
+ expect(screen.getByRole('heading',{name:'비밀번호를 변경했어요.'})).toHaveFocus()
+ expect(screen.getByRole('status')).toHaveTextContent('모든 기기에서 로그아웃')
+ expect(screen.queryByLabelText('새 비밀번호',{exact:true})).toBeNull()
+ expect(onBusyChange).toHaveBeenLastCalledWith(false)
+})
+it('permits explicit retry when CSRF fails before submission',async()=>{
+ const {api}=setup();await enterNewPassword(api)
+ vi.mocked(api.complete).mockRejectedValueOnce(new PasswordResetNotSentError(new ApiError(0,'NETWORK','offline'))).mockResolvedValueOnce()
+ await act(async()=>fireEvent.click(screen.getByRole('button',{name:'비밀번호 변경'})))
+ expect(screen.getByRole('alert')).toBeVisible();expect(screen.getByLabelText('새 비밀번호',{exact:true})).toHaveValue('NewPassword123')
+ await act(async()=>fireEvent.click(screen.getByRole('button',{name:'비밀번호 변경'})))
+ expect(api.complete).toHaveBeenCalledTimes(2);expect(screen.getByRole('heading',{name:'비밀번호를 변경했어요.'})).toBeVisible()
+})
+it('keeps inputs for a definitive policy rejection',async()=>{
+ const {api}=setup();await enterNewPassword(api);vi.mocked(api.complete).mockRejectedValue(new ApiError(400,'VALIDATION','invalid'))
+ await act(async()=>fireEvent.click(screen.getByRole('button',{name:'비밀번호 변경'})))
+ expect(screen.getByRole('alert')).toBeVisible();expect(screen.getByLabelText('새 비밀번호',{exact:true})).toHaveValue('NewPassword123')
+ expect(screen.getByRole('button',{name:'비밀번호 변경'})).toBeEnabled()
+})
+it.each([new ApiError(0,'NETWORK','offline'),new ApiError(503,'HTTP_ERROR','unavailable'),new ApiError(200,'PROTOCOL','invalid')])('does not resubmit an uncertain completion result',async error=>{
+ const {api}=setup();await enterNewPassword(api);vi.mocked(api.complete).mockRejectedValue(error)
+ await act(async()=>fireEvent.click(screen.getByRole('button',{name:'비밀번호 변경'})))
+ expect(screen.getByRole('heading',{name:'변경 결과를 확인하지 못했어요.'})).toBeVisible()
+ expect(screen.queryByRole('button',{name:'비밀번호 변경'})).toBeNull();expect(api.complete).toHaveBeenCalledOnce()
+})
+it('keeps a pending completion mounted past proof expiry and accepts its definitive success',async()=>{
+ vi.useFakeTimers();const {api}=setup();await enterNewPassword(api)
+ let finish!:()=>void;vi.mocked(api.complete).mockImplementation(()=>new Promise(resolve=>{finish=resolve}))
+ fireEvent.click(screen.getByRole('button',{name:'비밀번호 변경'}));act(()=>vi.advanceTimersByTime(601000))
+ expect(screen.getByLabelText('새 비밀번호',{exact:true})).toBeDisabled()
+ await act(async()=>finish());expect(screen.getByRole('heading',{name:'비밀번호를 변경했어요.'})).toBeVisible()
 })
