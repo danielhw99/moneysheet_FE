@@ -1,7 +1,7 @@
 import {test,expect,type Page} from '@playwright/test'
 
 async function install(page:Page){
- let requests=0,confirmations=0,completions=0,expiresAt=''
+ let requests=0,confirmations=0,completions=0,expiresAt='',completionStatus=204
  const bodies:{path:string;body:unknown}[]=[]
  await page.route('**/api/v{1,2}/**',async route=>{
   const request=route.request(),path=new URL(request.url()).pathname
@@ -17,10 +17,10 @@ async function install(page:Page){
    if(request.postDataJSON().code!=='001234')return route.fulfill({status:400,json:{code:'VALIDATION',message:'invalid'}})
    return route.fulfill({json:{verificationToken:'a'.repeat(43),expiresAt}})
   }
-  if(path.endsWith('/password-resets/completion')){completions++;return route.fulfill({status:204})}
+  if(path.endsWith('/password-resets/completion')){completions++;return completionStatus===204?route.fulfill({status:204}):route.fulfill({status:completionStatus,headers:{'Retry-After':'12'},json:{code:completionStatus===429?'RATE_LIMITED':'HTTP_ERROR',message:'unavailable'}})}
   return route.fulfill({status:401,json:{code:'UNAUTHENTICATED',message:'Login required'}})
  })
- return {bodies,counts:()=>({requests,confirmations,completions})}
+ return {bodies,setCompletionStatus:(value:number)=>{completionStatus=value},counts:()=>({requests,confirmations,completions})}
 }
 async function open(page:Page){
  await page.goto('/')
@@ -122,4 +122,28 @@ test('completion returns to a clean login form without automatic login',async({p
  await expect(page.getByLabel('이메일',{exact:true})).toHaveValue('')
  await expect(page.getByRole('button',{name:'로그인',exact:true})).toBeDisabled()
  expect(await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}).includes('NewPassword123'))).toBe(false)
+})
+
+test('uncertain completion does not offer another save and returns to login',async({page})=>{
+ const state=await install(page);state.setCompletionStatus(503);await open(page)
+ await page.getByLabel('인증번호',{exact:true}).fill('001234');await page.getByRole('button',{name:'인증번호 확인',exact:true}).tap()
+ await page.getByLabel('새 비밀번호',{exact:true}).fill('NewPassword123');await page.getByLabel('비밀번호 확인',{exact:true}).fill('NewPassword123')
+ await page.getByRole('button',{name:'비밀번호 변경',exact:true}).tap()
+ await expect(page.getByRole('heading',{name:'변경 결과를 확인하지 못했어요.'})).toBeVisible()
+ await expect(page.getByRole('button',{name:'비밀번호 변경',exact:true})).toHaveCount(0)
+ await page.getByRole('button',{name:'뒤로가기',exact:true}).tap()
+ await expect(page.getByLabel('비밀번호',{exact:true})).toHaveValue('')
+ expect(state.counts().completions).toBe(1)
+})
+test('completion cooldown keeps the password and allows one explicit retry',async({page})=>{
+ const state=await install(page);state.setCompletionStatus(429);await page.clock.install();await open(page)
+ await page.getByLabel('인증번호',{exact:true}).fill('001234');await page.getByRole('button',{name:'인증번호 확인',exact:true}).tap()
+ await page.getByLabel('새 비밀번호',{exact:true}).fill('NewPassword123');await page.getByLabel('비밀번호 확인',{exact:true}).fill('NewPassword123')
+ await page.getByRole('button',{name:'비밀번호 변경',exact:true}).tap()
+ await expect(page.getByRole('button',{name:'12초 후 다시 시도',exact:true})).toBeDisabled()
+ await expect(page.getByLabel('새 비밀번호',{exact:true})).toHaveValue('NewPassword123')
+ state.setCompletionStatus(204);await page.clock.fastForward(12000)
+ await page.getByRole('button',{name:'비밀번호 변경',exact:true}).tap()
+ await expect(page.getByRole('heading',{name:'비밀번호를 변경했어요.'})).toBeVisible()
+ expect(state.counts().completions).toBe(2)
 })

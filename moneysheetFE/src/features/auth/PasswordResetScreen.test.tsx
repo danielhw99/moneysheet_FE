@@ -9,11 +9,11 @@ const sent=()=>({challengeId:'11111111-1111-4111-8111-111111111111',expiresAt:ne
 beforeEach(()=>{vi.useRealTimers()})
 afterEach(()=>{vi.useRealTimers()})
 function setup(initial='person@example.com'){
- const request=vi.fn().mockImplementation(async()=>sent()),onBusyChange=vi.fn()
+ const request=vi.fn().mockImplementation(async()=>sent()),onBusyChange=vi.fn(),onLogin=vi.fn(),registerBack=vi.fn()
  const api={request,confirm:vi.fn(),complete:vi.fn()} as PasswordResetApi
- function View(){const [email,setEmail]=useState(initial);return <PasswordResetScreen email={email} onEmailChange={setEmail} onBusyChange={onBusyChange} api={api}/>}
+ function View(){const [email,setEmail]=useState(initial);return <PasswordResetScreen email={email} onEmailChange={setEmail} onBusyChange={onBusyChange} onLogin={onLogin} registerBack={registerBack} api={api}/>}
  const view=render(<View/>)
- return {request,onBusyChange,view,api}
+ return {request,onBusyChange,onLogin,registerBack,view,api}
 }
 it('clears the inherited address without sending',()=>{
  const {request}=setup()
@@ -137,4 +137,32 @@ it('keeps a pending completion mounted past proof expiry and accepts its definit
  fireEvent.click(screen.getByRole('button',{name:'비밀번호 변경'}));act(()=>vi.advanceTimersByTime(601000))
  expect(screen.getByLabelText('새 비밀번호',{exact:true})).toBeDisabled()
  await act(async()=>finish());expect(screen.getByRole('heading',{name:'비밀번호를 변경했어요.'})).toBeVisible()
+})
+
+it('shows the server cooldown as waiting and blocks an early completion retry',async()=>{
+ vi.useFakeTimers();const {api}=setup();await enterNewPassword(api)
+ vi.mocked(api.complete).mockRejectedValueOnce(new ApiError(429,'RATE_LIMITED','wait',[],'',12)).mockResolvedValueOnce()
+ await act(async()=>fireEvent.click(screen.getByRole('button',{name:'비밀번호 변경'})))
+ expect(screen.getByRole('button',{name:'12초 후 다시 시도'})).toBeDisabled()
+ expect(screen.getByLabelText('새 비밀번호',{exact:true})).toBeEnabled()
+ fireEvent.submit(screen.getByLabelText('새 비밀번호',{exact:true}).closest('form')!);expect(api.complete).toHaveBeenCalledOnce()
+ act(()=>vi.advanceTimersByTime(12000))
+ await act(async()=>fireEvent.click(screen.getByRole('button',{name:'비밀번호 변경'})))
+ expect(api.complete).toHaveBeenCalledTimes(2);expect(screen.getByRole('heading',{name:'비밀번호를 변경했어요.'})).toBeVisible()
+})
+it('ignores a completion response after the recovery screen is unmounted',async()=>{
+ const {api,view,onLogin,onBusyChange}=setup();await enterNewPassword(api)
+ let finish!:()=>void;vi.mocked(api.complete).mockImplementation(()=>new Promise(resolve=>{finish=resolve}))
+ fireEvent.click(screen.getByRole('button',{name:'비밀번호 변경'}));view.unmount()
+ await act(async()=>finish());expect(onLogin).not.toHaveBeenCalled();expect(onBusyChange).toHaveBeenLastCalledWith(false)
+})
+it('blocks header back while saving and returns to login from the result',async()=>{
+ const {api,onLogin,registerBack}=setup();await enterNewPassword(api)
+ let finish!:()=>void;vi.mocked(api.complete).mockImplementation(()=>new Promise(resolve=>{finish=resolve}))
+ fireEvent.click(screen.getByRole('button',{name:'비밀번호 변경'}))
+ act(()=>expect(registerBack.mock.lastCall![0]()).toBe(true))
+ expect(onLogin).not.toHaveBeenCalled();expect(screen.getByLabelText('새 비밀번호',{exact:true})).toBeDisabled()
+ await act(async()=>finish())
+ act(()=>expect(registerBack.mock.lastCall![0]()).toBe(true))
+ expect(onLogin).toHaveBeenCalledOnce()
 })

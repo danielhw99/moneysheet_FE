@@ -69,7 +69,7 @@ export default function PasswordResetScreen({email,onEmailChange,onBusyChange,re
   <h1 ref={resultTitle} tabIndex={-1}>{completion==='done'?'비밀번호를 변경했어요.':'변경 결과를 확인하지 못했어요.'}</h1>
   <p role="status" className="form-help">{completion==='done'?'모든 기기에서 로그아웃됐어요. 새 비밀번호로 다시 로그인해 주세요.':'새 비밀번호로 로그인을 확인해 주세요. 로그인되지 않으면 비밀번호 찾기를 다시 진행해 주세요.'}</p>
  </div><button type="button" className="primary-button" onClick={onLogin}>로그인으로 돌아가기</button></div></main>
- if(verified)return <PasswordResetNewPassword email={normalized} busy={busy||now<submitAfter} failure={failure} onSubmit={complete}/>
+ if(verified)return <PasswordResetNewPassword email={normalized} busy={busy} retrySeconds={Math.max(0,Math.ceil((submitAfter-now)/1000))} failure={failure} onSubmit={complete}/>
  if(sent)return <PasswordResetVerification key={sent.challengeId} email={normalized} sent={sent} retryAt={retryAt} pending={busy} api={api} onBusyChange={reportBusy} onResend={()=>void request()} onVerified={value=>{setNow(Date.now());setVerified(value)}}/>
  return <main className="auth-screen password-reset-screen">
   <form className="password-reset-form" noValidate aria-busy={busy} onSubmit={event=>{event.preventDefault();void request()}}>

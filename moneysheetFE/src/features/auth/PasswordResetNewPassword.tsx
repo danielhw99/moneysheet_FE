@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react'
 import ClearableInput from '../../components/ClearableInput'
 import Icon from '../../components/Icon'
 
-export default function PasswordResetNewPassword({email,busy=false,failure='',onSubmit}:{email:string;busy?:boolean;failure?:string;onSubmit?:(password:string)=>Promise<void>}){
+export default function PasswordResetNewPassword({email,busy=false,retrySeconds=0,failure='',onSubmit}:{email:string;busy?:boolean;retrySeconds?:number;failure?:string;onSubmit?:(password:string)=>Promise<void>}){
  const title=useRef<HTMLHeadingElement>(null)
  const [password,setPassword]=useState(''),[confirmation,setConfirmation]=useState('')
  const [visible,setVisible]=useState({password:false,confirmation:false}),[touched,setTouched]=useState({password:false,confirmation:false})
@@ -16,7 +16,7 @@ export default function PasswordResetNewPassword({email,busy=false,failure='',on
   {touched[kind]&&errors[kind]&&<p className="field-error" id={'reset-'+kind+'-error'}>{errors[kind]}</p>}
  </div>
  return <main className="auth-screen password-reset-screen">
-  <form className="password-reset-form" noValidate aria-busy={busy} onSubmit={event=>{event.preventDefault();setTouched({password:true,confirmation:true});if(!busy&&!errors.password&&!errors.confirmation)void onSubmit?.(password)}}>
+  <form className="password-reset-form" noValidate aria-busy={busy} onSubmit={event=>{event.preventDefault();setTouched({password:true,confirmation:true});if(!busy&&retrySeconds===0&&!errors.password&&!errors.confirmation)void onSubmit?.(password)}}>
    <div className="password-reset-content">
     <h1 ref={title} tabIndex={-1}>새 비밀번호를 설정해 주세요.</h1>
     <p className="form-help password-reset-description">{email}</p>
@@ -26,7 +26,7 @@ export default function PasswordResetNewPassword({email,busy=false,failure='',on
     {!!confirmation&&!errors.password&&!errors.confirmation&&<p role="status" className="form-help">비밀번호가 일치해요.</p>}
     {failure&&<p role="alert" className="field-error">{failure}</p>}
    </div>
-   <button type="submit" className="primary-button" disabled={busy||!!errors.password||!!errors.confirmation||!onSubmit}>{busy?'변경 중…':'비밀번호 변경'}</button>
+   <button type="submit" className="primary-button" disabled={busy||retrySeconds>0||!!errors.password||!!errors.confirmation||!onSubmit}>{busy?'변경 중…':retrySeconds>0?retrySeconds+'초 후 다시 시도':'비밀번호 변경'}</button>
   </form>
  </main>
 }
