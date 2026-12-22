@@ -4,6 +4,7 @@ import {ApiError} from '../../api/httpClient'
 import {authErrorMessage} from './AuthProvider'
 import {passwordResetApi,type PasswordResetApi,type PasswordResetSent,type PasswordResetVerified} from './passwordResetApi'
 import PasswordResetVerification from './PasswordResetVerification'
+import PasswordResetNewPassword from './PasswordResetNewPassword'
 import './password-reset.css'
 
 export default function PasswordResetScreen({email,onEmailChange,onBusyChange,registerBack,api=passwordResetApi}:{email:string;onEmailChange:(value:string)=>void;onBusyChange?:(value:boolean)=>void;registerBack?:(action:(()=>boolean)|null)=>void;api?:PasswordResetApi}){
@@ -44,10 +45,7 @@ export default function PasswordResetScreen({email,onEmailChange,onBusyChange,re
    setFailure(authErrorMessage(error))
   }finally{if(mounted.current)reportBusy(false)}
  }
- if(verified)return <main className="auth-screen password-reset-screen"><div className="password-reset-form">
-  <div className="password-reset-content"><h1 tabIndex={-1} ref={title}>이메일 인증을 확인했어요.</h1><p className="form-help password-reset-description">{normalized}</p></div>
-  <button className="primary-button" type="button" disabled>새 비밀번호 설정</button>
- </div></main>
+ if(verified)return <PasswordResetNewPassword email={normalized}/>
  if(sent)return <PasswordResetVerification key={sent.challengeId} email={normalized} sent={sent} retryAt={retryAt} pending={busy} api={api} onBusyChange={reportBusy} onBack={backToEmail} onResend={()=>void request()} onVerified={value=>{setNow(Date.now());setVerified(value)}}/>
  return <main className="auth-screen password-reset-screen">
   <form className="password-reset-form" noValidate aria-busy={busy} onSubmit={event=>{event.preventDefault();void request()}}>
