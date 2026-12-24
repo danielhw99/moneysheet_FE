@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { dailySummary, budgetSummary, homeSummary } from './queries'
+import { monthlySummary, dailySummary, budgetSummary, homeSummary } from './queries'
 import type { MonthlyBudget, RecordStore } from '../models'
 
 const budget: MonthlyBudget = { month: '2026-11', fixed: [{ id: 'free-allowance', name: '고정여유비', categoryId: 'pocket', amount: 50000 }], livingBudgetStartDate:'2026-11-01',livingBudget: { paymentMode: 'threeInstallments', weekday: 11000, saturday: 11000, sunday: 11000 } }
@@ -54,4 +54,26 @@ it('excludes only earlier livingBudget while carrying earlier spending into the 
  expect(dailySummary('2026-11-16',b,records)).toMatchObject({livingBudgetAmount:0,remainingLivingBudget:0,freeBalance:-3000})
  expect(dailySummary('2026-11-17',b,records)).toMatchObject({livingBudgetAmount:11000,remainingLivingBudget:33000,freeBalance:8000,mainBalance:41000})
  expect(budgetSummary(b,records).livingBudgetSummary.installments).toEqual([0,44000,110000])
+})
+
+it('recomputes Daily and Monthly independently after changes to all five record types',()=>{
+ const records=empty()
+ const date='2026-11-01'
+ const base={date,time:'12:00',title:'기록',direction:'expense' as const,categoryId:null,completedOn:null}
+ records.transactions.push({...base,id:'1',amount:3000})
+ records.memos.push({...base,id:'2',amount:1000})
+ records['fixed-pay'].push({...base,id:'3',amount:20000,budgetItemId:'free-allowance'})
+ records.extra.push({...base,id:'4',amount:4000})
+ records.income.push({...base,id:'5',amount:500000,direction:'income'})
+ expect(dailySummary(date,budget,records)).toMatchObject({freeBalance:8000,mainBalance:106000})
+ expect(budgetSummary(budget,records).items[0].remaining).toBe(30000)
+ expect(monthlySummary(budget,records)).toMatchObject({totalExpense:384000,net:116000})
+ records.transactions[0].amount=2000
+ records.memos[0].completedOn=date
+ records['fixed-pay'].pop()
+ records.extra.pop()
+ records.income[0].amount=450000
+ expect(dailySummary(date,budget,records)).toMatchObject({freeBalance:9000,mainBalance:108000})
+ expect(budgetSummary(budget,records).items[0].remaining).toBe(50000)
+ expect(monthlySummary(budget,records)).toMatchObject({totalExpense:380000,net:70000})
 })
