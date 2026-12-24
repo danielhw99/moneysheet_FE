@@ -61,3 +61,26 @@ test('record failure Toast preserves input and retry succeeds with the same requ
  await expect(page.getByLabel('내용',{exact:true})).toHaveCount(0)
  await page.screenshot({path:'test-results/record-save-success-toast.png'})
 })
+
+test('응답 유실 후 동일한 내역을 재시도하면 최초 요청 키와 입력을 유지한다',async({page})=>{
+ const attempts:{key:string;body:unknown}[]=[]
+ await page.route('**/transactions',async route=>{
+  const req=route.request()
+  if(req.method()!=='POST')return route.fallback()
+  attempts.push({key:req.headers()['idempotency-key'],body:req.postDataJSON()})
+  if(attempts.length===1)return route.abort('connectionreset')
+  return route.fulfill({status:201,json:{id:'92',...req.postDataJSON()}})
+ })
+ const content=page.getByLabel('내용',{exact:true})
+ await content.fill('교통비')
+ const save=page.getByRole('button',{name:'저장',exact:true})
+ await save.tap()
+ await expect(page.getByRole('alert')).toContainText('연결')
+ await expect(content).toHaveValue('교통비')
+ expect(attempts).toHaveLength(1)
+ await save.tap()
+ await expect(content).toHaveCount(0)
+ expect(attempts).toHaveLength(2)
+ expect(attempts[0].key).toBeTruthy()
+ expect(attempts[1]).toEqual(attempts[0])
+})
