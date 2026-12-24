@@ -113,3 +113,23 @@ it.each(['memos','fixed-pay','income','extra'] as const)('does not add continuat
  render(<DataProvider implementation={service()}><RecordForm kind={kind} initialDate={date} budget={null} refreshing={false} onSave={vi.fn()} onDelete={vi.fn()} onCancel={vi.fn()}/></DataProvider>)
  expect(screen.queryByRole('button',{name:'저장 및 계속 이어쓰기'})).not.toBeInTheDocument()
 })
+
+it('blocks a second submit and continuation until ordinary save finishes',async()=>{
+ let finish!:()=>void
+ const save=vi.fn(()=>new Promise<void>(resolve=>{finish=resolve}))
+ render(<DataProvider implementation={service()}><RecordForm kind="transactions" initialDate={date} budget={null} refreshing={false} onSave={save} onDelete={vi.fn()} onCancel={vi.fn()}/></DataProvider>)
+ const input=screen.getByLabelText('내용')
+ fireEvent.change(input,{target:{value:'교통비'}})
+ fireEvent.change(screen.getByLabelText('지출 금액'),{target:{value:'1200'}})
+ const pm=screen.getByRole('combobox',{name:'결제수단'})
+ await waitFor(()=>expect(pm).toBeEnabled())
+ selectChoice(pm,'1')
+ const button=screen.getByRole('button',{name:'저장'})
+ fireEvent.click(button)
+ expect(button).toBeDisabled()
+ fireEvent.submit(input.closest('form')!)
+ fireEvent.click(screen.getByRole('button',{name:'저장 및 계속 이어쓰기'}))
+ await act(async()=>finish())
+ expect(save).toHaveBeenCalledTimes(1)
+ expect(button).toBeEnabled()
+})

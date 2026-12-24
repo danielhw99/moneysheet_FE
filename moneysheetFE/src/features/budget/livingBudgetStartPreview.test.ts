@@ -19,3 +19,17 @@ it('uses the leap-month end and rejects invalid dates',()=>{
  expect(livingBudgetStartPreview('2026-12','2026-11-30',livingBudget,'threeInstallments')).toBeNull()
  expect(livingBudgetStartPreview('2026-12','2026-12-01',livingBudget,'monthStart')?.payments).toEqual([{date:'2026-12-01',amount:3100}])
 })
+
+it.each([
+ ['2024-02','29',100],
+ ['2026-02','28',200],
+ ['2026-11','30',100],
+ ['2026-12','31',100],
+] as const)('allocates the last day of %s once and preserves weekday rates',(month,last,amount)=>{
+ const rates={weekday:'100',saturday:'200',sunday:'300'}
+ const date=month+'-'+last
+ expect(livingBudgetStartPreview(month,date,rates,'threeInstallments')).toEqual({first:amount,total:amount,payments:[{date,amount}]})
+ const split=livingBudgetStartPreview(month,month+'-01',rates,'threeInstallments')!
+ expect(split.payments.map(p=>p.date)).toEqual(['01','11','21'].map(day=>month+'-'+day))
+ expect(split.payments.reduce((sum,p)=>sum+p.amount,0)).toBe(livingBudgetStartPreview(month,month+'-01',rates,'monthStart')!.total)
+})

@@ -246,3 +246,21 @@ it('consumes a pending entry only once after the app hides again before a focus 
  Object.defineProperty(document,'visibilityState',{configurable:true,value:'visible'});fireEvent(document,new Event('visibilitychange'))
  await act(async()=>{});expect(api.me).toHaveBeenCalledTimes(3);expect(api.me).toHaveBeenLastCalledWith({entry:true})
 })
+
+it('clears an expired session on reentry and does not retry on another visibility event',async()=>{
+ const api=fakeApi()
+ vi.mocked(api.me).mockResolvedValueOnce(profile)
+ start(api)
+ await screen.findByText(profile.email)
+ const visibility=async(value:string)=>{
+  Object.defineProperty(document,'visibilityState',{configurable:true,value})
+  await act(async()=>{fireEvent(document,new Event('visibilitychange'))})
+ }
+ await visibility('hidden')
+ await visibility('visible')
+ expect(api.me).toHaveBeenCalledTimes(2)
+ expect(screen.queryByText(profile.email)).not.toBeInTheDocument()
+ await visibility('hidden')
+ await visibility('visible')
+ expect(api.me).toHaveBeenCalledTimes(2)
+})
