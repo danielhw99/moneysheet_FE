@@ -9,17 +9,25 @@ import BannerHistory from './BannerHistory'
 import { adminError } from './form'
 import './admin.css'
 
-type View={type:'list'}|{type:'new'}|{type:'edit';id:string}|{type:'history';id:string;title:string}
+type View={type:'home'}|{type:'demo'}|{type:'list'}|{type:'new'}|{type:'edit';id:string}|{type:'history';id:string;title:string}
 function Workspace({api,identity,onDenied,onLogout,sessionNotice}:{api:BannerAdminApi;identity:AdminIdentity;onDenied:(failure:unknown)=>void;onLogout:()=>Promise<void>;sessionNotice:string}) {
- const [view,setView]=useState<View>({type:'list'}),[busy,setBusy]=useState(false),[notice,setNotice]=useState('')
+ const [view,setView]=useState<View>({type:'home'}),[busy,setBusy]=useState(false),[notice,setNotice]=useState('')
  const alive=useRef(true),loggingOut=useRef(false)
  useEffect(()=>{alive.current=true;return()=>{alive.current=false}},[])
  const leave=async()=>{if(loggingOut.current||busy)return;loggingOut.current=true;setBusy(true);try{await onLogout()}catch(failure){onDenied(failure);if(alive.current)setNotice(adminError(failure))}finally{loggingOut.current=false;if(alive.current)setBusy(false)}}
  const list=()=>setView({type:'list'})
- return <BackNavigation root={view.type==='list'} busy={busy} onHome={list}><div className="prototype banner-admin">
-  <header className="admin-header"><div><strong>MoneySheet · 배너 관리</strong><span>{import.meta.env.DEV?'개발':'내부 관리'} · {identity.nickname}</span></div><button data-discard-input disabled={busy} onClick={()=>void leave()}>로그아웃</button></header>
+ const title=useRef<HTMLHeadingElement>(null)
+ useEffect(()=>{title.current?.focus({preventScroll:true})},[view.type])
+ const home=()=>setView({type:'home'})
+ const demoAllowed=identity.permissions.includes('demo:manage')
+ const back=()=>view.type==='edit'||view.type==='new'||view.type==='history'?list():home()
+ return <BackNavigation root={view.type==='home'} busy={busy} onHome={back}><div className="prototype banner-admin">
+  <header className="admin-header"><div><strong>MoneySheet · 관리자</strong><span>{import.meta.env.DEV?'개발':'내부 관리'} · {identity.nickname}</span></div><button data-discard-input disabled={busy} onClick={()=>void leave()}>로그아웃</button></header>
   <main>{sessionNotice&&<p className="admin-notice" role="status">{sessionNotice}</p>}{notice&&<p className="admin-notice" role="status">{notice}</p>}
-   {view.type==='list'?<BannerList {...{api,onDenied,onBusy:setBusy}} onNew={()=>{setNotice('');setView({type:'new'})}} onEdit={id=>{setNotice('');setView({type:'edit',id})}} onHistory={row=>setView({type:'history',id:row.id,title:row.title})}/>
+   {(view.type==='list'||view.type==='demo')&&<button className="admin-back" disabled={busy} onClick={home}>관리자 홈으로</button>}
+   {view.type==='home'?<section className="admin-card"><h1 ref={title} tabIndex={-1}>관리자 페이지</h1><nav className="admin-home-menu" aria-label="관리 기능"><button onClick={list}><strong>배너 관리</strong><span>배너 등록·게시·변경 이력</span></button><button disabled={!demoAllowed} onClick={()=>setView({type:'demo'})}><strong>시연 계정 관리</strong><span>{demoAllowed?'계정 변경 허용·시연 데이터 관리':'시연 계정 관리 권한이 필요합니다.'}</span></button></nav></section>
+    :view.type==='demo'?<section className="admin-card"><h1 ref={title} tabIndex={-1}>시연 계정 관리</h1>{demoAllowed?<p>시연 계정의 변경 허용 설정과 데이터 초기화를 관리합니다.</p>:<p role="alert">시연 계정 관리 권한이 없습니다.</p>}</section>
+    :view.type==='list'?<><h1 ref={title} tabIndex={-1}>배너 관리</h1><BannerList {...{api,onDenied,onBusy:setBusy}} onNew={()=>{setNotice('');setView({type:'new'})}} onEdit={id=>{setNotice('');setView({type:'edit',id})}} onHistory={row=>setView({type:'history',id:row.id,title:row.title})}/></>
     :view.type==='history'?<BannerHistory key={view.id} {...{api,onDenied}} id={view.id} title={view.title} onClose={list}/>
     :<BannerEditor key={view.type==='edit'?view.id:'new'} {...{api,identity,onDenied,onBusy:setBusy}} id={view.type==='edit'?view.id:undefined} onClose={list} onSaved={message=>{setNotice(message);setBusy(false);list()}}/>}
   </main>
@@ -28,7 +36,7 @@ function Workspace({api,identity,onDenied,onLogout,sessionNotice}:{api:BannerAdm
 function Login({api,onAccept}:{api:BannerAdminApi;onAccept:(email:string,password:string)=>Promise<void>}) {
  const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),working=useRef(false)
  const submit=async(event:FormEvent)=>{event.preventDefault();if(working.current)return;working.current=true;setBusy(true);setError('');try{await onAccept(email,password)}catch(failure){setError(adminError(failure))}finally{working.current=false;setBusy(false)}}
- return <form className="admin-card admin-login" onSubmit={event=>void submit(event)}><h1>배너 관리자 로그인</h1><p>관리 전용 계정으로 직접 로그인해 주세요.</p><label>이메일<input type="email" autoComplete="username" required disabled={busy} value={email} onChange={e=>setEmail(e.target.value)}/></label><label>비밀번호<input type="password" autoComplete="current-password" required disabled={busy} value={password} onChange={e=>setPassword(e.target.value)}/></label>{error&&<p role="alert">{error}</p>}<button className="admin-primary" disabled={busy}>{busy?'확인 중…':'관리자 로그인'}</button></form>
+ return <form className="admin-card admin-login" onSubmit={event=>void submit(event)}><h1>관리자 로그인</h1><p>관리 전용 계정으로 직접 로그인해 주세요.</p><label>이메일<input type="email" autoComplete="username" required disabled={busy} value={email} onChange={e=>setEmail(e.target.value)}/></label><label>비밀번호<input type="password" autoComplete="current-password" required disabled={busy} value={password} onChange={e=>setPassword(e.target.value)}/></label>{error&&<p role="alert">{error}</p>}<button className="admin-primary" disabled={busy}>{busy?'확인 중…':'관리자 로그인'}</button></form>
 }
 export default function BannerAdminApp({api:implementation}:{api?:BannerAdminApi}={}) {
  const [api]=useState(()=>implementation??createBannerAdminApi()),[identity,setIdentity]=useState<AdminIdentity|null>(null)

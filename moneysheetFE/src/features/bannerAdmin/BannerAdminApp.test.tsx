@@ -10,18 +10,41 @@ const row={id:'1',version:1,title:'새 배너',description:'',imageAlt:'소개',
 function api(){return {me:vi.fn().mockResolvedValue(identity),list:vi.fn().mockResolvedValue({items:[],nextCursor:null}),login:vi.fn().mockResolvedValue(identity),logout:vi.fn().mockResolvedValue(undefined),onUnauthorized:vi.fn(()=>()=>{}),create:vi.fn(),save:vi.fn(),read:vi.fn(),remove:vi.fn(),visibility:vi.fn(),changes:vi.fn()} satisfies BannerAdminApi}
 it('requires direct login and never renders administrator data for denied users',async()=>{
  const backend=api();backend.me.mockRejectedValue(new ApiError(401,'UNAUTHENTICATED','로그인 필요'))
- render(<BannerAdminApp api={backend}/>);
+ render(<BannerAdminApp api={backend}/>)
  expect(await screen.findByRole('button',{name:'관리자 로그인'})).toBeInTheDocument()
  expect(screen.queryByRole('button',{name:'배너 등록'})).not.toBeInTheDocument()
  fireEvent.change(screen.getByLabelText('이메일'),{target:{value:'operator@example.invalid'}})
  fireEvent.change(screen.getByLabelText('비밀번호'),{target:{value:'Banner-test-123!'}})
  fireEvent.click(screen.getByRole('button',{name:'관리자 로그인'}))
+ fireEvent.click(await screen.findByRole('button',{name:/^배너 관리/}))
  expect(await screen.findByRole('button',{name:'배너 등록'})).toBeInTheDocument()
  expect(backend.login).toHaveBeenCalledWith('operator@example.invalid','Banner-test-123!')
+})
+it('starts at home without fetching banners and disables demo management without permission',async()=>{
+ const backend=api();render(<BannerAdminApp api={backend}/>)
+ expect(await screen.findByRole('heading',{name:'관리자 페이지'})).toBeInTheDocument()
+ expect(backend.list).not.toHaveBeenCalled()
+ expect(screen.getByRole('button',{name:/^시연 계정 관리/})).toBeDisabled()
+ fireEvent.click(screen.getByRole('button',{name:/^배너 관리/}))
+ expect(await screen.findByRole('button',{name:'배너 등록'})).toBeInTheDocument()
+ fireEvent.click(screen.getByRole('button',{name:'관리자 홈으로'}))
+ expect(screen.getByRole('heading',{name:'관리자 페이지'})).toHaveFocus()
+})
+it('opens demo management only with permission and reacts to revoked permission',async()=>{
+ const backend=api();backend.me.mockResolvedValue({...identity,permissions:[...identity.permissions,'demo:manage']})
+ render(<BannerAdminApp api={backend}/>)
+ fireEvent.click(await screen.findByRole('button',{name:/^시연 계정 관리/}))
+ expect(screen.getByRole('heading',{name:'시연 계정 관리'})).toHaveFocus()
+ backend.me.mockResolvedValue(identity)
+ fireEvent(window,new Event('focus'))
+ expect(await screen.findByRole('alert')).toHaveTextContent('시연 계정 관리 권한이 없습니다.')
+ fireEvent.click(screen.getByRole('button',{name:'관리자 홈으로'}))
+ expect(screen.getByRole('button',{name:/^시연 계정 관리/})).toBeDisabled()
 })
 it('keeps uncertain creation input and retries the same request key',async()=>{
  const backend=api();backend.create.mockRejectedValueOnce(new ApiError(0,'NETWORK','응답 없음')).mockResolvedValueOnce(row)
  render(<BannerAdminApp api={backend}/>)
+ fireEvent.click(await screen.findByRole('button',{name:/^배너 관리/}))
  fireEvent.click(await screen.findByRole('button',{name:'배너 등록'}))
  fireEvent.change(await screen.findByLabelText('제목'),{target:{value:'새 배너'}})
  fireEvent.change(screen.getByLabelText('이미지 설명'),{target:{value:'소개'}})
@@ -37,12 +60,14 @@ it('keeps uncertain creation input and retries the same request key',async()=>{
 it('clears protected content when access is revoked during a list request',async()=>{
  const backend=api();backend.list.mockRejectedValue(new ApiError(403,'FORBIDDEN','권한 없음'))
  render(<BannerAdminApp api={backend}/>)
+ fireEvent.click(await screen.findByRole('button',{name:/^배너 관리/}))
  expect(await screen.findByText(/관리자 권한을 확인할 수 없어요/)).toBeInTheDocument()
  expect(screen.queryByRole('button',{name:'배너 등록'})).not.toBeInTheDocument()
 })
 it('keeps the form on CSRF failure so the refreshed token can be retried',async()=>{
  const backend=api();backend.create.mockRejectedValue(new ApiError(403,'CSRF_INVALID','요청 인증을 다시 확인해 주세요.'))
- render(<BannerAdminApp api={backend}/>);fireEvent.click(await screen.findByRole('button',{name:'배너 등록'}))
+ render(<BannerAdminApp api={backend}/>)
+ fireEvent.click(await screen.findByRole('button',{name:/^배너 관리/}));fireEvent.click(await screen.findByRole('button',{name:'배너 등록'}))
  fireEvent.change(await screen.findByLabelText('제목'),{target:{value:'유지할 제목'}})
  fireEvent.change(screen.getByLabelText('이미지 설명'),{target:{value:'소개'}})
  fireEvent.click(screen.getByRole('button',{name:'초안 저장'}))
@@ -51,7 +76,7 @@ it('keeps the form on CSRF failure so the refreshed token can be retried',async(
  expect(screen.queryByRole('button',{name:'관리자 로그인'})).not.toBeInTheDocument()
 })
 it('keeps unsaved form data when a focus session check has a network failure',async()=>{
- const backend=api();render(<BannerAdminApp api={backend}/>);fireEvent.click(await screen.findByRole('button',{name:'배너 등록'}))
+ const backend=api();render(<BannerAdminApp api={backend}/>);fireEvent.click(await screen.findByRole('button',{name:/^배너 관리/}));fireEvent.click(await screen.findByRole('button',{name:'배너 등록'}))
  fireEvent.change(await screen.findByLabelText('제목'),{target:{value:'아직 작성 중'}})
  backend.me.mockRejectedValue(new ApiError(0,'NETWORK','다시 연결해 주세요.'))
  fireEvent(window,new Event('focus'))
@@ -61,7 +86,8 @@ it('keeps unsaved form data when a focus session check has a network failure',as
 it('preserves conflicting edits while showing the latest server detail separately',async()=>{
  const backend=api();backend.list.mockResolvedValue({items:[row],nextCursor:null});backend.read.mockResolvedValue(row)
  backend.save.mockRejectedValue(new ApiError(409,'CONFLICT','변경 충돌'))
- render(<BannerAdminApp api={backend}/>);fireEvent.click(await screen.findByRole('button',{name:'편집·미리보기'}))
+ render(<BannerAdminApp api={backend}/>)
+ fireEvent.click(await screen.findByRole('button',{name:/^배너 관리/}));fireEvent.click(await screen.findByRole('button',{name:'편집·미리보기'}))
  const title=await screen.findByLabelText('제목');fireEvent.change(title,{target:{value:'미저장 수정'}})
  fireEvent.click(screen.getByRole('button',{name:'초안 저장'}))
  expect(await screen.findByRole('button',{name:'최신 상세 확인'})).toBeInTheDocument();expect(title).toHaveValue('미저장 수정')
@@ -73,7 +99,8 @@ it('preserves conflicting edits while showing the latest server detail separatel
 
 it('previews preset and custom colors and saves an approved announcement link',async()=>{
  const backend=api();backend.me.mockResolvedValue({...identity,allowedExternalHosts:['moneysheet.site']});backend.create.mockResolvedValue(row)
- render(<BannerAdminApp api={backend}/>);fireEvent.click(await screen.findByRole('button',{name:'배너 등록'}))
+ render(<BannerAdminApp api={backend}/>)
+ fireEvent.click(await screen.findByRole('button',{name:/^배너 관리/}));fireEvent.click(await screen.findByRole('button',{name:'배너 등록'}))
  fireEvent.change(await screen.findByLabelText('제목'),{target:{value:'새 배너'}})
  fireEvent.change(screen.getByLabelText('이미지 설명'),{target:{value:'소개'}})
  fireEvent.click(screen.getByRole('radio',{name:'차콜 배경'}))
