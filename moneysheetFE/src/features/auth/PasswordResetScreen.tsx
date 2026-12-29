@@ -43,7 +43,7 @@ export default function PasswordResetScreen({email,onEmailChange,onBusyChange,re
    const time=Date.now();setNow(time);setRetryAt(time+value.resendAfterSeconds*1000);setRetryEmail(normalized);setSent(value);onEmailChange(normalized)
   }catch(error){
    if(!mounted.current)return
-   setSent(null)
+   if(!(sent&&error instanceof ApiError&&error.status===429))setSent(null)
    if(error instanceof ApiError&&error.retryAfterSeconds){const time=Date.now();setNow(time);setRetryAt(time+error.retryAfterSeconds*1000);setRetryEmail(normalized)}
    setFailure(authErrorMessage(error))
   }finally{if(mounted.current)reportBusy(false)}
@@ -70,7 +70,7 @@ export default function PasswordResetScreen({email,onEmailChange,onBusyChange,re
   <p role="status" className="form-help">{completion==='done'?'모든 기기에서 로그아웃됐어요. 새 비밀번호로 다시 로그인해 주세요.':'새 비밀번호로 로그인을 확인해 주세요. 로그인되지 않으면 비밀번호 찾기를 다시 진행해 주세요.'}</p>
  </div><button type="button" className="primary-button" onClick={onLogin}>로그인으로 돌아가기</button></div></main>
  if(verified)return <PasswordResetNewPassword email={normalized} busy={busy} retrySeconds={Math.max(0,Math.ceil((submitAfter-now)/1000))} failure={failure} onSubmit={complete}/>
- if(sent)return <PasswordResetVerification key={sent.challengeId} email={normalized} sent={sent} retryAt={retryAt} pending={busy} api={api} onBusyChange={reportBusy} onResend={()=>void request()} onVerified={value=>{setNow(Date.now());setVerified(value)}}/>
+ if(sent)return <PasswordResetVerification key={sent.challengeId} email={normalized} sent={sent} resendFailure={failure} retryAt={retryAt} pending={busy} api={api} onBusyChange={reportBusy} onResend={()=>void request()} onVerified={value=>{setFailure('');setNow(Date.now());setVerified(value)}}/>
  return <main className="auth-screen password-reset-screen">
   <form className="password-reset-form" noValidate aria-busy={busy} onSubmit={event=>{event.preventDefault();void request()}}>
    <div className="password-reset-content">
