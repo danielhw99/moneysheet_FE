@@ -1,9 +1,11 @@
 import {StrictMode} from 'react'
-import {render,screen,fireEvent,waitFor} from '@testing-library/react'
+import {render,screen,fireEvent,waitFor,within} from '@testing-library/react'
 import {it,expect,vi} from 'vitest'
 import {ApiError} from '../../api/httpClient'
 import type {DemoAdminApi} from '../../data/demoAdminApi'
 import DemoAccountSettings from './DemoAccountSettings'
+import {mockDialog} from '../../test/mockDialog'
+mockDialog()
 const account={userId:'7',email:'demo@example.com',revision:1,changesAllowed:false}
 function setup(){
  const api={read:vi.fn().mockResolvedValue(account),update:vi.fn(),reset:vi.fn(),onUnauthorized:vi.fn()} satisfies DemoAdminApi
@@ -51,6 +53,56 @@ it('shows an unassigned target without offering a switch',async()=>{
  render(<DemoAccountSettings {...props}/>)
  expect(await screen.findByRole('alert')).toHaveTextContent('등록된 시연 계정이 없습니다.')
  expect(screen.queryByRole('switch')).not.toBeInTheDocument()
+})
+it('cancels reset without issuing any write',async()=>{
+ const props=setup();render(<DemoAccountSettings {...props}/>)
+ fireEvent.click(await screen.findByRole('button',{name:'시연 데이터 초기화'}))
+ const dialog=within(screen.getByRole('dialog',{name:'시연 데이터를 초기화할까요?'}))
+ expect(dialog.getByText(/demo@example.com/)).toBeVisible()
+ expect(dialog.getByText(/카테고리·결제수단은 유지/)).toBeVisible()
+ fireEvent.click(dialog.getByRole('button',{name:'취소'}))
+ expect(props.api.reset).not.toHaveBeenCalled()
+ expect(props.api.update).not.toHaveBeenCalled()
+})
+it('resets blocked accounts once with the confirmed ID and revision',async()=>{
+ const props=setup();let finish!:(value:typeof account)=>void
+ props.api.reset.mockReturnValue(new Promise(resolve=>{finish=resolve}))
+ render(<DemoAccountSettings {...props}/>)
+ fireEvent.click(await screen.findByRole('button',{name:'시연 데이터 초기화'}))
+ const dialog=screen.getByRole('dialog',{name:'시연 데이터를 초기화할까요?'})
+ fireEvent.click(within(dialog).getByRole('button',{name:'초기화'}))
+ fireEvent.click(within(dialog).getByRole('button',{name:'초기화'}))
+ expect(props.api.reset).toHaveBeenCalledTimes(1)
+ expect(props.api.reset).toHaveBeenCalledWith({expectedUserId:'7',revision:1})
+ expect(screen.getByRole('switch')).toBeDisabled()
+ expect(within(dialog).getByRole('button',{name:'취소'})).toBeDisabled()
+ finish({...account,revision:2})
+ expect(await screen.findByText(/시연 데이터를 초기화했어요/)).toBeVisible()
+ expect(screen.getByRole('switch')).not.toBeChecked()
+ expect(props.api.update).not.toHaveBeenCalled()
+})
+it.each([409,500])('clears the stale target and requires reread after reset failure %s',async status=>{
+ const props=setup();props.api.reset.mockRejectedValue(new ApiError(status,'CONFLICT','failed'))
+ render(<DemoAccountSettings {...props}/>)
+ fireEvent.click(await screen.findByRole('button',{name:'시연 데이터 초기화'}))
+ fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:'초기화'}))
+ expect(await screen.findByRole('alert')).toBeVisible()
+ expect(screen.queryByRole('switch')).not.toBeInTheDocument()
+ expect(props.api.reset).toHaveBeenCalledTimes(1)
+ props.api.read.mockResolvedValue({...account,revision:2})
+ fireEvent.click(screen.getByRole('button',{name:'다시 조회'}))
+ await screen.findByRole('switch')
+ expect(props.api.reset).toHaveBeenCalledTimes(1)
+})
+it('ignores reset completion after the administrator screen unmounts',async()=>{
+ const props=setup();let finish!:(value:typeof account)=>void
+ props.api.reset.mockReturnValue(new Promise(resolve=>{finish=resolve}))
+ const view=render(<DemoAccountSettings {...props}/>)
+ fireEvent.click(await screen.findByRole('button',{name:'시연 데이터 초기화'}))
+ fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:'초기화'}))
+ view.unmount();finish({...account,revision:2})
+ await waitFor(()=>expect(props.onBusy).toHaveBeenLastCalledWith(false))
+ expect(screen.queryByText(/시연 데이터를 초기화했어요/)).not.toBeInTheDocument()
 })
 it('ignores completion after unmount',async()=>{
  const props=setup();let finish!:(value:typeof account)=>void

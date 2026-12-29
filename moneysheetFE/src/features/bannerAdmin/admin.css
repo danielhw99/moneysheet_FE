@@ -4,6 +4,7 @@
 .banner-admin .admin-header { padding: 20px 0; display: flex; justify-content: space-between; align-items: center; gap: 16px; border-bottom: 1px solid var(--divider); }
 .admin-header strong,.admin-header span { display: block; }
 .admin-demo-settings { display:grid; gap:16px; overflow-wrap:anywhere; }
+.admin-demo-reset { border-top:1px solid var(--divider); padding-top:20px; }
 .admin-demo-settings dl { margin:0; }
 .admin-demo-settings dd { margin:8px 0 0; font-weight:600; }
 .admin-demo-switch { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px 0; border-block:1px solid var(--divider); }
