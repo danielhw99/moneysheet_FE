@@ -77,3 +77,17 @@ it('recomputes Daily and Monthly independently after changes to all five record 
  expect(budgetSummary(budget,records).items[0].remaining).toBe(50000)
  expect(monthlySummary(budget,records)).toMatchObject({totalExpense:380000,net:70000})
 })
+
+it('excludes previous and next month income and extra records from Monthly totals',()=>{
+ const records=empty()
+ const base={date:'2026-11-01',time:'12:00',title:'현재 월',categoryId:null,completedOn:null}
+ records.income.push({...base,id:'current-income',amount:500000,direction:'income'})
+ records.extra.push({...base,id:'current-extra',amount:4000,direction:'expense'})
+ const expected={income:500000,extra:4000,totalExpense:384000,net:116000}
+ expect(monthlySummary(budget,records)).toMatchObject(expected)
+ for(const date of ['2026-10-31','2026-12-01']){
+  records.income.push({...base,date,id:date+'-income',amount:700000,direction:'income'})
+  records.extra.push({...base,date,id:date+'-extra',amount:8000,direction:'expense'})
+ }
+ expect(monthlySummary(budget,records)).toMatchObject(expected)
+})
