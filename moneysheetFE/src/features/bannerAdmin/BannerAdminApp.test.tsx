@@ -32,7 +32,7 @@ it('starts at home without fetching banners and disables demo management without
 })
 it('opens demo management only with permission and reacts to revoked permission',async()=>{
  const backend=api();backend.me.mockResolvedValue({...identity,permissions:[...identity.permissions,'demo:manage']})
- render(<BannerAdminApp api={backend}/>)
+ render(<BannerAdminApp api={backend} demoApi={{read:vi.fn().mockResolvedValue({userId:'7',email:'demo@example.com',changesAllowed:false,revision:1}),update:vi.fn(),reset:vi.fn(),onUnauthorized:vi.fn()}}/>)
  fireEvent.click(await screen.findByRole('button',{name:/^시연 계정 관리/}))
  expect(screen.getByRole('heading',{name:'시연 계정 관리'})).toHaveFocus()
  backend.me.mockResolvedValue(identity)

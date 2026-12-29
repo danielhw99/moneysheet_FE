@@ -4,13 +4,15 @@ import { createBannerAdminApi, type BannerAdminApi } from '../../data/bannerAdmi
 import type { AdminIdentity } from '../banners/model'
 import { BackNavigation } from '../../navigation/BackNavigation'
 import BannerList from './BannerList'
+import DemoAccountSettings from './DemoAccountSettings'
+import {createDemoAdminApi,type DemoAdminApi} from '../../data/demoAdminApi'
 import BannerEditor from './BannerEditor'
 import BannerHistory from './BannerHistory'
 import { adminError } from './form'
 import './admin.css'
 
 type View={type:'home'}|{type:'demo'}|{type:'list'}|{type:'new'}|{type:'edit';id:string}|{type:'history';id:string;title:string}
-function Workspace({api,identity,onDenied,onLogout,sessionNotice}:{api:BannerAdminApi;identity:AdminIdentity;onDenied:(failure:unknown)=>void;onLogout:()=>Promise<void>;sessionNotice:string}) {
+function Workspace({api,demoApi,identity,onDenied,onLogout,sessionNotice}:{api:BannerAdminApi;demoApi:DemoAdminApi;identity:AdminIdentity;onDenied:(failure:unknown)=>void;onLogout:()=>Promise<void>;sessionNotice:string}) {
  const [view,setView]=useState<View>({type:'home'}),[busy,setBusy]=useState(false),[notice,setNotice]=useState('')
  const alive=useRef(true),loggingOut=useRef(false)
  useEffect(()=>{alive.current=true;return()=>{alive.current=false}},[])
@@ -26,7 +28,7 @@ function Workspace({api,identity,onDenied,onLogout,sessionNotice}:{api:BannerAdm
   <main>{sessionNotice&&<p className="admin-notice" role="status">{sessionNotice}</p>}{notice&&<p className="admin-notice" role="status">{notice}</p>}
    {(view.type==='list'||view.type==='demo')&&<button className="admin-back" disabled={busy} onClick={home}>관리자 홈으로</button>}
    {view.type==='home'?<section className="admin-card"><h1 ref={title} tabIndex={-1}>관리자 페이지</h1><nav className="admin-home-menu" aria-label="관리 기능"><button onClick={list}><strong>배너 관리</strong><span>배너 등록·게시·변경 이력</span></button><button disabled={!demoAllowed} onClick={()=>setView({type:'demo'})}><strong>시연 계정 관리</strong><span>{demoAllowed?'계정 변경 허용·시연 데이터 관리':'시연 계정 관리 권한이 필요합니다.'}</span></button></nav></section>
-    :view.type==='demo'?<section className="admin-card"><h1 ref={title} tabIndex={-1}>시연 계정 관리</h1>{demoAllowed?<p>시연 계정의 변경 허용 설정과 데이터 초기화를 관리합니다.</p>:<p role="alert">시연 계정 관리 권한이 없습니다.</p>}</section>
+    :view.type==='demo'?<section className="admin-card"><h1 ref={title} tabIndex={-1}>시연 계정 관리</h1>{demoAllowed?<DemoAccountSettings api={demoApi} onDenied={onDenied} onBusy={setBusy}/>:<p role="alert">시연 계정 관리 권한이 없습니다.</p>}</section>
     :view.type==='list'?<><h1 ref={title} tabIndex={-1}>배너 관리</h1><BannerList {...{api,onDenied,onBusy:setBusy}} onNew={()=>{setNotice('');setView({type:'new'})}} onEdit={id=>{setNotice('');setView({type:'edit',id})}} onHistory={row=>setView({type:'history',id:row.id,title:row.title})}/></>
     :view.type==='history'?<BannerHistory key={view.id} {...{api,onDenied}} id={view.id} title={view.title} onClose={list}/>
     :<BannerEditor key={view.type==='edit'?view.id:'new'} {...{api,identity,onDenied,onBusy:setBusy}} id={view.type==='edit'?view.id:undefined} onClose={list} onSaved={message=>{setNotice(message);setBusy(false);list()}}/>}
@@ -38,7 +40,8 @@ function Login({api,onAccept}:{api:BannerAdminApi;onAccept:(email:string,passwor
  const submit=async(event:FormEvent)=>{event.preventDefault();if(working.current)return;working.current=true;setBusy(true);setError('');try{await onAccept(email,password)}catch(failure){setError(adminError(failure))}finally{working.current=false;setBusy(false)}}
  return <form className="admin-card admin-login" onSubmit={event=>void submit(event)}><h1>관리자 로그인</h1><p>관리 전용 계정으로 직접 로그인해 주세요.</p><label>이메일<input type="email" autoComplete="username" required disabled={busy} value={email} onChange={e=>setEmail(e.target.value)}/></label><label>비밀번호<input type="password" autoComplete="current-password" required disabled={busy} value={password} onChange={e=>setPassword(e.target.value)}/></label>{error&&<p role="alert">{error}</p>}<button className="admin-primary" disabled={busy}>{busy?'확인 중…':'관리자 로그인'}</button></form>
 }
-export default function BannerAdminApp({api:implementation}:{api?:BannerAdminApi}={}) {
+export default function BannerAdminApp({api:implementation,demoApi:demoImplementation}:{api?:BannerAdminApi;demoApi?:DemoAdminApi}={}) {
+ const [demoApi]=useState(()=>demoImplementation??createDemoAdminApi())
  const [api]=useState(()=>implementation??createBannerAdminApi()),[identity,setIdentity]=useState<AdminIdentity|null>(null)
  const [phase,setPhase]=useState<'checking'|'login'|'denied'|'error'|'ready'>('checking'),[message,setMessage]=useState(''),[revision,setRevision]=useState(0)
  const epoch=useRef(0),sequence=useRef(0),alive=useRef(true),loggingIn=useRef(false),ready=useRef(false)
@@ -63,7 +66,7 @@ export default function BannerAdminApp({api:implementation}:{api?:BannerAdminApi
   finally{loggingIn.current=false}
  }
  const logout=async()=>{await api.logout();if(alive.current){epoch.current++;sequence.current++;ready.current=false;setIdentity(null);setRevision(value=>value+1);setPhase('login');setMessage('')}}
- if(phase==='ready'&&identity){const ticket=epoch.current;return <Workspace key={`${identity.userId}:${revision}`} {...{api,identity}} sessionNotice={message} onDenied={failure=>denied(failure,ticket)} onLogout={logout}/>}
+ if(phase==='ready'&&identity){const ticket=epoch.current;return <Workspace key={`${identity.userId}:${revision}`} {...{api,demoApi,identity}} sessionNotice={message} onDenied={failure=>denied(failure,ticket)} onLogout={logout}/>}
  return <div className="prototype banner-admin"><main>{message&&<p role="alert" className="admin-notice">{message}</p>}
   {phase==='checking'?<p role="status">관리자 권한 확인 중…</p>:phase==='login'?<Login {...{api}} onAccept={login}/>:<section className="admin-card"><h1>관리자 연결 확인</h1><button onClick={()=>void check(true)}>다시 확인</button>{phase==='denied'&&<button onClick={()=>{void logout().catch(failure=>setMessage(adminError(failure)))}}>다른 계정으로 로그인</button>}</section>}
  </main></div>

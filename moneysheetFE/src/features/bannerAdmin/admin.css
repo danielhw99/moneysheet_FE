@@ -3,6 +3,15 @@
 .banner-admin main { padding: 24px 0 48px; }
 .banner-admin .admin-header { padding: 20px 0; display: flex; justify-content: space-between; align-items: center; gap: 16px; border-bottom: 1px solid var(--divider); }
 .admin-header strong,.admin-header span { display: block; }
+.admin-demo-settings { display:grid; gap:16px; overflow-wrap:anywhere; }
+.admin-demo-settings dl { margin:0; }
+.admin-demo-settings dd { margin:8px 0 0; font-weight:600; }
+.admin-demo-switch { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px 0; border-block:1px solid var(--divider); }
+.admin-demo-switch span span { display:block; margin-top:8px; }
+.banner-admin .admin-demo-switch input[type=checkbox] { appearance:none; flex-shrink:0; width:46px; height:28px; margin:0; border:1px solid var(--divider); border-radius:999px; background-color:var(--secondary); background-image:radial-gradient(circle,#fff 0 9px,transparent 10px); background-size:26px 26px; background-position:left center; background-repeat:no-repeat; cursor:pointer; transition:background-position .15s ease; }
+.banner-admin .admin-demo-switch input[type=checkbox]:checked { background-color:var(--primary); background-position:right center; }
+.banner-admin .admin-demo-switch input[type=checkbox]:disabled { opacity:.5; cursor:wait; }
+@media (prefers-reduced-motion:reduce) { .banner-admin .admin-demo-switch input[type=checkbox] { transition:none; } }
 .admin-home-menu { display:grid; gap:16px; margin-top:24px; }
 .banner-admin .admin-home-menu > button { padding:24px; text-align:left; }
 .admin-home-menu strong,.admin-home-menu span { display:block; }

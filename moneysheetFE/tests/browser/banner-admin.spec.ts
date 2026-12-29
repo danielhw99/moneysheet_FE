@@ -4,11 +4,16 @@ const image=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR
 const hash='a'.repeat(64)
 const draft={id:'1',version:1,title:'시험 배너',description:'소개',imageAlt:'시험 이미지',kind:'announcement',placements:['home','daily'],displayOrder:0,startsAt:null,endsAt:null,target:{type:'install'},enabled:false,status:'draft',image:{id:'1',url:'/api/v1/admin/banners/1/image',mime:'image/png',byteLength:68,width:1,height:1,checksum:hash},createdAt:'2026-12-09T00:00:00Z',updatedAt:'2026-12-09T00:00:00Z'}
 async function routes(page:Page,{uncertain=false,denied=false,demoManagement=false}={}) {
+ let demo={userId:'7',email:'demo@example.com',changesAllowed:false,revision:1}
  let saved=false,row={...draft,image:uncertain?null:draft.image},creates=0;const keys:string[]=[],paths:string[]=[]
  await page.route('**/api/v{1,2}/**',async route=>{
   const request=route.request(),url=new URL(request.url()),path=url.pathname;paths.push(path)
   const send=(value:unknown,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(value)})
   if(path==='/api/v1/admin/me')return denied?send({code:'FORBIDDEN',message:'권한 없음'},403):send({...identity,permissions:demoManagement?[...identity.permissions,'demo:manage']:identity.permissions})
+  if(path==='/api/v1/admin/demo-account'){
+   if(request.method()==='PUT'){const body=request.postDataJSON();expect(body.expectedUserId).toBe(demo.userId);expect(body.revision).toBe(demo.revision);demo={...demo,changesAllowed:body.changesAllowed,revision:demo.revision+1}}
+   return send(demo)
+  }
   if(path==='/api/v1/auth/csrf')return send({token:'browser-test',headerName:'X-CSRF-TOKEN'})
   if(path.endsWith('/image'))return route.fulfill({status:200,contentType:'image/png',body:image})
   if(path==='/api/v1/admin/banners'&&request.method()==='GET')return send({items:saved?[row]:[],nextCursor:null})
@@ -52,6 +57,33 @@ test('authorized administrator opens demo management from home',async({page})=>{
  await expect(page.getByRole('heading',{name:'시연 계정 관리'})).toBeFocused()
  await page.getByRole('button',{name:'관리자 홈으로'}).tap()
  await expect(menu).toBeEnabled()
+})
+test('demo settings saves both directions and fits mobile themes',async({page})=>{
+ await routes(page,{demoManagement:true})
+ await page.setViewportSize({width:320,height:700})
+ await page.goto('/admin.html')
+ await page.getByRole('button',{name:/^시연 계정 관리/}).tap()
+ const toggle=page.getByRole('switch',{name:'계정 변경 허용'})
+ await expect(toggle).not.toBeChecked()
+ for(const theme of ['light','dark','retro']){
+  await page.evaluate(theme=>{document.documentElement.dataset.theme=theme;document.documentElement.style.setProperty('--font-size-adjustment','3px')},theme)
+  await expect(page.getByText('demo@example.com')).toBeVisible()
+  await expect(toggle).toHaveCSS('width','46px')
+  await expect(toggle).toHaveCSS('height','28px')
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
+  await page.screenshot({path:`test-results/admin-demo-settings-${theme}.png`})
+  await toggle.tap();await expect(toggle).toBeChecked()
+  await expect(toggle).toHaveCSS('background-position','100% 50%')
+  await page.screenshot({path:`test-results/admin-demo-settings-${theme}-on.png`})
+  await toggle.tap();await expect(toggle).not.toBeChecked()
+  await expect(toggle).toHaveCSS('background-position','0% 50%')
+ }
+ await toggle.tap();await expect(toggle).toBeChecked()
+ await expect(page.getByText('설정을 저장했어요.')).toBeVisible()
+ await toggle.tap();await expect(toggle).not.toBeChecked()
+ await page.getByRole('button',{name:'관리자 홈으로'}).tap()
+ await page.getByRole('button',{name:/^시연 계정 관리/}).tap()
+ await expect(toggle).not.toBeChecked()
 })
 test('administrator drafts, previews, publishes, stops, inspects history and deletes on mobile',async({page})=>{
  const state=await routes(page);await page.goto('/admin.html');await page.getByRole('button',{name:/^배너 관리/}).tap()
