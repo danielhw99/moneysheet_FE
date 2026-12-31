@@ -27,9 +27,7 @@ export function useAccountPolicy(){
  },[key,owner])
  useEffect(()=>{
   active.current=true;void refresh()
-  const visible=()=>{if(document.visibilityState==='visible')void refresh()}
-  document.addEventListener('visibilitychange',visible);window.addEventListener('focus',visible)
-  return()=>{active.current=false;sequence.current++;request.current=null;document.removeEventListener('visibilitychange',visible);window.removeEventListener('focus',visible)}
+  return()=>{active.current=false;sequence.current++;request.current=null}
  },[refresh,auth.validationRevision])
  const handleError=useCallback((error:unknown)=>{
   if(active.current&&latest.current===key&&owner&&error instanceof ApiError&&error.code==='DEMO_ACCOUNT_PROTECTED'){

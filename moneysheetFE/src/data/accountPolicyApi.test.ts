@@ -27,3 +27,10 @@ describe('account policy contract',()=>{
   await expect(createAccountPolicyApi(createHttpClient({fetcher})).read('1')).rejects.toMatchObject({status:500})
  })
 })
+
+it('keeps an independent policy 401 from clearing the application session',async()=>{
+ const fetcher=vi.fn().mockResolvedValue(new Response(JSON.stringify({code:'UNAUTHENTICATED',message:'expired'}),{status:401}))
+ const client=createHttpClient({fetcher}),unauthorized=vi.fn();client.onUnauthorized(unauthorized)
+ await expect(createAccountPolicyApi(client).read('1')).rejects.toMatchObject({status:401})
+ expect(unauthorized).not.toHaveBeenCalled()
+})

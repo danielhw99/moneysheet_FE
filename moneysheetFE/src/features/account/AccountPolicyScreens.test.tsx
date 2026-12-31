@@ -1,4 +1,4 @@
-import {act,fireEvent,render,screen,waitFor} from '@testing-library/react'
+import {act,fireEvent,render,screen,waitFor,within} from '@testing-library/react'
 import {beforeEach,expect,it,vi} from 'vitest'
 import {useEffect} from 'react'
 import {mockDialog} from '../../test/mockDialog'
@@ -54,22 +54,22 @@ it('offers retry without treating a failed policy request as permission',async()
  await waitFor(()=>expect(screen.getByRole('button',{name:'비밀번호 변경'})).toBeEnabled())
  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
-it('refreshes a protected account after its administrator allows changes',async()=>{
- render(<AccountManagement/>)
+it('refreshes protection only after successful authentication validation',async()=>{
+ const view=render(<AccountManagement/>)
  await screen.findByText('시연 계정')
- allowed=true;fireEvent(window,new Event('focus'))
+ allowed=true;state.validationRevision++;view.rerender(<AccountManagement/>)
  await waitFor(()=>expect(screen.getByRole('button',{name:'비밀번호 변경'})).toBeEnabled())
  expect(screen.queryByText('시연 계정')).not.toBeInTheDocument()
 })
-it('closes an existing password dialog after protection changes on focus',async()=>{
- allowed=true;render(<AccountManagement/>)
+it('closes an existing password dialog after verified protection changes',async()=>{
+ allowed=true;const view=render(<AccountManagement/>)
  await waitFor(()=>expect(screen.getByRole('button',{name:'비밀번호 변경'})).toBeEnabled())
  fireEvent.click(screen.getByRole('button',{name:'비밀번호 변경'}))
  expect(screen.getByRole('dialog')).toBeVisible()
- allowed=false;fireEvent(window,new Event('focus'))
+ allowed=false;state.validationRevision++;view.rerender(<AccountManagement/>)
  await screen.findByText('시연 계정')
  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
- allowed=true;fireEvent(window,new Event('focus'))
+ allowed=true;state.validationRevision++;view.rerender(<AccountManagement/>)
  await waitFor(()=>expect(screen.getByRole('button',{name:'비밀번호 변경'})).toBeEnabled())
  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
@@ -87,4 +87,68 @@ it('ignores a delayed policy response from the previous account',async()=>{
  await screen.findByText('시연 계정')
  await act(async()=>finish(new Response(JSON.stringify({userId:'1',changesAllowed:true,reason:null}))))
  expect(screen.getByRole('button',{name:/이메일 주소 변경/})).toBeDisabled()
+})
+
+it('does not independently query policy on focus or visibility before authentication succeeds',async()=>{
+ const view=render(<AccountManagement/>)
+ await screen.findByText('시연 계정');const count=vi.mocked(fetch).mock.calls.length
+ fireEvent(window,new Event('focus'));fireEvent(document,new Event('visibilitychange'))
+ await act(async()=>{})
+ expect(fetch).toHaveBeenCalledTimes(count)
+ state.validationRevision++;view.rerender(<AccountManagement/>)
+ await waitFor(()=>expect(fetch).toHaveBeenCalledTimes(count+1))
+})
+it('preserves a password dialog and its values on temporary lookup failure but blocks submission',async()=>{
+ allowed=true;const view=render(<AccountManagement/>)
+ fireEvent.click(await screen.findByRole('button',{name:'비밀번호 변경'}))
+ await waitFor(()=>expect(screen.getByRole('dialog')).toBeVisible())
+ fireEvent.change(screen.getByLabelText('현재 비밀번호'),{target:{value:'old password'}})
+ fireEvent.change(screen.getByLabelText('새 비밀번호'),{target:{value:'new password'}})
+ fireEvent.change(screen.getByLabelText('새 비밀번호 확인'),{target:{value:'new password'}})
+ failed=true;state.validationRevision++;view.rerender(<AccountManagement/>)
+ const dialog=screen.getByRole('dialog')
+ await waitFor(()=>expect(within(dialog).getByRole('alert')).toBeVisible())
+ expect(screen.getByLabelText('현재 비밀번호')).toHaveValue('old password')
+ expect(screen.getByLabelText('새 비밀번호')).toHaveValue('new password')
+ expect(within(dialog).getByRole('button',{name:'비밀번호 변경하기'})).toBeDisabled()
+ fireEvent.submit(within(dialog).getByRole('button',{name:'비밀번호 변경하기'}).closest('form')!)
+ expect(state.changePassword).not.toHaveBeenCalled()
+ failed=false;fireEvent.click(within(dialog).getByRole('button',{name:'다시 확인'}))
+ await waitFor(()=>expect(within(dialog).getByRole('button',{name:'비밀번호 변경하기'})).toBeEnabled())
+ expect(screen.getByLabelText('새 비밀번호 확인')).toHaveValue('new password')
+})
+
+it('preserves email verification and pending results across a temporary policy failure',async()=>{
+ allowed=true
+ const expiresAt=new Date(Date.now()+600000).toISOString()
+ let sent!:(value:{challengeId:string;expiresAt:string;resendAfterSeconds:number})=>void
+ let verified!:(value:{verificationToken:string;expiresAt:string})=>void
+ const api={request:vi.fn(()=>new Promise<{challengeId:string;expiresAt:string;resendAfterSeconds:number}>(resolve=>{sent=resolve})),confirm:vi.fn(()=>new Promise<{verificationToken:string;expiresAt:string}>(resolve=>{verified=resolve})),change:vi.fn()}
+ const view=render(<EmailChangeScreen onBack={vi.fn()} api={api}/>)
+ await waitFor(()=>expect(screen.getByLabelText('새 이메일 주소')).toBeEnabled())
+ fireEvent.change(screen.getByLabelText('새 이메일 주소'),{target:{value:'new@example.com'}})
+ fireEvent.change(screen.getByLabelText('현재 비밀번호'),{target:{value:'fixture password'}})
+ fireEvent.click(screen.getByRole('button',{name:'인증번호 받기'}))
+ expect(api.request).toHaveBeenCalledOnce()
+ failed=true;state.validationRevision++;view.rerender(<EmailChangeScreen onBack={vi.fn()} api={api}/>)
+ await screen.findByRole('alert')
+ await act(async()=>sent({challengeId:'12345678-1234-1234-1234-123456789abc',expiresAt,resendAfterSeconds:60}))
+ expect(screen.getByRole('heading',{name:'인증번호를 보냈어요.'})).toBeVisible()
+ expect(screen.getByLabelText('인증번호')).toBeDisabled()
+ failed=false;fireEvent.click(screen.getByRole('button',{name:'다시 확인'}))
+ await waitFor(()=>expect(screen.getByLabelText('인증번호')).toBeEnabled())
+ fireEvent.change(screen.getByLabelText('인증번호'),{target:{value:'001234'}})
+ failed=true;state.validationRevision++;view.rerender(<EmailChangeScreen onBack={vi.fn()} api={api}/>)
+ await screen.findByRole('alert')
+ expect(screen.getByLabelText('인증번호')).toHaveValue('001234')
+ expect(screen.getByRole('button',{name:'인증번호 확인'})).toBeDisabled()
+ failed=false;fireEvent.click(screen.getByRole('button',{name:'다시 확인'}))
+ await waitFor(()=>expect(screen.getByRole('button',{name:'인증번호 확인'})).toBeEnabled())
+ fireEvent.click(screen.getByRole('button',{name:'인증번호 확인'}))
+ failed=true;state.validationRevision++;view.rerender(<EmailChangeScreen onBack={vi.fn()} api={api}/>)
+ await screen.findByRole('alert')
+ await act(async()=>verified({verificationToken:'a'.repeat(43),expiresAt}))
+ expect(screen.getByRole('heading',{name:'이메일 인증을 마쳤어요.'})).toBeVisible()
+ expect(screen.getByRole('button',{name:'이메일 변경'})).toBeDisabled()
+ expect(api.confirm).toHaveBeenCalledWith({challengeId:'12345678-1234-1234-1234-123456789abc',code:'001234'})
 })

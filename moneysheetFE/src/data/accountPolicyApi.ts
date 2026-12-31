@@ -17,7 +17,7 @@ export function createAccountPolicyApi(client:HttpClient=httpClient){
  return {
   async read(expectedUserId:string):Promise<AccountPolicy>{
    const owner=accountPolicyId(expectedUserId)
-   const policy=parseAccountPolicy(await client.get('/me/account-policy'))
+   const policy=parseAccountPolicy(await client.get('/me/account-policy',{notifyUnauthorized:false}))
    if(policy.userId!==owner)throw new ApiError(0,'SESSION_CHANGED','로그인 계정이 변경됐어요. 다시 확인해 주세요.')
    return policy
   },

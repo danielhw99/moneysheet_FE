@@ -43,9 +43,14 @@ test('Monthly copy and guide examples use the same expense definition',async({pa
  for(const theme of ['light','dark','retro']){
   await page.evaluate(theme=>{document.documentElement.dataset.theme=theme;document.documentElement.style.setProperty('--font-size-adjustment','3px')},theme)
   const card=monthly.getByRole('button',{name:/그 외 지출/})
-  const description=card.locator('small'),amount=card.locator('strong')
-  const textBox=(await description.boundingBox())!,amountBox=(await amount.boundingBox())!
-  expect(textBox.x+textBox.width).toBeLessThanOrEqual(amountBox.x+1)
+  // A theme change may swap fonts between separate browser calls. Wait for
+  // the font and measure both columns in one layout without relaxing the limit.
+  await card.evaluate(async node=>{node.getBoundingClientRect();await document.fonts.ready})
+  const {textBox,amountBox}=await card.evaluate(node=>({
+   textBox:node.querySelector('small')!.getBoundingClientRect().toJSON(),
+   amountBox:node.querySelector('strong')!.getBoundingClientRect().toJSON(),
+  }))
+  expect(textBox.x+textBox.width,theme).toBeLessThanOrEqual(amountBox.x+1)
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
   await card.screenshot({path:testInfo.outputPath(`monthly-expense-${theme}-large-text.png`)})
  }

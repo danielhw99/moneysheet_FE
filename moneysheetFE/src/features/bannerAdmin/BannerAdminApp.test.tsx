@@ -113,3 +113,38 @@ it('previews preset and custom colors and saves an approved announcement link',a
  fireEvent.click(screen.getByRole('button',{name:'초안 저장'}))
  await waitFor(()=>expect(backend.create).toHaveBeenCalledWith(expect.objectContaining({backgroundColor:'#123456',kind:'announcement',target:{type:'external',url:'https://moneysheet.site/privacy/'}}),null,expect.any(String)))
 })
+
+it('shares a refreshed CSRF token across demo save, logout, login and demo save',async()=>{
+ let csrf=0,revision=1
+ const writes:{path:string;token:string|null;latest:string}[]=[]
+ const fetcher=vi.spyOn(globalThis,'fetch').mockImplementation(async(url,init)=>{
+  const path=String(url)
+  if(path.endsWith('/csrf'))return new Response(JSON.stringify({token:'csrf-'+(++csrf),headerName:'X-CSRF-TOKEN'}))
+  if(init?.method&&init.method!=='GET')writes.push({path,token:new Headers(init.headers).get('X-CSRF-TOKEN'),latest:'csrf-'+csrf})
+  if(path.endsWith('/admin/me'))return new Response(JSON.stringify({...identity,permissions:[...identity.permissions,'demo:manage']}))
+  if(path.endsWith('/admin/demo-account')){if(init?.method==='PUT')revision++;return new Response(JSON.stringify({userId:'7',email:'demo@example.com',changesAllowed:revision%2===0,baselineSaved:true,revision}))}
+  if(path.endsWith('/auth/logout'))return new Response(null,{status:204})
+  if(path.endsWith('/auth/login'))return new Response(JSON.stringify({id:'1',email:'admin@example.com',nickname:'관리자'}))
+  throw new Error('Unexpected path '+path)
+ })
+ try{
+  render(<BannerAdminApp/>)
+  fireEvent.click(await screen.findByRole('button',{name:/^시연 계정 관리/}))
+  fireEvent.click(await screen.findByRole('switch',{name:'계정 변경 허용'}))
+  await screen.findByText('설정을 저장했어요.')
+  fireEvent.click(screen.getByRole('button',{name:'로그아웃'}))
+  const login=await screen.findByRole('button',{name:'관리자 로그인'})
+  fireEvent.change(screen.getByLabelText('이메일'),{target:{value:'admin@example.com'}})
+  fireEvent.change(screen.getByLabelText('비밀번호'),{target:{value:'fixture password'}})
+  fireEvent.click(login)
+  fireEvent.click(await screen.findByRole('button',{name:/^시연 계정 관리/}))
+  fireEvent.click(await screen.findByRole('switch',{name:'계정 변경 허용'}))
+  await screen.findByText('설정을 저장했어요.')
+  const saves=writes.filter(value=>value.path.endsWith('/admin/demo-account'))
+  expect(saves).toHaveLength(2)
+  expect(saves[1].token).not.toBe(saves[0].token)
+  for(const write of writes)expect(write.token).toBe(write.latest)
+  expect(writes.some(value=>value.path.endsWith('/auth/logout'))).toBe(true)
+  expect(writes.some(value=>value.path.endsWith('/auth/login'))).toBe(true)
+ }finally{fetcher.mockRestore()}
+})

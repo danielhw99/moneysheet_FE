@@ -103,23 +103,25 @@ export default function EmailChangeScreen({onBack,accountMenu,api=emailChangeApi
    setSendError(error instanceof ApiError&&error.code==='EMAIL_ALREADY_EXISTS'?'이미 사용 중인 이메일 주소입니다. 다른 주소를 입력해 주세요.':authErrorMessage(error))
   }finally{changingRef.current=false;if(mounted.current)setChanging(false)}
  }
- if(!policy.allowed)return <main className="detail-shell settings-screen email-change-screen" aria-busy={policy.loading}>
+ if(policy.protectedAccount)return <main className="detail-shell settings-screen email-change-screen" aria-busy={policy.loading}>
   <Header title="이메일 주소 변경" onBack={onBack} right={accountMenu}/>
   <section className="email-change-content"><AccountPolicyNotice policy={policy}/></section>
  </main>
  if(verified&&(changing||Date.parse(verified.expiresAt)>now))return <main className="detail-shell settings-screen email-change-screen">
   <Header title="이메일 주소 변경" onBack={()=>{if(!changingRef.current){setVerified(null);setSent(null)}}} right={accountMenu}/>
   <section className="email-change-content">
+   <AccountPolicyNotice policy={policy}/>
    <h1 ref={title} tabIndex={-1}>이메일 인증을 마쳤어요.</h1>
    <p className="form-help">{email}</p>
    <div className="email-change-actions"><button type="button" className="primary-button" disabled={changing||auth.busy||policy.loading||!policy.allowed||owner.current!==auth.sessionKey} onClick={()=>setConfirming(true)}>이메일 변경</button></div>
   </section>
   <FeedbackDialog open={confirming} mode="confirm" title="이메일 주소를 변경할까요?" description={normalized+'으로 변경하면 모든 기기에서 로그아웃됩니다.'} confirmLabel="이메일 변경" onClose={()=>setConfirming(false)} onConfirm={changeEmail} confirmDisabled={changing||auth.busy||policy.loading||!policy.allowed||owner.current!==auth.sessionKey}/>
  </main>
- if(sent)return <EmailChangeVerification key={sent.challengeId} email={email} sent={sent} retryAt={retryAt} api={api} accountMenu={accountMenu} onBack={()=>{setVerified(null);setSent(null)}} onVerified={value=>{setConfirming(false);setNow(Date.now());setVerified(value)}}/>
+ if(sent)return <EmailChangeVerification key={sent.challengeId} email={email} sent={sent} disabled={policy.loading||!policy.allowed} policyNotice={<AccountPolicyNotice policy={policy}/>} retryAt={retryAt} api={api} accountMenu={accountMenu} onBack={()=>{setVerified(null);setSent(null)}} onVerified={value=>{setConfirming(false);setNow(Date.now());setVerified(value)}}/>
  return <main className="detail-shell settings-screen email-change-screen">
   <Header title="이메일 주소 변경" onBack={()=>{if(!working.current&&!popup.busy){clearEmailChangeReturn();onBack()}}} right={accountMenu}/>
   <form className="email-change-content" onSubmit={requestCode} noValidate aria-busy={sending}>
+   <AccountPolicyNotice policy={policy}/>
    <h1 ref={title} tabIndex={-1}>새 이메일 주소를<br/>입력해 주세요.</h1>
    <p className="form-help">변경 후 모든 기기에서 로그아웃됩니다.</p>
    <div className="email-change-current"><span>현재 이메일 주소</span><strong>{auth.profile?.email}</strong></div>

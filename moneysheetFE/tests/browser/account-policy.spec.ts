@@ -6,7 +6,7 @@ async function install(page:Page){
  await page.addInitScript(id=>localStorage.setItem('moneysheet:onboarding:v1:'+id,'done'),profile.id)
  await page.route('**/api/v{1,2}/**',async route=>{
   const request=route.request(),path=new URL(request.url()).pathname
-  if(request.method()!=='GET'&&/password|email-change|confirmed-deletion/.test(path))writes++
+  if(request.method()!=='GET'&&/password|email-change|confirmed-deletion|\/me\/email$/.test(path))writes++
   if(path.endsWith('/me/account-policy'))return route.fulfill({status:failed?500:200,json:failed?{code:'INTERNAL_ERROR',message:'failed'}:{userId:owner,changesAllowed:allowed,reason:allowed?null:'DEMO_ACCOUNT_PROTECTED'}})
   if(path.endsWith('/auth/google/status'))return route.fulfill({json:{enabled:false,status:'idle',email:null,emailVerificationRequired:false}})
   const response=financeResponse(request.url())
@@ -70,4 +70,11 @@ test('a mismatched owner cannot unlock changes and can be retried explicitly',as
  await page.getByRole('button',{name:'비밀번호 변경',exact:true}).tap()
  await expect(page.getByRole('dialog',{name:'비밀번호 변경',exact:true})).toBeVisible()
  expect(state.writes()).toBe(0)
+})
+
+test('write monitoring includes the final email-change endpoint',async({page})=>{
+ const state=await install(page);await page.goto('/')
+ expect(state.writes()).toBe(0)
+ await page.evaluate(async()=>{await fetch('/api/v1/me/email',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({newEmail:'new@example.com',verificationToken:'fixture'})})})
+ expect(state.writes()).toBe(1)
 })

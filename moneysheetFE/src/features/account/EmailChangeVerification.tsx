@@ -5,7 +5,7 @@ import {ApiError} from '../../api/httpClient'
 import {authErrorMessage,useAuth} from '../auth/AuthProvider'
 import type {EmailChangeApi,EmailChangeSent,EmailChangeVerified} from './emailChangeApi'
 
-export default function EmailChangeVerification({email,sent,retryAt,api,onBack,onVerified,accountMenu}:{email:string;sent:EmailChangeSent;retryAt:number;api:EmailChangeApi;onBack:()=>void;onVerified:(value:EmailChangeVerified)=>void;accountMenu?:ReactNode}){
+export default function EmailChangeVerification({email,sent,retryAt,api,onBack,onVerified,accountMenu,disabled=false,policyNotice}:{email:string;sent:EmailChangeSent;retryAt:number;api:EmailChangeApi;onBack:()=>void;onVerified:(value:EmailChangeVerified)=>void;accountMenu?:ReactNode;disabled?:boolean;policyNotice?:ReactNode}){
  const auth=useAuth()
  const [code,setCode]=useState('')
  const [failure,setFailure]=useState('')
@@ -19,7 +19,7 @@ export default function EmailChangeVerification({email,sent,retryAt,api,onBack,o
  const remaining=Math.max(0,Math.ceil((expires-now)/1000))
  const retry=Math.max(0,Math.ceil((retryAt-now)/1000))
  const blocked=Math.max(0,Math.ceil((blockedUntil-now)/1000))
- const active=!!auth.profile&&owner.current===auth.sessionKey&&!auth.busy
+ const active=!!auth.profile&&owner.current===auth.sessionKey&&!auth.busy&&!disabled
  useEffect(()=>{
   mounted.current=true;title.current?.focus({preventScroll:true})
   const timer=setInterval(()=>setNow(Date.now()),1000)
@@ -48,6 +48,7 @@ export default function EmailChangeVerification({email,sent,retryAt,api,onBack,o
  return <main className="detail-shell settings-screen email-change-screen">
   <Header title="이메일 주소 변경" onBack={back} right={accountMenu}/>
   <form className="email-change-content" onSubmit={confirm} noValidate aria-busy={busy}>
+   {policyNotice}
    <h1 ref={title} tabIndex={-1}>인증번호를 보냈어요.</h1>
    <p className="form-help">{email}</p>
    <label className="field"><span>인증번호</span><ClearableInput type="text" inputMode="numeric" autoComplete="one-time-code" placeholder="6자리 인증번호" value={code} disabled={busy||!active||remaining===0} onChange={event=>{setCode(event.target.value);setFailure('')}} onClear={()=>{setCode('');setFailure('')}} clearLabel="인증번호 지우기" aria-describedby="email-code-expiry"/></label>

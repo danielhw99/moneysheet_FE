@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { ApiError } from '../../api/httpClient'
+import { ApiError,createHttpClient } from '../../api/httpClient'
 import { createBannerAdminApi, type BannerAdminApi } from '../../data/bannerAdminApi'
 import type { AdminIdentity } from '../banners/model'
 import { BackNavigation } from '../../navigation/BackNavigation'
@@ -41,8 +41,9 @@ function Login({api,onAccept}:{api:BannerAdminApi;onAccept:(email:string,passwor
  return <form className="admin-card admin-login" onSubmit={event=>void submit(event)}><h1>관리자 로그인</h1><p>관리 전용 계정으로 직접 로그인해 주세요.</p><label>이메일<input type="email" autoComplete="username" required disabled={busy} value={email} onChange={e=>setEmail(e.target.value)}/></label><label>비밀번호<input type="password" autoComplete="current-password" required disabled={busy} value={password} onChange={e=>setPassword(e.target.value)}/></label>{error&&<p role="alert">{error}</p>}<button className="admin-primary" disabled={busy}>{busy?'확인 중…':'관리자 로그인'}</button></form>
 }
 export default function BannerAdminApp({api:implementation,demoApi:demoImplementation}:{api?:BannerAdminApi;demoApi?:DemoAdminApi}={}) {
- const [demoApi]=useState(()=>demoImplementation??createDemoAdminApi())
- const [api]=useState(()=>implementation??createBannerAdminApi()),[identity,setIdentity]=useState<AdminIdentity|null>(null)
+ const [client]=useState(createHttpClient)
+ const [demoApi]=useState(()=>demoImplementation??createDemoAdminApi(client))
+ const [api]=useState(()=>implementation??createBannerAdminApi(client)),[identity,setIdentity]=useState<AdminIdentity|null>(null)
  const [phase,setPhase]=useState<'checking'|'login'|'denied'|'error'|'ready'>('checking'),[message,setMessage]=useState(''),[revision,setRevision]=useState(0)
  const epoch=useRef(0),sequence=useRef(0),alive=useRef(true),loggingIn=useRef(false),ready=useRef(false)
  const denied=useCallback((failure:unknown,expected=epoch.current)=>{
