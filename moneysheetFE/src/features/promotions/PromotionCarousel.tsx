@@ -34,7 +34,7 @@ export default function PromotionCarousel({onOpenRelease,onOpenSettings,fallback
  const [closeOpen,setCloseOpen]=useState(false)
  const [hovered,setHovered]=useState(false)
  const carousel=useRef<HTMLElement>(null)
- const visible=sourceItems.filter(item=>!failedImages.has(item.image)&&!(item.kind==='install' && install?.installed) && ((item.kind!=='external'&&item.kind!=='advertisement')||/^https:\/\//i.test(item.href)))
+ const visible=sourceItems.filter(item=>!failedImages.has(item.image)&&!(item.kind==='install' && (!install.eligible||install.installed)) && ((item.kind!=='external'&&item.kind!=='advertisement')||/^https:\/\//i.test(item.href)))
  const [cursor,setCursor]=useState(1),[moving,setMoving]=useState(false),[dragX,setDragX]=useState(0)
  const gesture=useRef<{id:number;x:number;y:number}|null>(null),suppressUntil=useRef(0)
  const count=visible.length,loop=count>1

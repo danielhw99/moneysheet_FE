@@ -35,9 +35,10 @@ test('banner swipe stays inside home, opens installation help and hides after in
   await region.getByRole('button',{name:/Moneysheet Download/}).tap()
   await expect.poll(()=>page.evaluate(()=>(window as unknown as {installCalls:number}).installCalls)).toBe(1)
  }else{
-  const alertPromise=page.waitForEvent('dialog')
-  const click=region.getByRole('button',{name:/Moneysheet Download/}).tap()
-  const alert=await alertPromise;expect(alert.type()).toBe('alert');expect(alert.message()).toBe('Android Chrome: 주소창 오른쪽 ⋮ → 앱 설치 또는 홈 화면에 추가\nSafari: 공유 → 홈 화면에 추가');await alert.accept();await click
+  await region.getByRole('button',{name:/Moneysheet Download/}).tap()
+  const help=page.getByRole('alertdialog',{name:'머니시트를 홈 화면에 추가해 보세요'})
+  await expect(help).toContainText('Safari에서 공유 버튼')
+  await help.getByRole('button',{name:'확인',exact:true}).tap()
  }
  await expect(page.getByRole('alertdialog')).toHaveCount(0)
  await page.evaluate(()=>window.dispatchEvent(new Event('appinstalled')))
@@ -202,4 +203,48 @@ test('an install event arriving before React mounts is preserved for the downloa
  await page.getByRole('button',{name:'Moneysheet 다운로드 (설치)',exact:true}).tap()
  await expect.poll(()=>page.evaluate(()=>(window as unknown as {installCalls:number}).installCalls)).toBe(1)
  expect(dialogs).toEqual([])
+})
+
+
+test('desktop browser hides app installation settings and banners',async({page})=>{
+ await page.addInitScript(()=>{
+  Object.defineProperty(navigator,'userAgent',{get:()=> 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'})
+  Object.defineProperty(navigator,'maxTouchPoints',{get:()=>0})
+ })
+ await page.reload({waitUntil:'domcontentloaded'})
+ await page.getByRole('button',{name:'앱 설정',exact:true}).click()
+ await expect(page.getByRole('button',{name:/다운로드/})).toHaveCount(0)
+ await expect(page.locator('.promo-slide[data-tone="install"]')).toHaveCount(0)
+ await page.evaluate(()=>{
+  const event=new Event('beforeinstallprompt',{cancelable:true})
+  Object.assign(event,{prompt:()=>Promise.reject(new Error('must not run'))});window.dispatchEvent(event)
+ })
+ await expect(page.getByRole('alertdialog')).toHaveCount(0)
+})
+
+
+test('manual installation popup stays readable across themes and restores settings focus',async({page})=>{
+ await page.setViewportSize({width:320,height:568})
+ for(const theme of ['light','dark','retro']){
+  await page.evaluate(theme=>{
+   document.documentElement.dataset.theme=theme
+   document.documentElement.style.setProperty('--font-size-adjustment','3px')
+   const event=new Event('beforeinstallprompt',{cancelable:true})
+   Object.assign(event,{prompt:()=>Promise.reject(new Error('unavailable'))});window.dispatchEvent(event)
+  },theme)
+  const settings=page.getByRole('button',{name:'앱 설정',exact:true})
+  await settings.tap()
+  await page.getByRole('button',{name:'Moneysheet 다운로드 (설치)',exact:true}).tap()
+  const help=page.getByRole('alertdialog',{name:'머니시트를 홈 화면에 추가해 보세요'})
+  await expect(help).toBeVisible()
+  await expect(help).toContainText('홈 화면에 추가')
+  const bounds=(await help.boundingBox())!
+  expect(bounds.x).toBeGreaterThanOrEqual(0)
+  expect(bounds.x+bounds.width).toBeLessThanOrEqual(321)
+  await expect(help.getByRole('button',{name:'확인',exact:true})).toBeFocused()
+  await page.screenshot({path:test.info().outputPath('manual-install-'+theme+'.png')})
+  await page.keyboard.press('Escape')
+  await expect(help).toHaveCount(0)
+  await expect(settings).toBeFocused()
+ }
 })

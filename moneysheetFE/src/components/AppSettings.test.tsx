@@ -31,8 +31,7 @@ it('closes on outside click, Escape, and keyboard focus leaving the dropdown', a
  expect(trigger).toHaveFocus()
  await userEvent.click(trigger)
  await userEvent.tab(); await userEvent.tab()
- expect(screen.getByRole('button',{name:'Moneysheet 다운로드 (설치)'})).toHaveFocus()
- await userEvent.tab()
+ expect(screen.getByRole('button',{name:'외부 버튼'})).toHaveFocus()
  expect(trigger).toHaveAttribute('aria-expanded','false')
 })
 it('cannot open during a pending save', () => {

@@ -32,7 +32,7 @@ export default function AppSettings({ openGuide, openCategories, openPaymentMeth
    {openFixed && <button type="button" disabled={disabled} onClick={()=>{if(disabled)return;setOpen(false);trigger.current?.focus();openFixed()}}>고정비 설정</button>}
    {openLivingBudget && <button type="button" disabled={disabled} onClick={()=>{if(disabled)return;setOpen(false);trigger.current?.focus();openLivingBudget()}}>생활 예산 설정</button>}
    <button type="button" disabled={disabled} onClick={() => { if (disabled) return; setOpen(false); trigger.current?.focus(); openGuide() }}>사용 가이드</button>
-   <button type="button" hidden={installation.installed} disabled={disabled||installation.installing||waiting} onClick={() => { if (disabled||installation.installing||waiting) return; setOpen(false); trigger.current?.focus(); void installation.install() }}>{waiting?INSTALL_WAITING_LABEL:INSTALL_LABEL}</button>
+   <button type="button" hidden={!installation.eligible||installation.installed} disabled={disabled||installation.installing||waiting} onClick={() => { if (disabled||installation.installing||waiting) return; setOpen(false); trigger.current?.focus(); void installation.install() }}>{waiting?INSTALL_WAITING_LABEL:INSTALL_LABEL}</button>
   </nav>}
  </div>
 }

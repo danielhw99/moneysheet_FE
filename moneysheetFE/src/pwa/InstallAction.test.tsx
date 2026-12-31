@@ -1,76 +1,79 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import AppSettings from '../components/AppSettings'
-import { InstallPromptProvider } from './AutoInstallPrompt'
+import PromotionCarousel from '../features/promotions/PromotionCarousel'
+import { mockDialog } from '../test/mockDialog'
+import { InstallPromptProvider, useInstallAction } from './AutoInstallPrompt'
 
+mockDialog()
 const label='Moneysheet 다운로드 (설치)'
-afterEach(()=>{vi.unstubAllGlobals();vi.restoreAllMocks();localStorage.clear()})
-it('opens a short browser alert without a custom dialog when installation is unsupported',async()=>{
+beforeEach(()=>vi.spyOn(navigator,'userAgent','get').mockReturnValue('Android'))
+afterEach(()=>{Reflect.deleteProperty(navigator,'maxTouchPoints');vi.unstubAllGlobals();vi.restoreAllMocks()})
+function send(prompt=vi.fn().mockResolvedValue({outcome:'dismissed'})){
+ const event=new Event('beforeinstallprompt',{cancelable:true});Object.assign(event,{prompt});act(()=>window.dispatchEvent(event));return prompt
+}
+async function openInstall(){await userEvent.click(screen.getByRole('button',{name:'앱 설정'}));await userEvent.click(screen.getByRole('button',{name:label}))}
+it.each(['Android','iPhone','Macintosh'])('shows platform-specific common instructions and restores focus: %s',async ua=>{
+ vi.spyOn(navigator,'userAgent','get').mockReturnValue(ua)
+ Object.defineProperty(navigator,'maxTouchPoints',{configurable:true,value:ua==='Macintosh'?5:0})
  const alert=vi.spyOn(window,'alert').mockImplementation(()=>{})
  render(<InstallPromptProvider><AppSettings openGuide={()=>{}}/></InstallPromptProvider>)
- const trigger=screen.getByRole('button',{name:'앱 설정'})
- await userEvent.click(trigger);await userEvent.click(screen.getByRole('button',{name:label}))
- expect(alert).toHaveBeenCalledExactlyOnceWith('Android Chrome: 주소창 오른쪽 ⋮ → 앱 설치 또는 홈 화면에 추가\nSafari: 공유 → 홈 화면에 추가')
- expect(screen.queryByRole('dialog')).not.toBeInTheDocument();expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
- expect(trigger).toHaveFocus()
+ await openInstall()
+ const dialog=screen.getByRole('alertdialog',{name:'머니시트를 홈 화면에 추가해 보세요'})
+ expect(dialog).toHaveTextContent(ua==='Android'?'브라우저 메뉴(⋮)':'Safari에서 공유 버튼')
+ expect(alert).not.toHaveBeenCalled()
+ await userEvent.click(screen.getByRole('button',{name:'확인'}))
+ expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+ expect(screen.getByRole('button',{name:'앱 설정'})).toHaveFocus()
 })
-it('calls a prepared browser prompt only when the download button is clicked',async()=>{
- const alert=vi.spyOn(window,'alert').mockImplementation(()=>{}),prompt=vi.fn().mockResolvedValue({outcome:'dismissed'})
+it('only invokes a native prompt on a click and suppresses duplicate clicks',async()=>{
+ let finish!:(v:{outcome:string})=>void
+ const prompt=vi.fn(()=>new Promise<{outcome:string}>(resolve=>{finish=resolve}))
  render(<InstallPromptProvider><AppSettings openGuide={()=>{}}/></InstallPromptProvider>)
- const event=new Event('beforeinstallprompt',{cancelable:true});Object.assign(event,{prompt});act(()=>window.dispatchEvent(event))
- expect(prompt).not.toHaveBeenCalled()
- await userEvent.click(screen.getByRole('button',{name:'앱 설정'}));await userEvent.click(screen.getByRole('button',{name:label}))
- expect(prompt).toHaveBeenCalledOnce();expect(alert).not.toHaveBeenCalled()
- expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+ send(prompt);expect(prompt).not.toHaveBeenCalled()
+ await openInstall();expect(prompt).toHaveBeenCalledOnce()
+ expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+ await act(async()=>finish({outcome:'dismissed'}))
 })
-it('prevents installation while saving and hides the action after appinstalled',async()=>{
- const alert=vi.spyOn(window,'alert').mockImplementation(()=>{})
+it('waits for the native event, then offers a usable manual popup on failure',async()=>{
+ vi.stubGlobal('BeforeInstallPromptEvent',class extends Event {})
+ render(<InstallPromptProvider><AppSettings openGuide={()=>{}}/></InstallPromptProvider>)
+ await userEvent.click(screen.getByRole('button',{name:'앱 설정'}))
+ expect(screen.getByRole('button',{name:'Moneysheet 다운로드 (설치 준비 중)'})).toBeDisabled()
+ const prompt=send(vi.fn().mockRejectedValue(new Error('blocked')))
+ await userEvent.click(screen.getByRole('button',{name:label}))
+ expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+ await userEvent.click(screen.getByRole('button',{name:'확인'}))
+ await openInstall();expect(prompt).toHaveBeenCalledOnce()
+ expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+ act(()=>window.dispatchEvent(new Event('appinstalled')))
+ expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+})
+it('blocks installation during saving and hides the entry after installation',async()=>{
  const tree=(disabled:boolean)=><InstallPromptProvider><AppSettings disabled={disabled} openGuide={()=>{}}/></InstallPromptProvider>
  const view=render(tree(false));await userEvent.click(screen.getByRole('button',{name:'앱 설정'}));view.rerender(tree(true))
- const button=screen.getByRole('button',{name:label});expect(button).toBeDisabled();fireEvent.click(button);expect(alert).not.toHaveBeenCalled()
+ const button=screen.getByRole('button',{name:label});expect(button).toBeDisabled();fireEvent.click(button)
+ expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
  view.rerender(tree(false));act(()=>window.dispatchEvent(new Event('appinstalled')))
  expect(screen.queryByRole('button',{name:label})).not.toBeInTheDocument()
 })
-
-
-it('recognizes iOS standalone mode and hides the installation action',async()=>{
- const previous=Object.getOwnPropertyDescriptor(navigator,'standalone')
+it('hides installation in iOS standalone mode',async()=>{
  Object.defineProperty(navigator,'standalone',{configurable:true,value:true})
- try {
+ try{
   render(<InstallPromptProvider><AppSettings openGuide={()=>{}}/></InstallPromptProvider>)
   await userEvent.click(screen.getByRole('button',{name:'앱 설정'}))
   expect(screen.queryByRole('button',{name:label})).not.toBeInTheDocument()
- }finally{
-  if(previous)Object.defineProperty(navigator,'standalone',previous)
-  else delete (navigator as Navigator & {standalone?:boolean}).standalone
- }
+ }finally{Reflect.deleteProperty(navigator,'standalone')}
 })
-
-it('waits for the Chrome installation event instead of showing manual instructions',async()=>{
- vi.stubGlobal('BeforeInstallPromptEvent',class extends Event {})
- const alert=vi.spyOn(window,'alert').mockImplementation(()=>{}),prompt=vi.fn().mockResolvedValue({outcome:'dismissed'})
- render(<InstallPromptProvider><AppSettings openGuide={()=>{}}/></InstallPromptProvider>)
+it.each(['Windows NT 10.0','Macintosh','X11; Linux x86_64'])('hides desktop settings, static and API install banners and ignores install actions: %s',async ua=>{
+ vi.spyOn(navigator,'userAgent','get').mockReturnValue(ua)
+ function Probe(){const install=useInstallAction();return <button onClick={()=>void install.install()}>force install</button>}
+ render(<InstallPromptProvider><Probe/><AppSettings openGuide={()=>{}}/><PromotionCarousel onOpenRelease={()=>{}}/><PromotionCarousel placement="daily" onOpenRelease={()=>{}} items={[{id:'remote',kind:'install',tone:'remote',title:'설치 안내',description:'',image:'/test.png',remote:{imageAlt:'설치'}}]}/></InstallPromptProvider>)
+ const prompt=send()
  await userEvent.click(screen.getByRole('button',{name:'앱 설정'}))
- const waiting=screen.getByRole('button',{name:'Moneysheet 다운로드 (설치 준비 중)'})
- expect(waiting).toBeDisabled();fireEvent.click(waiting);expect(alert).not.toHaveBeenCalled()
- const event=new Event('beforeinstallprompt',{cancelable:true});Object.assign(event,{prompt});act(()=>window.dispatchEvent(event))
- const ready=screen.getByRole('button',{name:label});expect(ready).toBeEnabled()
- await userEvent.click(ready);expect(prompt).toHaveBeenCalledOnce();expect(alert).not.toHaveBeenCalled()
-})
-
-it('offers usable manual installation after prompt failure instead of waiting or reusing the event',async()=>{
- vi.stubGlobal('BeforeInstallPromptEvent',class extends Event {})
- const alert=vi.spyOn(window,'alert').mockImplementation(()=>{}),prompt=vi.fn().mockRejectedValue(new Error('blocked'))
- render(<InstallPromptProvider><AppSettings openGuide={()=>{}}/></InstallPromptProvider>)
- const event=new Event('beforeinstallprompt',{cancelable:true});Object.assign(event,{prompt});act(()=>window.dispatchEvent(event))
- await userEvent.click(screen.getByRole('button',{name:'앱 설정'}));await userEvent.click(screen.getByRole('button',{name:label}))
- expect(alert).toHaveBeenCalledExactlyOnceWith('Android Chrome: 주소창 오른쪽 ⋮ → 앱 설치 또는 홈 화면에 추가\nSafari: 공유 → 홈 화면에 추가')
- await userEvent.click(screen.getByRole('button',{name:'앱 설정'}))
- const manual=screen.getByRole('button',{name:label});expect(manual).toBeEnabled()
- expect(screen.queryByRole('button',{name:'Moneysheet 다운로드 (설치 준비 중)'})).not.toBeInTheDocument()
- await userEvent.click(manual);expect(prompt).toHaveBeenCalledOnce();expect(alert).toHaveBeenCalledTimes(2)
- const fresh=vi.fn().mockResolvedValue({outcome:'dismissed'}),next=new Event('beforeinstallprompt',{cancelable:true});Object.assign(next,{prompt:fresh});act(()=>window.dispatchEvent(next))
- await userEvent.click(screen.getByRole('button',{name:'앱 설정'}));await userEvent.click(screen.getByRole('button',{name:label}))
- expect(fresh).toHaveBeenCalledOnce();expect(alert).toHaveBeenCalledTimes(2)
+ expect(screen.queryByRole('button',{name:/다운로드|설치 안내|Moneysheet Download/})).not.toBeInTheDocument()
+ expect(document.querySelector('[data-tone="install"]')).not.toBeInTheDocument()
+ await userEvent.click(screen.getByRole('button',{name:'force install'}))
+ expect(prompt).not.toHaveBeenCalled();expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
 })

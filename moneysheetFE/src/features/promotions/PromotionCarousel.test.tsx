@@ -7,7 +7,7 @@ import PromotionCarousel from './PromotionCarousel'
 import AppSettings from '../../components/AppSettings'
 import { PromotionVisibilityProvider } from './PromotionVisibility'
 mockDialog()
-beforeEach(()=>vi.spyOn(window,'alert').mockImplementation(()=>{}))
+beforeEach(()=>{vi.spyOn(navigator,'userAgent','get').mockReturnValue('Android');vi.spyOn(window,'alert').mockImplementation(()=>{})})
 function swipe(dx:number) {
  const region=screen.getByRole('region',{name:'머니시트 소식'})
  fireEvent.touchStart(region,{touches:[{identifier:1,clientX:200,clientY:100}]})
@@ -27,8 +27,8 @@ it('opens display settings for retro and shows installation instructions on the 
  swipe(-100)
  expect(screen.getByRole('img',{name:'2번째 배너',current:true})).toBeInTheDocument()
  fireEvent.click(screen.getByRole('button',{name:/Moneysheet Download/}))
- expect(window.alert).toHaveBeenCalledExactlyOnceWith('Android Chrome: 주소창 오른쪽 ⋮ → 앱 설치 또는 홈 화면에 추가\nSafari: 공유 → 홈 화면에 추가')
- expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+ expect(window.alert).not.toHaveBeenCalled()
+ expect(screen.getByRole('alertdialog')).toHaveTextContent('홈 화면에 추가')
 })
 
 it('hides the installation promotion after installation',()=>{
