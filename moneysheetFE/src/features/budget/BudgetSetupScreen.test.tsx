@@ -275,14 +275,8 @@ it('uses the next month calendar for the notice when the selected start date red
  fireEvent.change(screen.getByLabelText('생활 예산 시작일'),{target:{value:'2026-12-01'}})
  expect(screen.queryByText(/다음달 부터는/)).not.toBeInTheDocument()
  fireEvent.click(screen.getByRole('button',{name:'다음'}))
- expect(screen.getByRole('heading',{name:'입금 날짜에 알림을 드려도 괜찮을까요?'})).toBeVisible()
- expect(screen.getByText('알림 기능은 준비 중이에요.')).toBeVisible()
- const reminder=screen.getByRole('checkbox',{name:'입금 날짜에 알림을 드려도 괜찮을까요?'})
- expect(reminder).not.toBeChecked()
- fireEvent.click(reminder)
- expect(reminder).toBeChecked()
- fireEvent.click(reminder)
- expect(reminder).not.toBeChecked()
+ expect(screen.queryByRole('checkbox',{name:'입금 날짜에 알림을 드려도 괜찮을까요?'})).not.toBeInTheDocument()
+ expect(screen.queryByText('알림 기능은 준비 중이에요.')).not.toBeInTheDocument()
  expect(screen.getByRole('button',{name:'완료'})).toBeEnabled()
 
  } finally { vi.useRealTimers() }
