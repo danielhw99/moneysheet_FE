@@ -8,7 +8,7 @@ import BottomNav from '../../components/BottomNav'
 
 const monthlySections = [
   { title: '기본지출', desc: '고정지출 + 생활 예산', target: 'basic' as Screen },
-  { title: '그 외 지출', desc: '저축계좌 출금', target: 'extra' as Screen },
+  { title: '그 외 지출', desc: '고정비와 생활 예산 외 지출', target: 'extra' as Screen },
   { title: '수입', desc: '이번 달 수동 입력', target: 'income' as Screen },
 ]
 

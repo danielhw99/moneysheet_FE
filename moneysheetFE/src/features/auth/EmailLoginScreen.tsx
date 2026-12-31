@@ -29,6 +29,6 @@ export default function EmailLoginScreen({onSignup,onForgot}:{onSignup:()=>void;
    <button className="primary-button" type="submit" disabled={!valid||auth.busy}>{auth.busy?'로그인 중…':'로그인'}</button>
   </form>
   <p className="signup-login-link">계정이 없으신가요? <button type="button" className="text-button" disabled={auth.busy} onClick={onSignup}>계정 등록</button></p>
-  <nav className="auth-legal-links" aria-label="공개 서비스 안내"><a href={publicLegalPath('terms',import.meta.env.BASE_URL)} target="_blank" rel="noopener noreferrer">이용약관</a><a href={publicLegalPath('privacy',import.meta.env.BASE_URL)} target="_blank" rel="noopener noreferrer">개인정보 처리 방침</a></nav>
+  <nav className="auth-legal-links" aria-label="공개 서비스 안내"><a href={publicLegalPath('terms',import.meta.env.BASE_URL)} target="_blank" rel="noopener noreferrer">이용약관</a><a href={publicLegalPath('privacy',import.meta.env.BASE_URL)} target="_blank" rel="noopener noreferrer">개인정보처리방침</a></nav>
  </main>
 }

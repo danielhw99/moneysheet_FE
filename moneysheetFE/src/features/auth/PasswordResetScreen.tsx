@@ -75,7 +75,7 @@ export default function PasswordResetScreen({email,onEmailChange,onBusyChange,re
   <form className="password-reset-form" noValidate aria-busy={busy} onSubmit={event=>{event.preventDefault();void request()}}>
    <div className="password-reset-content">
     <h1 ref={title} tabIndex={-1}>비밀번호 찾기</h1>
-    <p className="form-help password-reset-description">가입할 때 사용한 이메일을 입력해 주세요.</p>
+    <p className="form-help password-reset-description">계정에 등록된 이메일 주소를 입력해 주세요.</p>
     <label className="field"><span>이메일 주소</span><ClearableInput name="email" type="email" inputMode="email" autoComplete="email" placeholder="이메일 주소" disabled={busy} value={email} onChange={event=>edit(event.target.value)} onClear={()=>edit('')} clearLabel="이메일 주소 지우기" aria-invalid={touched&&!!error} aria-describedby={touched&&error?'reset-email-error':undefined}/></label>
     {touched&&error&&<p id="reset-email-error" className="field-error">{error}</p>}
     <p className="form-help password-reset-google">Google로 가입했다면 Google로 로그인해 주세요.</p>
