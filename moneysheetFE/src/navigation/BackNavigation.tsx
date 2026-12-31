@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import FeedbackDialog from '../components/FeedbackDialog'
+import {DataRefreshGuard} from '../data/DataRefreshGuard'
 
 type Register = (key: symbol, dirty: boolean, exitOnly?: boolean) => () => void
 const Context = createContext<Register | null>(null)
@@ -15,7 +16,8 @@ const installed=()=>window.matchMedia?.('(display-mode: standalone)').matches ||
 
 
 export function useUnsavedChanges(dirty: boolean, exitOnly = false) {
- const register=useContext(Context),key=useRef(Symbol())
+ const register=useContext(Context),guardRefresh=useContext(DataRefreshGuard),key=useRef(Symbol())
+ useLayoutEffect(()=>guardRefresh?.(key.current,dirty),[guardRefresh,dirty])
  useLayoutEffect(()=>register?.(key.current,dirty,exitOnly),[register,dirty,exitOnly])
 }
 

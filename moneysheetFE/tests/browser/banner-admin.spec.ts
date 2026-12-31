@@ -3,8 +3,8 @@ const identity={userId:'1',nickname:'관리자',permissions:['banners:read','ban
 const image=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aFZsAAAAASUVORK5CYII=','base64')
 const hash='a'.repeat(64)
 const draft={id:'1',version:1,title:'시험 배너',description:'소개',imageAlt:'시험 이미지',kind:'announcement',placements:['home','daily'],displayOrder:0,startsAt:null,endsAt:null,target:{type:'install'},enabled:false,status:'draft',image:{id:'1',url:'/api/v1/admin/banners/1/image',mime:'image/png',byteLength:68,width:1,height:1,checksum:hash},createdAt:'2026-12-09T00:00:00Z',updatedAt:'2026-12-09T00:00:00Z'}
-async function routes(page:Page,{uncertain=false,denied=false,demoManagement=false,resetFailure=false}={}) {
- let demo={userId:'7',email:'demo@example.com',changesAllowed:false,revision:1}
+async function routes(page:Page,{uncertain=false,denied=false,demoManagement=false,resetFailure=false,baselineSaved=true}={}) {
+ let demo={userId:'7',email:'demo@example.com',changesAllowed:false,revision:1,baselineSaved}
  let saved=false,row={...draft,image:uncertain?null:draft.image},creates=0;const keys:string[]=[],paths:string[]=[]
  await page.route('**/api/v{1,2}/**',async route=>{
   const request=route.request(),url=new URL(request.url()),path=url.pathname;paths.push(path)
@@ -14,7 +14,8 @@ async function routes(page:Page,{uncertain=false,denied=false,demoManagement=fal
    if(request.method()==='PUT'){const body=request.postDataJSON();expect(body.expectedUserId).toBe(demo.userId);expect(body.revision).toBe(demo.revision);demo={...demo,changesAllowed:body.changesAllowed,revision:demo.revision+1}}
    return send(demo)
   }
-  if(path==='/api/v1/admin/demo-account/reset'){
+  if(path==='/api/v1/admin/demo-account/baseline'){demo={...demo,revision:demo.revision+1,baselineSaved:true};return send(demo)}
+  if(path==='/api/v1/admin/demo-account/restore'){
    const body=request.postDataJSON()
    expect(body).toEqual({expectedUserId:demo.userId,revision:demo.revision})
    expect(request.headers()['x-csrf-token']).toBe('browser-test')
@@ -98,12 +99,12 @@ test('demo reset confirms the target, cancels safely and preserves the OFF polic
  await page.setViewportSize({width:320,height:700})
  await page.goto('/admin.html')
  await page.getByRole('button',{name:/^시연 계정 관리/}).tap()
- const open=page.getByRole('button',{name:'시연 데이터 초기화',exact:true})
+ const open=page.getByRole('button',{name:'기준 상태로 복원',exact:true})
  await open.tap()
- const dialog=page.getByRole('dialog',{name:'시연 데이터를 초기화할까요?'})
+ const dialog=page.getByRole('dialog',{name:'기준 상태로 복원할까요?'})
  await expect(dialog).toContainText('demo@example.com')
  await expect(dialog).toContainText('전체 관리 월')
- await expect(dialog).toContainText('카테고리·결제수단은 유지됩니다.')
+ await expect(dialog).toContainText('카테고리·결제수단은 기준 상태로 교체됩니다.')
  for(const theme of ['light','dark','retro']){
   await page.evaluate(theme=>{document.documentElement.dataset.theme=theme;document.documentElement.style.setProperty('--font-size-adjustment','3px')},theme)
   const box=(await dialog.boundingBox())!
@@ -111,12 +112,12 @@ test('demo reset confirms the target, cancels safely and preserves the OFF polic
   await page.screenshot({path:`test-results/admin-demo-reset-${theme}.png`})
  }
  await dialog.getByRole('button',{name:'취소',exact:true}).tap()
- expect(state.paths.filter(path=>path.endsWith('/reset'))).toHaveLength(0)
+ expect(state.paths.filter(path=>path.endsWith('/restore'))).toHaveLength(0)
  await expect(open).toBeFocused()
- await open.tap();await dialog.getByRole('button',{name:'초기화',exact:true}).tap()
+ await open.tap();await dialog.getByRole('button',{name:'복원',exact:true}).tap()
  await expect(dialog).not.toBeVisible()
- await expect(page.getByText(/시연 데이터를 초기화했어요/)).toBeVisible()
- expect(state.paths.filter(path=>path.endsWith('/reset'))).toHaveLength(1)
+ await expect(page.getByText(/시연 데이터를 기준 상태로 복원했어요/)).toBeVisible()
+ expect(state.paths.filter(path=>path.endsWith('/restore'))).toHaveLength(1)
  await expect(page.getByRole('switch')).not.toBeChecked()
  await expect(open).toBeFocused()
 })
@@ -124,15 +125,15 @@ test('uncertain reset offers reread instead of repeating the destructive request
  const state=await routes(page,{demoManagement:true,resetFailure:true})
  await page.goto('/admin.html')
  await page.getByRole('button',{name:/^시연 계정 관리/}).tap()
- await page.getByRole('button',{name:'시연 데이터 초기화',exact:true}).tap()
- await page.getByRole('dialog').getByRole('button',{name:'초기화',exact:true}).tap()
- await expect(page.getByRole('alert')).toContainText('초기화 결과를 확인하지 못했어요.')
+ await page.getByRole('button',{name:'기준 상태로 복원',exact:true}).tap()
+ await page.getByRole('dialog').getByRole('button',{name:'복원',exact:true}).tap()
+ await expect(page.getByRole('alert')).toContainText('복원 결과를 확인하지 못했어요.')
  await expect(page.getByRole('switch')).toHaveCount(0)
  const retry=page.getByRole('button',{name:'다시 조회'})
  await expect(retry).toBeFocused()
  await retry.tap()
  await expect(page.getByRole('switch')).not.toBeChecked()
- expect(state.paths.filter(path=>path.endsWith('/reset'))).toHaveLength(1)
+ expect(state.paths.filter(path=>path.endsWith('/restore'))).toHaveLength(1)
 })
 test('administrator drafts, previews, publishes, stops, inspects history and deletes on mobile',async({page})=>{
  const state=await routes(page);await page.goto('/admin.html');await page.getByRole('button',{name:/^배너 관리/}).tap()
@@ -184,4 +185,21 @@ test('public API banners navigate safely and failure hides only the banner witho
  available=false;await page.evaluate(()=>window.dispatchEvent(new Event('focus')))
  await expect(page.getByRole('region',{name:'머니시트 소식'})).toHaveCount(0);await expect(page.getByRole('heading',{name:'화면 설정'})).toBeVisible()
  await expect(page.getByText('레트로 모드 출시')).toHaveCount(0)
+})
+
+test('saving a baseline enables restore after an explicit confirmation',async({page})=>{
+ const state=await routes(page,{demoManagement:true,baselineSaved:false})
+ await page.goto('/admin.html')
+ await page.getByRole('button',{name:/^시연 계정 관리/}).tap()
+ await expect(page.getByRole('button',{name:'기준 상태로 복원',exact:true})).toBeDisabled()
+ await page.getByRole('button',{name:'현재 상태 저장',exact:true}).tap()
+ const dialog=page.getByRole('dialog',{name:'현재 상태를 저장할까요?'})
+ await expect(dialog).toContainText('기존 기준 상태')
+ await dialog.getByRole('button',{name:'취소',exact:true}).tap()
+ expect(state.paths.filter(path=>path.endsWith('/baseline'))).toHaveLength(0)
+ await page.getByRole('button',{name:'현재 상태 저장',exact:true}).tap()
+ await dialog.getByRole('button',{name:'저장',exact:true}).tap()
+ await expect(page.getByText('현재 시연 데이터를 기준 상태로 저장했어요.')).toBeVisible()
+ await expect(page.getByRole('button',{name:'기준 상태로 복원',exact:true})).toBeEnabled()
+ expect(state.paths.filter(path=>path.endsWith('/baseline'))).toHaveLength(1)
 })

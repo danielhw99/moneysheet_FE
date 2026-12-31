@@ -2,7 +2,7 @@ import {describe,it,expect,vi} from 'vitest'
 import {ApiError,createHttpClient} from '../api/httpClient'
 import {createDemoAdminApi,parseDemoAccount} from './demoAdminApi'
 
-const info={userId:'7',email:'demo@example.com',changesAllowed:false,revision:1}
+const info={userId:'7',email:'demo@example.com',changesAllowed:false,revision:1,baselineSaved:true}
 const target={expectedUserId:'7',revision:1}
 const csrf={token:'test-csrf',headerName:'X-CSRF-TOKEN'}
 function setup(value:unknown={...info,revision:2},status=200){
@@ -38,7 +38,7 @@ describe('demo admin contract',()=>{
   const {api,fetcher}=setup()
   expect(await api.reset(target)).toEqual({...info,revision:2})
   const [url,request]=fetcher.mock.calls[1] as unknown as [string,RequestInit]
-  expect(url).toBe('/api/v1/admin/demo-account/reset')
+  expect(url).toBe('/api/v1/admin/demo-account/restore')
   expect(request.method).toBe('POST')
   expect(JSON.parse(request.body as string)).toEqual(target)
  })
@@ -68,7 +68,7 @@ describe('demo admin contract',()=>{
   const {api,fetcher}=setup({code:'CSRF_INVALID',message:'retry',fieldErrors:[]},403)
   await expect(api.reset(target)).rejects.toMatchObject({code:'CSRF_INVALID'})
   const urls=fetcher.mock.calls.map(call=>String(call[0]))
-  expect(urls.filter(url=>url.endsWith('/reset'))).toHaveLength(1)
+  expect(urls.filter(url=>url.endsWith('/restore'))).toHaveLength(1)
   expect(urls.filter(url=>url.endsWith('/csrf'))).toHaveLength(2)
  })
  it('does not retry an uncertain reset after network failure',async()=>{
@@ -77,7 +77,7 @@ describe('demo admin contract',()=>{
    throw new TypeError('connection lost')
   })
   await expect(createDemoAdminApi(createHttpClient({fetcher})).reset(target)).rejects.toBeInstanceOf(ApiError)
-  expect(fetcher.mock.calls.filter(call=>String(call[0]).endsWith('/reset'))).toHaveLength(1)
+  expect(fetcher.mock.calls.filter(call=>String(call[0]).endsWith('/restore'))).toHaveLength(1)
  })
  it('does not issue requests for invalid target inputs',async()=>{
   const {api,fetcher}=setup()
@@ -87,4 +87,15 @@ describe('demo admin contract',()=>{
   await expect(api.update({...target,changesAllowed:'false' as unknown as boolean})).rejects.toBeInstanceOf(ApiError)
   expect(fetcher).not.toHaveBeenCalled()
  })
+})
+
+it('captures only the confirmed account with CSRF and validates saved baseline acknowledgement',async()=>{
+ const {api,fetcher}=setup({...info,revision:2})
+ expect(await api.capture(target)).toEqual({...info,revision:2})
+ const [url,request]=fetcher.mock.calls[1] as unknown as [string,RequestInit]
+ expect(url).toBe('/api/v1/admin/demo-account/baseline')
+ expect(request.method).toBe('POST')
+ expect(JSON.parse(request.body as string)).toEqual(target)
+ await expect(setup({...info,baselineSaved:false,revision:2}).api.capture(target)).rejects.toMatchObject({code:'PROTOCOL'})
+ expect(()=>parseDemoAccount({...info,baselineSaved:'true'})).toThrow(ApiError)
 })
