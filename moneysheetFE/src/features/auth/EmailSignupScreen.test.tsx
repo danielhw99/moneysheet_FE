@@ -27,3 +27,19 @@ it('toggles password visibility without losing input and exposes the login actio
  fireEvent.click(screen.getByRole('button',{name:'비밀번호 숨기기'}));expect(password).toHaveAttribute('type','password')
  expect(screen.getByRole('button',{name:'Google로 시작하기'})).toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'로그인'}));expect(login).toHaveBeenCalledTimes(1)
 })
+
+it('counts signup passwords by Unicode code points and rechecks confirmation after edits',()=>{
+ render(<Harness/>)
+ const password=screen.getByLabelText('비밀번호',{exact:true}),confirmation=screen.getByLabelText('비밀번호 확인',{exact:true})
+ for(const count of [9,10,20,21]){
+  fireEvent.change(password,{target:{value:'😀'.repeat(count)}})
+  expect(screen.getByRole('button',{name:'다음'})).toBeDisabled()
+  fireEvent.blur(password)
+  expect(password).toHaveAttribute('aria-invalid',String(count<10||count>20))
+ }
+ fireEvent.change(password,{target:{value:' secure pass! '}});fireEvent.change(confirmation,{target:{value:' secure pass! '}})
+ fireEvent.blur(confirmation);expect(confirmation).toHaveAttribute('aria-invalid','false')
+ fireEvent.change(password,{target:{value:'different pass!'}})
+ expect(confirmation).toHaveAttribute('aria-invalid','true')
+ expect(confirmation).toHaveValue(' secure pass! ');expect(screen.getByRole('button',{name:'다음'})).toBeDisabled()
+})

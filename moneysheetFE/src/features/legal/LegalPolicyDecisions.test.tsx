@@ -1,8 +1,11 @@
+import {mockDialog} from '../../test/mockDialog'
 import {render,screen} from '@testing-library/react'
 import {expect,it,vi} from 'vitest'
-import AuthScreen from '../auth/AuthScreen'
+import EmailLoginScreen from '../auth/EmailLoginScreen'
+import SignupConsentDialog from '../auth/SignupConsentDialog'
 import {legalDocuments,SIGNUP_PRIVACY_VERSION,SIGNUP_TERMS_VERSION} from './legalDocuments'
 import {publicLegalPath} from './publicLegalLinks'
+mockDialog()
 vi.mock('../auth/AuthProvider',()=>({useAuth:()=>({busy:false,notice:''}),authErrorMessage:()=>''}))
 it('identifies the real privacy officer separately from the developer and only publishes the supplied contact',()=>{
  const contact=legalDocuments.privacy.sections.find(row=>row.title.startsWith('제16조'))!
@@ -25,13 +28,12 @@ it('does not silently replace the consent version or claim Google is already dep
  expect(legalDocuments.privacy.sections.find(row=>row.title.startsWith('제3조'))!.body).toContain('Google 가입·로그인을 선택하는 경우')
 })
 it('makes public legal links available before login and preserves real signup link destinations',()=>{
- const view=render(<AuthScreen go={vi.fn()}/>)
- expect(screen.getByRole('link',{name:'공개 개인정보처리방침'})).toHaveAttribute('href','/privacy/')
- expect(screen.getByRole('link',{name:'공개 이용약관'})).toHaveAttribute('href','/terms/')
- expect(screen.getByRole('link',{name:'계정 삭제 안내'})).toHaveAttribute('href','/account-deletion/')
- view.rerender(<AuthScreen signup go={vi.fn()}/>)
+ const view=render(<EmailLoginScreen onSignup={vi.fn()}/>)
  expect(screen.getByRole('link',{name:'개인정보처리방침'})).toHaveAttribute('href','/privacy/')
  expect(screen.getByRole('link',{name:'이용약관'})).toHaveAttribute('href','/terms/')
+ view.rerender(<SignupConsentDialog disabled={false} onClose={vi.fn()} onContinue={vi.fn()}/>)
+ expect(screen.getByRole('link',{name:'개인정보처리방침 보기'})).toHaveAttribute('href','/privacy/')
+ expect(screen.getByRole('link',{name:'이용약관 보기'})).toHaveAttribute('href','/terms/')
 })
 it.each([['/','/privacy/'],['/preview/','/preview/privacy/'],['./','./privacy/'],['','./privacy/']])('keeps app legal links under their base %s',(base,expected)=>{expect(publicLegalPath('privacy',base)).toBe(expected)})
 

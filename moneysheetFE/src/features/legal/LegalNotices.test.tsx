@@ -1,9 +1,8 @@
-import { acceptSignupDocuments } from '../../test/acceptSignupDocuments'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { mockDialog } from '../../test/mockDialog'
 import Settings from '../account/SettingsScreen'
-import AuthScreen from '../auth/AuthScreen'
+import SignupConsentDialog from '../auth/SignupConsentDialog'
 import { legalDocuments } from './legalDocuments'
 import notices from './opensource.generated.json'
 
@@ -23,24 +22,17 @@ it.each(['이용약관','개인정보처리방침','오픈소스 라이선스'])
  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
  expect(trigger).toHaveFocus()
 })
-it('keeps signup inputs and consent unchanged when viewing and dismissing privacy',()=>{
- render(<AuthScreen signup go={vi.fn()}/>)
- fireEvent.change(screen.getByLabelText('이메일'),{target:{value:'person@example.com'}})
- fireEvent.change(screen.getByLabelText('닉네임'),{target:{value:'test'}})
- fireEvent.change(screen.getByLabelText('비밀번호'),{target:{value:'password1234'}})
- const consent=screen.getByRole('checkbox',{name:/개인정보처리방침/})
- fireEvent.click(screen.getByRole('link',{name:'개인정보처리방침'}))
- expect(screen.getByRole('dialog',{name:'개인정보처리방침'})).toHaveTextContent(legalDocuments.privacy.sections[0].body)
- fireEvent.keyDown(screen.getByRole('dialog'),{key:'Escape'})
- fireEvent(screen.getByRole('dialog'),new Event('cancel',{cancelable:true}))
- expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
- expect(screen.getByLabelText('이메일')).toHaveValue('person@example.com')
- expect(screen.getByLabelText('닉네임')).toHaveValue('test')
- expect(screen.getByLabelText('비밀번호')).toHaveValue('password1234')
+it('keeps current signup consent unchanged when viewing and dismissing privacy',()=>{
+ render(<SignupConsentDialog disabled={false} onClose={vi.fn()} onContinue={vi.fn()}/>)
+ const consent=screen.getByRole('checkbox',{name:'개인정보처리방침 동의 (필수)'})
+ fireEvent.click(screen.getByRole('link',{name:'개인정보처리방침 보기'}))
+ const privacy=screen.getByRole('dialog',{name:'개인정보처리방침'})
+ expect(privacy).toHaveTextContent(legalDocuments.privacy.sections[0].body)
+ fireEvent(privacy,new Event('cancel',{cancelable:true}))
  expect(consent).not.toBeChecked()
- acceptSignupDocuments()
- fireEvent.click(screen.getByRole('link',{name:'개인정보처리방침'}))
- fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:'닫기'}))
+ fireEvent.click(consent)
+ fireEvent.click(screen.getByRole('link',{name:'개인정보처리방침 보기'}))
+ fireEvent.click(within(screen.getByRole('dialog',{name:'개인정보처리방침'})).getByRole('button',{name:'닫기'}))
  expect(consent).toBeChecked()
 })
 it('includes actual installed runtime package versions and license texts',()=>{
