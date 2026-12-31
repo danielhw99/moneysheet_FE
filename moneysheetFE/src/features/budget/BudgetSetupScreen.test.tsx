@@ -50,7 +50,7 @@ describe('budget preparation', () => {
     let resolveRefresh!: (value: Awaited<ReturnType<MoneySheetDataAccess['getCategories']>>) => void
     api.prepareBudget = vi.fn().mockResolvedValue({
       month: currentMonth(), status: 'draft',livingBudgetStartDateEditable:true, copiedFromMonth: null,
-      items: [{ id: null, name: 'Rent', categoryId: null, amount: 100 }],
+      items: [{ id: null, name: 'Rent', categoryId: '9', amount: 100 }],
       livingBudgetStartDate:new Date().toLocaleDateString('sv-SE').slice(0,7)+'-01',livingBudget: { paymentMode: 'threeInstallments', weekday: 11000, saturday: 11000, sunday: 11000 },
     })
     api.getCategories = vi.fn<MoneySheetDataAccess['getCategories']>()

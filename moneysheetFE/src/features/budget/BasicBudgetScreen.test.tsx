@@ -37,7 +37,7 @@ describe('livingBudget draft refresh', () => {
     view.rerender(<DataProvider implementation={api} refreshToken={1}><Editor /></DataProvider>)
     await waitFor(() => expect(screen.getByLabelText(/주중/)).toHaveValue('22,000'))
   })
-  it('retains an unsaved livingBudget draft while refreshed queries replace server data', async () => {
+  it('defers external budget refresh while an unsaved draft remains', async () => {
     const { api, changeServer } = fixture()
     api.updateLivingBudget = vi.fn().mockRejectedValue(new ApiError(400, 'VALIDATION', '주중 식비를 1원 이상 입력해 주세요.'))
     const view = render(<DataProvider implementation={api} refreshToken={0}><Editor /></DataProvider>)
@@ -47,7 +47,8 @@ describe('livingBudget draft refresh', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('주중 하루 예산을 1원 이상 입력해 주세요.')
     changeServer()
     view.rerender(<DataProvider implementation={api} refreshToken={1}><Editor /></DataProvider>)
-    await waitFor(() => expect(api.getBudget).toHaveBeenCalledTimes(2))
+    await act(async()=>{})
+    expect(api.getBudget).toHaveBeenCalledTimes(1)
     expect(screen.getByLabelText(/주중/)).toHaveValue('12,345')
   })
   it('opens missing current-month setup automatically and keeps edits through prepare refresh', async () => {
