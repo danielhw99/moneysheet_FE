@@ -1,3 +1,5 @@
+import {useAccountPolicy} from './useAccountPolicy'
+import AccountPolicyNotice from './AccountPolicyNotice'
 import {useEffect,useRef,useState,type ReactNode} from 'react'
 import FeedbackDialog from '../../components/FeedbackDialog'
 import Header from '../../components/Header'
@@ -13,6 +15,7 @@ import './email-change.css'
 
 export default function EmailChangeScreen({onBack,accountMenu,api=emailChangeApi}:{onBack:()=>void;accountMenu?:ReactNode;api?:EmailChangeApi}){
  const auth=useAuth()
+ const policy=useAccountPolicy()
  const title=useRef<HTMLHeadingElement>(null)
  const [confirming,setConfirming]=useState(false)
  const [changing,setChanging]=useState(false)
@@ -35,7 +38,7 @@ export default function EmailChangeScreen({onBack,accountMenu,api=emailChangeApi
  const requestCode=async(event:React.FormEvent)=>{
   event.preventDefault()
   const normalized=email.trim().toLowerCase()
-  if(!valid||passwordEnabled===null||(passwordEnabled===false&&!googleReady)||auth.busy||popup.busy||working.current||wait>0||owner.current!==auth.sessionKey||!auth.profile)return
+  if(!policy.allowed||policy.loading||!valid||passwordEnabled===null||(passwordEnabled===false&&!googleReady)||auth.busy||popup.busy||working.current||wait>0||owner.current!==auth.sessionKey||!auth.profile)return
   working.current=true;setSending(true);setSendError('');setVerified(null)
   const session=auth.sessionKey
   const current=()=>mounted.current&&latest.current.sessionKey===session
@@ -43,6 +46,7 @@ export default function EmailChangeScreen({onBack,accountMenu,api=emailChangeApi
    const value=await api.request({newEmail:normalized,...(passwordEnabled?{currentPassword:password}:{})})
    if(current()){clearEmailChangeReturn();setGoogleReady(false);const time=Date.now();setNow(time);setRetryAt(time+value.resendAfterSeconds*1000);setSent(value);setPassword('');setEmail(normalized)}
   }catch(error){
+   policy.handleError(error)
    if(current()){
     setGoogleReady(false);clearEmailChangeReturn();setSendError(error instanceof ApiError&&error.code==='INVALID_CREDENTIALS'?(passwordEnabled?'현재 비밀번호를 확인해 주세요.':'Google 본인 확인이 만료됐어요. 다시 확인해 주세요.'):error instanceof ApiError&&error.code==='EMAIL_ALREADY_EXISTS'?'이미 사용 중인 이메일 주소입니다. 다른 주소를 입력해 주세요.':authErrorMessage(error))
     if(error instanceof ApiError&&error.retryAfterSeconds){const time=Date.now();setNow(time);setRetryAt(time+error.retryAfterSeconds*1000)}
@@ -74,7 +78,7 @@ export default function EmailChangeScreen({onBack,accountMenu,api=emailChangeApi
   if(popup.busy)popupWasOpen.current=true
   else if(popupWasOpen.current){popupWasOpen.current=false;if(!googleReady)clearEmailChangeReturn()}
  },[popup.busy,googleReady])
- const blocked=sending||auth.busy||popup.busy
+ const blocked=sending||auth.busy||popup.busy||policy.loading||!policy.allowed
  const startGoogle=async()=>{
   if(blocked||!valid||passwordEnabled!==false||!auth.profile||owner.current!==auth.sessionKey)return
   setSendError('');setGoogleReady(false)
@@ -83,7 +87,7 @@ export default function EmailChangeScreen({onBack,accountMenu,api=emailChangeApi
  }
  const editEmail=(value:string)=>{setEmail(value);setSendError('');setGoogleReady(false);clearEmailChangeReturn()}
  const changeEmail=async()=>{
-  if(changingRef.current||auth.busy||!verified||owner.current!==auth.sessionKey||!auth.profile)return
+  if(changingRef.current||auth.busy||policy.loading||!policy.allowed||!verified||owner.current!==auth.sessionKey||!auth.profile)return
   if(Date.now()>=Date.parse(verified.expiresAt)){
    setVerified(null);setSent(null);setConfirming(false);setSendError('인증 시간이 만료됐어요. 새 인증번호를 받아 주세요.');return
   }
@@ -91,6 +95,7 @@ export default function EmailChangeScreen({onBack,accountMenu,api=emailChangeApi
   const session=auth.sessionKey
   try{await auth.changeEmail({newEmail:normalized,verificationToken:verified.verificationToken},auth.profile.id)}
   catch(error){
+   policy.handleError(error)
    if(!mounted.current||latest.current.sessionKey!==session)return
    if(error instanceof EmailChangeNotSentError)throw error.originalError
    setVerified(null);setSent(null);setConfirming(false)
@@ -98,14 +103,18 @@ export default function EmailChangeScreen({onBack,accountMenu,api=emailChangeApi
    setSendError(error instanceof ApiError&&error.code==='EMAIL_ALREADY_EXISTS'?'이미 사용 중인 이메일 주소입니다. 다른 주소를 입력해 주세요.':authErrorMessage(error))
   }finally{changingRef.current=false;if(mounted.current)setChanging(false)}
  }
+ if(!policy.allowed)return <main className="detail-shell settings-screen email-change-screen" aria-busy={policy.loading}>
+  <Header title="이메일 주소 변경" onBack={onBack} right={accountMenu}/>
+  <section className="email-change-content"><AccountPolicyNotice policy={policy}/></section>
+ </main>
  if(verified&&(changing||Date.parse(verified.expiresAt)>now))return <main className="detail-shell settings-screen email-change-screen">
   <Header title="이메일 주소 변경" onBack={()=>{if(!changingRef.current){setVerified(null);setSent(null)}}} right={accountMenu}/>
   <section className="email-change-content">
    <h1 ref={title} tabIndex={-1}>이메일 인증을 마쳤어요.</h1>
    <p className="form-help">{email}</p>
-   <div className="email-change-actions"><button type="button" className="primary-button" disabled={changing||auth.busy||owner.current!==auth.sessionKey} onClick={()=>setConfirming(true)}>이메일 변경</button></div>
+   <div className="email-change-actions"><button type="button" className="primary-button" disabled={changing||auth.busy||policy.loading||!policy.allowed||owner.current!==auth.sessionKey} onClick={()=>setConfirming(true)}>이메일 변경</button></div>
   </section>
-  <FeedbackDialog open={confirming} mode="confirm" title="이메일 주소를 변경할까요?" description={normalized+'으로 변경하면 모든 기기에서 로그아웃됩니다.'} confirmLabel="이메일 변경" onClose={()=>setConfirming(false)} onConfirm={changeEmail} confirmDisabled={changing||auth.busy||owner.current!==auth.sessionKey}/>
+  <FeedbackDialog open={confirming} mode="confirm" title="이메일 주소를 변경할까요?" description={normalized+'으로 변경하면 모든 기기에서 로그아웃됩니다.'} confirmLabel="이메일 변경" onClose={()=>setConfirming(false)} onConfirm={changeEmail} confirmDisabled={changing||auth.busy||policy.loading||!policy.allowed||owner.current!==auth.sessionKey}/>
  </main>
  if(sent)return <EmailChangeVerification key={sent.challengeId} email={email} sent={sent} retryAt={retryAt} api={api} accountMenu={accountMenu} onBack={()=>{setVerified(null);setSent(null)}} onVerified={value=>{setConfirming(false);setNow(Date.now());setVerified(value)}}/>
  return <main className="detail-shell settings-screen email-change-screen">

@@ -9,6 +9,7 @@ import { SignupNotSentError, createAuthApi, type AuthApi, type LoginInput, type 
 
 export function authErrorMessage(error: unknown): string {
   if (!(error instanceof ApiError)) return '처리하지 못했어요. 잠시 후 다시 시도해 주세요.'
+  if (error.code === 'DEMO_ACCOUNT_PROTECTED') return '시연 계정은 비밀번호·이메일 변경과 회원 탈퇴가 제한돼요.'
   if (error.code === 'SIGNUP_LOGIN_REQUIRED') return '가입 결과를 확인하지 못했어요. 재가입하지 말고 이메일로 로그인해 주세요.'
   if (error.code === 'INVALID_CREDENTIALS') return '이메일 또는 비밀번호를 확인해 주세요.'
   if (error.code === 'EMAIL_ALREADY_EXISTS') return '이미 가입한 이메일이에요. 로그인해 주세요.'

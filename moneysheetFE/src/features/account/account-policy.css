@@ -1,0 +1,5 @@
+.account-policy-notice { margin: 12px 0; padding: 14px 16px; border-radius: 16px; background: var(--surface-muted, var(--surface)); color: var(--text); font-size: .9rem; line-height: 1.6; white-space: normal; overflow-wrap: anywhere; }
+.account-policy-notice strong { display: block; font-weight: 700; }
+.account-policy-notice p { margin: 0; }
+.account-policy-notice button { margin-top: 8px; width: auto; }
+.my-account-menu .account-policy-notice { margin: 0 8px 8px; padding: 10px 12px; font-size: .82rem; }

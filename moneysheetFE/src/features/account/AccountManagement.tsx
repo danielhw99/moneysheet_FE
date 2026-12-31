@@ -1,3 +1,5 @@
+import {useAccountPolicy,type AccountPolicyState} from './useAccountPolicy'
+import AccountPolicyNotice from './AccountPolicyNotice'
 import ClearableInput from '../../components/ClearableInput'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Icon from '../../components/Icon'
@@ -11,22 +13,26 @@ const accountError = (error: unknown) => error instanceof ApiError && error.code
 
 export default function AccountManagement({deletionOnly=false,onClose=()=>{},onEmailChange=()=>{}}:{deletionOnly?:boolean;onClose?:()=>void;onEmailChange?:()=>void}={}) {
   const auth = useAuth()
+  const policy=useAccountPolicy()
   const [passwordEnabled,setPasswordEnabled]=useState<boolean|null>(null)
   const [dialog, setDialog] = useState<'password' | 'deletion' | null>(deletionOnly?'deletion':null)
   const receivePasswordEnabled=useCallback((value:boolean|null)=>{setPasswordEnabled(value);if(deletionOnly)setDialog(value===true?'deletion':null);else if(value!==true)setDialog(null)},[deletionOnly])
+  useEffect(()=>{if(policy.protectedAccount||policy.error)setDialog(null)},[policy.protectedAccount,policy.error])
   if(deletionOnly)return <div className="account-deletion-flow">
-    <GoogleAccountPanel onPasswordEnabled={receivePasswordEnabled} deletionOnly onClose={onClose}/>
-    {passwordEnabled&&dialog==='deletion'&&<AccountDialog mode="deletion" close={onClose}/>}
+    <AccountPolicyNotice policy={policy}/>
+    {policy.allowed&&!policy.loading&&<GoogleAccountPanel onPasswordEnabled={receivePasswordEnabled} deletionOnly onClose={onClose}/>}
+    {passwordEnabled&&policy.allowed&&dialog==='deletion'&&<AccountDialog mode="deletion" close={onClose} policy={policy}/>}
   </div>
   return <div className="settings-form account-settings-list">
-    <button type="button" className="account-method-row account-email-summary" disabled={auth.busy} onClick={onEmailChange}><span>이메일 주소 변경</span><span className="account-method-value">{auth.profile?.email ?? ''}</span><Icon name="chevron"/></button>
-    {passwordEnabled&&<button type="button" className="account-method-row" disabled={auth.busy} onClick={()=>setDialog('password')}><span>비밀번호 변경</span><Icon name="chevron"/></button>}
+    <AccountPolicyNotice policy={policy}/>
+    <button type="button" className="account-method-row account-email-summary" disabled={auth.busy||policy.loading||!policy.allowed} onClick={onEmailChange}><span>이메일 주소 변경</span><span className="account-method-value">{auth.profile?.email ?? ''}</span><Icon name="chevron"/></button>
+    {passwordEnabled&&<button type="button" className="account-method-row" disabled={auth.busy||policy.loading||!policy.allowed} onClick={()=>setDialog('password')}><span>비밀번호 변경</span><Icon name="chevron"/></button>}
     <GoogleAccountPanel onPasswordEnabled={receivePasswordEnabled}/>
-    {passwordEnabled&&(dialog==='password'||dialog==='deletion') && <AccountDialog mode={dialog} close={() => setDialog(null)} />}
+    {passwordEnabled&&policy.allowed&&(dialog==='password'||dialog==='deletion') && <AccountDialog mode={dialog} close={() => setDialog(null)} policy={policy} />}
   </div>
 }
 
-function AccountDialog({ mode, close }: { mode: 'password' | 'deletion'; close: () => void }) {
+function AccountDialog({ mode, close, policy }: { mode: 'password' | 'deletion'; close: () => void; policy:AccountPolicyState }) {
   const auth = useAuth()
   const element = useRef<HTMLDialogElement>(null)
   const saving = useRef(false)
@@ -45,10 +51,10 @@ function AccountDialog({ mode, close }: { mode: 'password' | 'deletion'; close: 
     ? length(newPassword) >= 10 && length(newPassword) <= 20 && newPassword === confirmation : true)
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
-    if (!valid || auth.busy || saving.current) return
+    if (!valid || auth.busy || policy.loading || !policy.allowed || saving.current) return
     saving.current = true; setFailure('')
     try { if (isPassword) await auth.changePassword({ currentPassword, newPassword }); else await auth.deleteAccount({ currentPassword }) }
-    catch (error) { setFailure(accountError(error)) }
+    catch (error) { policy.handleError(error);setFailure(accountError(error)) }
     finally { saving.current = false }
   }
   return <dialog ref={element} className="guide-dialog account-dialog" aria-labelledby="account-dialog-title" aria-describedby="account-dialog-description" onCancel={event => { event.preventDefault(); if (!auth.busy) close() }}>
@@ -63,7 +69,7 @@ function AccountDialog({ mode, close }: { mode: 'password' | 'deletion'; close: 
         {confirmation && newPassword !== confirmation && <p className="field-error">새 비밀번호가 일치하지 않아요.</p>}
       </> : null}
       {failure && <p role="alert" className="field-error">{failure}</p>}
-      <div className="google-deletion-actions"><button type="submit" className={`primary-button ${isPassword ? '' : 'feedback-dialog-danger'}`} disabled={!valid || auth.busy}>{isPassword ? '비밀번호 변경하기' : '회원 탈퇴'}</button>
+      <div className="google-deletion-actions"><button type="submit" className={`primary-button ${isPassword ? '' : 'feedback-dialog-danger'}`} disabled={!valid || auth.busy || policy.loading || !policy.allowed}>{isPassword ? '비밀번호 변경하기' : '회원 탈퇴'}</button>
       <button type="button" className="secondary-button" disabled={auth.busy} onClick={close}>취소</button></div>
     </form>
   </dialog>

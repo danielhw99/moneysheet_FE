@@ -1,3 +1,5 @@
+import {useAccountPolicy} from './useAccountPolicy'
+import AccountPolicyNotice from './AccountPolicyNotice'
 
 import {useEffect,useId,useRef,useState} from 'react'
 import {authErrorMessage,useAuth} from '../auth/AuthProvider'
@@ -6,6 +8,7 @@ import FeedbackDialog from '../../components/FeedbackDialog'
 
 export default function MyAccountMenu(){
  const auth=useAuth(),[open,setOpen]=useState(false),[deletionOwner,setDeletionOwner]=useState<string|null>(null)
+ const policy=useAccountPolicy()
  const deleting=deletionOwner!==null
  const host=useRef<HTMLDivElement>(null),trigger=useRef<HTMLButtonElement>(null),id=useId()
  const [confirmLogout,setConfirmLogout]=useState<'current'|'all'|null>(null)
@@ -23,7 +26,7 @@ export default function MyAccountMenu(){
   if(wasDeleting.current&&!deleting)trigger.current?.focus()
   wasDeleting.current=deleting
  },[deleting])
- const openMenu=()=>{setDeletionOwner(null);setOpen(true)}
+ const openMenu=()=>{setDeletionOwner(null);setOpen(true);void policy.refresh()}
  const close=()=>{setOpen(false);trigger.current?.focus()}
  useEffect(()=>{
   if(!open)return
@@ -49,22 +52,24 @@ export default function MyAccountMenu(){
   }}>
    <button type="button" role="menuitem" disabled={auth.busy} onClick={()=>{close();setCheckSession(false);setConfirmLogout('current')}}>로그아웃</button>
    <button type="button" role="menuitem" disabled={auth.busy} onClick={()=>{close();setCheckSession(false);setLogoutOwner(auth.profile?.id??null);setConfirmLogout('all')}}>모든 기기에서 로그아웃</button>
-   <button type="button" role="menuitem" className="account-delete" disabled={auth.busy} onClick={()=>{setOpen(false);setDeletionOwner(auth.profile?.id??null)}}>탈퇴 및 계정 삭제</button>
+   <button type="button" role="menuitem" className="account-delete" aria-describedby={policy.error||policy.protectedAccount?id+'-policy':undefined} disabled={auth.busy||policy.loading||!policy.allowed} onClick={()=>{setOpen(false);setDeletionOwner(auth.profile?.id??null)}}>탈퇴 및 계정 삭제</button>
+   <div role="none"><AccountPolicyNotice policy={policy} id={id+'-policy'} menu/></div>
   </div>}
   <FeedbackDialog open={confirmLogout!==null} mode="confirm" title={confirmLogout==='all'?'모든 기기에서 로그아웃 하시겠습니까?':'정말로 로그아웃 하시겠습니까?'} description={confirmLogout==='all'?'현재 기기를 포함한 모든 기기에서 로그아웃됩니다.':''} cancelLabel="취소" confirmLabel={confirmLogout==='all'?'모든 기기 로그아웃':'로그아웃'} confirmDisabled={auth.busy||(confirmLogout==='all'&&logoutOwner!==auth.profile?.id)} fallbackFocusRef={trigger} onClose={()=>setConfirmLogout(null)} onConfirm={logout}>
    {checkSession&&<button type="button" className="secondary-button" disabled={auth.busy} onClick={auth.retry}>로그인 상태 다시 확인</button>}
   </FeedbackDialog>
   <FeedbackDialog open={deleting} mode="confirm" title="회원 탈퇴" description="탈퇴하시겠습니까?"
    danger confirmLabel="회원 탈퇴" cancelLabel="취소" fallbackFocusRef={trigger}
-   confirmDisabled={auth.busy||deletionOwner!==auth.profile?.id}
+   confirmDisabled={auth.busy||policy.loading||!policy.allowed||deletionOwner!==auth.profile?.id}
    onClose={()=>setDeletionOwner(null)}
    onConfirm={async()=>{
-    if(!deletionOwner||deletionOwner!==auth.profile?.id)return
+    if(!deletionOwner||deletionOwner!==auth.profile?.id||policy.loading||!policy.allowed)return
     try{await auth.deleteAccount({expectedUserId:deletionOwner})}
     catch(error){
+     policy.handleError(error)
      if(error instanceof ApiError&&error.status===409)throw new Error('계정이 변경됐어요. 새로고침 후 확인해 주세요.')
      throw new Error(authErrorMessage(error))
     }
-   }}/>
+   }}><AccountPolicyNotice policy={policy}/></FeedbackDialog>
  </div>
 }
