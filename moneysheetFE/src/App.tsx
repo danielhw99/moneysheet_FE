@@ -44,7 +44,7 @@ function Screens() {
   const [setupReturnMonth,setSetupReturnMonth]=useState<string|null>(null)
   const [patchVersion,setPatchVersion]=useState<string|undefined>()
   const [patchOrigin,setPatchOrigin]=useState<Screen>('app-version')
-  const [recordOrigin, setRecordOrigin] = useState<'home' | 'daily'>('daily')
+  const [recordOrigin, setRecordOrigin] = useState<'home' | 'daily' | 'daily-panel'>('daily')
   const [recordEntry, setRecordEntry] = useState<RecordEntry | undefined>()
   const [recordDate, setRecordDate] = useState(() => localDateValue(new Date()))
   const [budgetLocks, setBudgetLocks] = useState<Record<string, boolean>>({})
@@ -66,7 +66,7 @@ function Screens() {
   const openRecord = (kind: DailyRecordKind, entry: RecordEntry) => {
     if (pending) return
     viaTab.current=false
-    setRecordOrigin(desktop && screen === 'home' ? 'home' : 'daily')
+    setRecordOrigin(!desktop ? 'daily' : screen === 'home' ? 'home' : 'daily-panel')
     setRecordEntry(entry)
     setScreen(kind)
   }
@@ -80,6 +80,8 @@ function Screens() {
   const setupNotice = <><p className="notice">이 월에는 완료된 예산이 없어요. 이번 달 예산을 먼저 설정해 주세요.</p><button className="primary-button" onClick={() => { changeDate(localDateValue(new Date())); go('basic') }}>이번 달 예산 설정</button></>
   const basic = <BasicBudget key={month} onCancelSetup={()=>{setSetupReturnMonth(month);go('monthly')}} go={go} month={month} locked={budgetLocks[month] ?? true} setLocked={locked => setBudgetLocks(previous => ({ ...previous, [month]: locked }))} />
   const business = !['my','account','profile','profile-photo','settings','display-settings','service-terms','app-version','patch-notes','living-budget-settings','categories','fixed-categories','transaction-categories','payment-methods','analysis'].includes(screen)
+  const panelOpen = !!recordEntry && recordOrigin === 'daily-panel'
+  const daily = (editor?: React.ReactNode) => <Daily showNavigation={false} desktop={desktop} editor={editor} key={recordDate} go={go} date={recordDate} changeDate={changeDate} openRecord={openRecord} openPatchNotes={openPatchNotes} />
   let view: React.ReactNode, ownNavigation = false
   if (screen === 'my') { view = <My go={go} showNavigation={false} reserveNavigationSpace />; ownNavigation = true }
   else if (screen === 'account' || screen === 'settings' || screen === 'display-settings' || screen === 'service-terms' || screen === 'app-version') view = <SimpleSettings type={screen} go={go} busy={pending || auth.busy} accountMenu={<MyAccountMenu/>}/>
@@ -107,9 +109,13 @@ function Screens() {
   }
   else if (screen === 'basic') view = basic
   else if (screen === 'home') { view = <Home desktop={desktop} showNavigation={false} go={go} month={month} changeMonth={changeMonth} selectedDate={recordDate} selectDate={changeDate} openRecord={openRecord} openPatchNotes={openPatchNotes} />; ownNavigation = true }
-  else if (screen === 'daily') { view = <Daily showNavigation={false} key={recordDate} go={go} date={recordDate} changeDate={changeDate} openRecord={openRecord} openPatchNotes={openPatchNotes} />; ownNavigation = true }
+  else if (screen === 'daily') { view = daily(); ownNavigation = true }
   else if (screen === 'monthly') { view = <Monthly showNavigation={false} go={go} month={month} changeMonth={changeMonth} />; ownNavigation = true }
-  else if (screen === 'transactions' || screen === 'memos' || screen === 'fixed-pay' || screen === 'income' || screen === 'extra') view = <RecordList key={`${screen}:${recordDate}:${recordEntry === 'new' ? 'new' : recordEntry?.id ?? 'list'}`} kind={screen} go={go} date={recordDate} changeDate={changeDate} initialEntry={recordEntry} onCloseEntry={() => go(recordOrigin)} />
+  else if (screen === 'transactions' || screen === 'memos' || screen === 'fixed-pay' || screen === 'income' || screen === 'extra') {
+    const records = <RecordList inPanel={panelOpen} key={`${screen}:${recordDate}:${recordEntry === 'new' ? 'new' : recordEntry?.id ?? 'list'}`} kind={screen} go={go} date={recordDate} changeDate={changeDate} initialEntry={recordEntry} onCloseEntry={() => go(recordOrigin === 'home' ? 'home' : 'daily')} />
+    view = panelOpen ? daily(records) : records
+    ownNavigation = panelOpen
+  }
   const navScreen = guide?.guideOpen ? 'monthly'
     : screen==='patch-notes' ? (['home','daily','monthly'].includes(patchOrigin)?patchOrigin:'my')
     : ['my', 'profile', 'profile-photo', 'account', 'settings', 'display-settings', 'service-terms', 'app-version', 'patch-notes'].includes(screen) ? 'my'
@@ -118,7 +124,7 @@ function Screens() {
   const settings = <AppSettings key={`settings-${screen}`} inSidebar={desktop} disabled={pending || auth.busy} openGuide={() => guide?.openManual()} openCategories={() => go('categories')} openPaymentMethods={() => go('payment-methods')} openLivingBudget={() => go('living-budget-settings')} openFixed={() => go('basic')} />
   return <BackNavigation root={screen === 'home'} busy={pending || auth.busy} onHome={() => go('home')}><div className="prototype"><div className={`phone-frame signed-in-frame${desktop ? ' desktop-frame' : ''}`}>
     {desktop
-      ? <DesktopNav screen={screen} section={recordEntry ? recordOrigin : navScreen} go={go} settings={settings} disabled={pending || auth.busy} />
+      ? <DesktopNav screen={screen} section={recordEntry && recordOrigin === 'home' ? 'home' : navScreen} go={go} settings={settings} disabled={pending || auth.busy} />
       : !['my','account','settings','display-settings','service-terms','app-version','profile'].includes(screen) && settings}
     {auth.notice && <p className="session-note" role="status">{auth.notice}</p>}
     <div ref={transitionRef} className={`workspace-content ${ownNavigation ? '' : 'with-workspace-nav'}`}>{view}{!desktop && <BottomNav screen={navScreen} go={go} />}</div>

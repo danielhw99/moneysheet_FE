@@ -1,3 +1,4 @@
+import { DailySideLists, DesktopLedger } from './DesktopJournal'
 import PromotionCarousel from '../promotions/PromotionCarousel'
 import { useHorizontalSwipe, activateSwipeArrow } from '../../hooks/useHorizontalSwipe'
 import { useUnsavedChanges } from '../../navigation/BackNavigation'
@@ -26,10 +27,21 @@ function readBalanceCollapsed() {
   }
 }
 
-export default function Daily({ go, date, changeDate, openRecord, openPatchNotes, showNavigation = true }: { go: (s: Screen) => void; date: string; changeDate?: (date: string) => void; showNavigation?: boolean; openPatchNotes?: (version:string)=>void; openRecord?: (kind: DailyRecordKind, entry: RecordEntry) => void }) {
+type DailyProps = {
+  go: (screen: Screen) => void
+  date: string
+  changeDate?: (date: string) => void
+  openRecord?: (kind: DailyRecordKind, entry: RecordEntry) => void
+  openPatchNotes?: (version: string) => void
+  showNavigation?: boolean
+  desktop?: boolean
+  editor?: React.ReactNode
+}
+
+export default function Daily({ go, date, changeDate, openRecord, openPatchNotes, showNavigation = true, desktop = false, editor }: DailyProps) {
   const bannerFallback=useRef<HTMLElement>(null)
   const { pending, mutate, notifyRecordSave } = useDataAccess()
-  const swipe = useHorizontalSwipe({ disabled: pending, onSwipe: activateSwipeArrow })
+  const swipe = useHorizontalSwipe({ disabled: pending || !!editor, onSwipe: activateSwipeArrow })
   const query = useDataQuery(`daily:${date}`, api => api.getDaily(date))
   const [actionError, setActionError] = useState('')
   const [balanceCollapsed, setBalanceCollapsed] = useState(readBalanceCollapsed)
@@ -67,22 +79,31 @@ export default function Daily({ go, date, changeDate, openRecord, openPatchNotes
     const next = adjacentDate(offset)
     if (!pending && next.slice(0, 7) <= currentMonth()) changeDate?.(next)
   }
-  const dateHeader = <><Header title="Daily" onBack={() => go('home')} /><div className="date-strip">
-    <button type="button" disabled={pending || !changeDate} aria-label="이전 날짜" data-swipe-move="-1" onClick={() => moveDate(-1)}><Icon name="back" size={17} /></button>
+  const dateHeader = <><Header title="Daily" onBack={editor ? undefined : () => go('home')} /><div className="date-strip">
+    <button type="button" disabled={!!editor || pending || !changeDate} aria-label="이전 날짜" data-swipe-move="-1" onClick={() => moveDate(-1)}><Icon name="back" size={17} /></button>
     <strong>{new Date(date + 'T12:00:00').toLocaleDateString('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'long' })}</strong>
-    <button type="button" className="flip" disabled={pending || !changeDate || adjacentDate(1).slice(0, 7) > currentMonth()} aria-label="다음 날짜" data-swipe-move="1" onClick={() => moveDate(1)}><Icon name="back" size={17} /></button>
+    <button type="button" className="flip" disabled={!!editor || pending || !changeDate || adjacentDate(1).slice(0, 7) > currentMonth()} aria-label="다음 날짜" data-swipe-move="1" onClick={() => moveDate(1)}><Icon name="back" size={17} /></button>
+    {desktop && <button type="button" className="jump-today" disabled={!!editor || pending || !changeDate} onClick={() => changeDate?.(localDateValue(new Date()))}>오늘</button>}
   </div></>
   const summaryBlocked = query.loading || !!query.error || !summary
   const dayTransactions = summary?.transactions ?? [], activeMemos = summary?.activeMemos ?? [], dayPayments = summary?.payments ?? []
+  const journal = { summary: summaryBlocked ? undefined : summary, disabled: pending || summaryBlocked || !!editor, go, open, paymentLabel }
+  const remaining = livingBudgetSettings.loading || livingBudgetSettings.error ? undefined : livingBudgetSettings.data?.items.reduce((sum, item) => sum + item.remaining, 0)
+  const promotion = <PromotionCarousel fallbackFocusRef={bannerFallback} placement="daily" disabled={pending} onOpenSettings={()=>go('display-settings')} onOpenRelease={openPatchNotes ?? (()=>go('patch-notes'))}/>
   const transactionsNet = dayTransactions.reduce((sum, item) => sum + recordValue(item), 0)
   return (
-    <main ref={bannerFallback} tabIndex={-1} className="app-shell">
-      <section className="screen-content daily-content swipe-surface" {...swipe}>
-        {dateHeader}
+    <main ref={bannerFallback} tabIndex={-1} className="app-shell daily-shell">
+      <section hidden={!!editor && !desktop} className="screen-content daily-content swipe-surface" {...swipe}>
+        {desktop ? <div className="journal-header">
+          {dateHeader}
+          <button type="button" className="journal-add" disabled={journal.disabled} onClick={() => open('transactions', 'new')}><Icon name="plus" size={18}/>내역 추가</button>
+        </div> : dateHeader}
         <QueryStatus {...query} quietLoading />
         <QueryStatus loading={false} error={livingBudgetSettings.error} retry={livingBudgetSettings.retry} />
+        {desktop && paymentMethods.error && <QueryStatus {...paymentMethods}/>}
         {actionError && <p className="query-status" role="alert">{actionError}</p>}
-        <section className={`balance-card${balanceCollapsed ? ' collapsed' : ''}`}>
+        <div className="journal-summary">
+        <section inert={!!editor} className={`balance-card${balanceCollapsed ? ' collapsed' : ''}`}>
           <div className="main-balance">
             <span>{balanceCollapsed ? '신용카드 사용' : '계산 잔액'}</span>
             <div className="main-balance-actions">
@@ -104,13 +125,16 @@ export default function Daily({ go, date, changeDate, openRecord, openPatchNotes
           </div>
         </section>
         <section className="budget-pair">
-          <div><span>오늘 여유비</span><strong>{summaryBlocked ? '—' : `${won(summary.freeBalance)}원`}</strong></div>
+          <div><span>{desktop ? '여유비' : '오늘 여유비'}</span><strong>{summaryBlocked ? '—' : `${won(summary.freeBalance)}원`}</strong></div>
           {livingBudgetSettings.loading
             ? <div><span role="status">생활 예산 설정 확인 중…</span></div>
             : livingBudgetSettings.error ? <div><span>생활 예산 설정 확인 실패</span></div>
-            : livingBudgetSettings.data && <div><span>오늘 생활 예산</span><strong>{summaryBlocked ? '—' : `${won(summary.livingBudgetAmount)}원`}</strong></div>}
+            : livingBudgetSettings.data && <div><span>{desktop ? '생활 예산' : '오늘 생활 예산'}</span><strong>{summaryBlocked ? '—' : `${won(summary.livingBudgetAmount)}원`}</strong></div>}
         </section>
+        </div>
         {!summaryBlocked&&date<summary.livingBudgetStartDate&&<p className="form-help">생활 예산 시작일({summary.livingBudgetStartDate}) 이전이라 오늘 생활 예산은 0원이에요. 내역·메모·실제 잔액은 기록할 수 있어요.</p>}
+        {/* Keep filters while an open pane temporarily occupies a narrow window. */}
+        {desktop || editor ? <DesktopLedger {...journal}/> : <>
         <div className="split-panels">
           <MiniList title="내역" tone="transactions" onOpen={() => go('transactions')} addLabel="내역 추가" addDisabled={summaryBlocked || pending} onAdd={() => open('transactions', 'new')}
             summary={<span className="panel-heading-total"><span>총 금액</span><strong data-testid="daily-transactions-total" className={!summaryBlocked && transactionsNet !== 0 ? (transactionsNet > 0 ? 'amount-income' : 'amount-expense') : undefined}>{summaryBlocked ? '—' : signedWon(transactionsNet)}</strong></span>}>
@@ -122,15 +146,19 @@ export default function Daily({ go, date, changeDate, openRecord, openPatchNotes
           </MiniList>
         </div>
         <div className="daily-fixed-area"><section className="fixed-panel" data-tone="fixed">
-          <button className="panel-heading" onClick={() => go('fixed-pay')}><strong>고정지출</strong><span className="fixed-heading-summary"><small>고정비 잔액 <b data-testid="monthly-fixed-remaining">{livingBudgetSettings.loading || livingBudgetSettings.error || !livingBudgetSettings.data ? '—' : `${won(livingBudgetSettings.data.items.reduce((sum, item) => sum + item.remaining, 0))}원`}</b></small><Icon name="chevron" size={17} /></span></button>
+          <button className="panel-heading" onClick={() => go('fixed-pay')}><strong>고정지출</strong><span className="fixed-heading-summary"><small>고정비 잔액 <b data-testid="monthly-fixed-remaining">{remaining === undefined ? '—' : won(remaining) + '원'}</b></small><Icon name="chevron" size={17} /></span></button>
           <div className="fixed-scroll">
             {paymentMethods.error && <QueryStatus loading={false} error={paymentMethods.error} retry={paymentMethods.retry} />}
             {!summaryBlocked && dayPayments.length === 0 && <p className="record-empty">해당 날짜의 지급 기록이 없습니다.</p>}
             {dayPayments.map(payment => <button className="fixed-row" key={payment.record.id} onClick={() => open('fixed-pay', { id: payment.record.id })}><span><b>{payment.itemName}</b><small className={payment.complete ? 'complete' : ''}>{payment.complete ? '지급 완료' : `잔여 ${won(payment.remaining)}원`} · {paymentLabel(payment.record.paymentMethodId)}</small></span><strong className="amount-expense">{won(payment.record.amount)}원</strong></button>)}
           </div>
           <button type="button" className="panel-add secondary-button" disabled={summaryBlocked || pending} onClick={() => open('fixed-pay', 'new')}><Icon name="plus" size={16} />지급 기록</button>
-        </section><PromotionCarousel fallbackFocusRef={bannerFallback} placement="daily" disabled={pending} onOpenSettings={()=>go('display-settings')} onOpenRelease={openPatchNotes ?? (()=>go('patch-notes'))}/></div>
+        </section>{promotion}</div>
+        </>}
       </section>
+      {editor ?? (desktop && <DailySideLists {...journal} complete={toggleMemo} remaining={remaining}>
+        {promotion}
+      </DailySideLists>)}
       {showNavigation && <BottomNav screen="daily" go={go} />}
     </main>
   )
