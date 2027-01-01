@@ -25,7 +25,11 @@ test('banner swipe stays inside home, opens installation help and hides after in
  await page.waitForTimeout(460)
  const supported=await page.evaluate(()=> 'BeforeInstallPromptEvent' in window || 'onbeforeinstallprompt' in window)
  if(supported){
-  await expect(region.getByRole('button',{name:'Moneysheet 다운로드 (설치 준비 중)'})).toBeDisabled()
+  await expect(region.getByRole('button',{name:'Moneysheet 다운로드 (설치 방법 보기)'})).toBeEnabled()
+  await region.getByRole('button',{name:'Moneysheet 다운로드 (설치 방법 보기)'}).tap()
+  const help=page.getByRole('alertdialog',{name:'머니시트를 홈 화면에 추가해 보세요'})
+  await expect(help).toContainText('브라우저 메뉴(⋮)')
+  await help.getByRole('button',{name:'확인',exact:true}).tap()
   await page.evaluate(()=>{
    (window as unknown as {installCalls:number}).installCalls=0
    const event=new Event('beforeinstallprompt',{cancelable:true})
@@ -161,12 +165,12 @@ test('download banners keep two title lines and an install image inside compact 
   await expect(region).toBeVisible()
   await region.press('ArrowRight')
   const supported=await page.evaluate(()=> 'BeforeInstallPromptEvent' in window || 'onbeforeinstallprompt' in window)
-  const banner=region.getByRole('button',{name:supported?'Moneysheet 다운로드 (설치 준비 중)':'Moneysheet Download 설치',exact:true})
+  const banner=region.getByRole('button',{name:supported?'Moneysheet 다운로드 (설치 방법 보기)':'Moneysheet Download 설치',exact:true})
   await expect(banner).toBeVisible()
   await expect(region.locator('.promo-track')).toHaveCSS('transition-property','none')
   const lines=banner.locator('.promo-install-title > span')
-  await expect(lines).toHaveText(['Moneysheet',supported?'설치 준비 중':'Download'])
-  if(supported)await expect(banner).toBeDisabled()
+  await expect(lines).toHaveText(['Moneysheet',supported?'설치 안내':'Download'])
+  await expect(banner).toBeEnabled()
   const first=(await lines.nth(0).boundingBox())!,second=(await lines.nth(1).boundingBox())!
   expect(second.y).toBeGreaterThan(first.y)
   expect(Math.abs(second.x-first.x)).toBeLessThan(1)

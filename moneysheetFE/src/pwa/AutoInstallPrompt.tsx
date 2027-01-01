@@ -2,7 +2,7 @@ import { createContext, useCallback, useMemo, useContext, useEffect, useRef, use
 import FeedbackDialog from '../components/FeedbackDialog'
 
 export const INSTALL_LABEL='Moneysheet 다운로드 (설치)'
-export const INSTALL_WAITING_LABEL='Moneysheet 다운로드 (설치 준비 중)'
+export const INSTALL_WAITING_LABEL='Moneysheet 다운로드 (설치 방법 보기)'
 
 export function mobileInstallPlatform(): 'ios'|'android'|null {
  const ua=navigator.userAgent
@@ -47,7 +47,7 @@ export function InstallPromptProvider({children}:{children:ReactNode}) {
  const install=useCallback(async()=>{
   if(!eligible||working.current||completed.current)return false
   const pending=available.current
-  if(!pending){if(!supported||manualRequired)setManualOpen(true);return false}
+  if(!pending){setManualOpen(true);return false}
   working.current=true;setInstalling(true);setManualRequired(false);available.current=null;setEvent(null)
   if(window.__moneysheetInstall?.event===pending)window.__moneysheetInstall.event=null
   try {await pending.prompt();return true}
