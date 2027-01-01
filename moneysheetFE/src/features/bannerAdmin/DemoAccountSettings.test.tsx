@@ -113,12 +113,25 @@ it('ignores completion after unmount',async()=>{
  expect(props.onDenied).not.toHaveBeenCalled()
 })
 
-it('disables restore without a saved baseline including legacy server responses',async()=>{
+it('disables capture and restore on legacy server responses while keeping the policy switch usable',async()=>{
  const props=setup();props.api.read.mockResolvedValue({...account,baselineSaved:undefined})
  render(<DemoAccountSettings {...props}/>)
  expect(await screen.findByRole('button',{name:'기준 상태로 복원'})).toBeDisabled()
- expect(screen.getByRole('button',{name:'현재 상태 저장'})).toBeEnabled()
+ expect(screen.getByRole('button',{name:'현재 상태 저장'})).toBeDisabled()
+ expect(screen.getByText('현재 연결에서는 시연 데이터 저장·복원을 사용할 수 없습니다.')).toBeVisible()
+ expect(screen.getByRole('switch')).toBeEnabled()
+ fireEvent.click(screen.getByRole('button',{name:'현재 상태 저장'}))
+ fireEvent.click(screen.getByRole('button',{name:'기준 상태로 복원'}))
+ expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+ expect(props.api.capture).not.toHaveBeenCalled()
  expect(props.api.reset).not.toHaveBeenCalled()
+})
+it('allows initial capture but disables restore when the server reports no saved baseline',async()=>{
+ const props=setup();props.api.read.mockResolvedValue({...account,baselineSaved:false})
+ render(<DemoAccountSettings {...props}/>)
+ expect(await screen.findByRole('button',{name:'기준 상태로 복원'})).toBeDisabled()
+ expect(screen.getByRole('button',{name:'현재 상태 저장'})).toBeEnabled()
+ expect(screen.getByText('저장된 기준 상태가 없습니다. 먼저 현재 상태를 저장해 주세요.')).toBeVisible()
 })
 it('confirms baseline replacement and stores once with the displayed owner and revision',async()=>{
  const props=setup();let finish!:(value:typeof account)=>void

@@ -34,6 +34,7 @@ export default function DemoAccountSettings({api,onDenied,onBusy}:{api:DemoAdmin
  const save=async(operation:'toggle'|'reset'|'capture'='toggle')=>{
   const target=operation==='toggle'?account:confirmation
   if(!active.current||!account||!target||working.current)return
+  if(operation!=='toggle'&&(account.baselineSaved===undefined||target.baselineSaved===undefined))return
   if(target.userId!==account.userId||target.revision!==account.revision){
    setConfirmation(null);setAccount(null);setFailure('대상 계정이 변경됐어요. 다시 조회해 주세요.');return
   }
@@ -65,8 +66,8 @@ export default function DemoAccountSettings({api,onDenied,onBusy}:{api:DemoAdmin
    <label className="admin-demo-switch"><span><strong>계정 변경 허용</strong><span>{account.changesAllowed?'ON · 계정 변경을 허용합니다.':'OFF · 계정 변경을 차단합니다.'}</span></span><input type="checkbox" role="switch" aria-label="계정 변경 허용" checked={account.changesAllowed} disabled={busy} onChange={()=>void save()}/></label>
    <p>비밀번호 변경·재설정, 이메일 변경, 회원 탈퇴에 적용됩니다. 로그인과 가계부 사용은 유지됩니다.</p>
    <section className="admin-demo-reset"><h2>시연 데이터</h2>
-    <p>{account.baselineSaved?'저장된 기준 상태가 있습니다.':'저장된 기준 상태가 없습니다. 먼저 현재 상태를 저장해 주세요.'}</p>
-    <button ref={captureFocus} disabled={busy} onClick={()=>{setConfirmationMode('capture');setConfirmation(account)}}>현재 상태 저장</button>
+    <p>{account.baselineSaved===undefined?'현재 연결에서는 시연 데이터 저장·복원을 사용할 수 없습니다.':account.baselineSaved?'저장된 기준 상태가 있습니다.':'저장된 기준 상태가 없습니다. 먼저 현재 상태를 저장해 주세요.'}</p>
+    <button ref={captureFocus} disabled={busy||account.baselineSaved===undefined} onClick={()=>{setConfirmationMode('capture');setConfirmation(account)}}>현재 상태 저장</button>
     <p>예산·기록·카테고리·결제수단을 저장한 시점으로 되돌립니다.</p>
     <button ref={actionFocus} className="admin-danger" disabled={busy||account.baselineSaved!==true} onClick={()=>{setConfirmationMode('reset');setConfirmation(account)}}>기준 상태로 복원</button>
    </section></>}
