@@ -305,7 +305,7 @@
 
 .screen-content.home-content { overflow-y: auto; scrollbar-gutter: stable both-edges; }
 .home-content .month-picker { padding-inline: 0; white-space: nowrap; font-size: calc(clamp(16px, 4.5vw, 18px) + var(--font-size-adjustment, 0px)); }
-.signed-in-frame:has(.app-settings-dock) .home-content .month-head { padding-inline: 44px; gap: 4px; }
+.signed-in-frame:has(> .app-settings-dock) .home-content .month-head { padding-inline: 44px; gap: 4px; }
 .screen-content.home-content.with-quick-add { padding-bottom: 94px; }
 .home-quick-add { position: absolute; right: 16px; bottom: 84px; z-index: 6; }
 .home-quick-trigger { width: 52px; height: 52px; border: 0; border-radius: 50%; background: var(--primary-dark); color: var(--background); display: grid; place-items: center; box-shadow: 0 4px 14px var(--elevation-shadow, rgba(21, 42, 31, .2)); cursor: pointer; }
@@ -394,10 +394,10 @@
 .app-settings-dock { position: absolute; top: var(--safe-area-top); right: var(--safe-area-right); width: 56px; height: 0; z-index: 10; }
 .app-settings-trigger { position: absolute; top: 7px; right: 8px; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 1px solid var(--divider); border-radius: 50%; background: var(--background); box-shadow: 0 2px 8px var(--elevation-shadow, rgb(21 42 31 / 10%)); cursor: pointer; }
 .app-settings-dropdown { position: absolute; top: 55px; right: 8px; width: min(224px, calc(100vw - 48px)); max-height: calc(100dvh - 70px); overflow-y: auto; padding: 6px; border: 1px solid var(--divider); border-radius: var(--radius-md); background: var(--background); box-shadow: 0 8px 24px var(--elevation-shadow, rgb(21 42 31 / 18%)); }
-.signed-in-frame:has(.app-settings-dock) .topbar { padding-right: 56px; }
-.signed-in-frame:has(.app-settings-dock) .daily-content .topbar { padding-right: 0; }
-.signed-in-frame:has(.app-settings-dock) .month-head { padding-inline: 56px; gap: 8px; }
-.signed-in-frame:has(.app-settings-dock) .month-head .icon-button { flex-shrink: 0; }
+.signed-in-frame:has(> .app-settings-dock) .topbar { padding-right: 56px; }
+.signed-in-frame:has(> .app-settings-dock) .daily-content .topbar { padding-right: 0; }
+.signed-in-frame:has(> .app-settings-dock) .month-head { padding-inline: 56px; gap: 8px; }
+.signed-in-frame:has(> .app-settings-dock) .month-head .icon-button { flex-shrink: 0; }
 .app-settings-dropdown button { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; padding: 8px 10px; text-align: left; border: 0; border-radius: var(--radius-sm); background: var(--background); cursor: pointer; font-size: calc(13px + var(--font-size-adjustment, 0px)); }
 .app-settings-dropdown button:hover:not(:disabled) { background: var(--primary-soft); }
 .app-settings-dropdown button:disabled { color: var(--secondary); cursor: default; }
@@ -545,7 +545,7 @@
 .home-calendar-content .day-cell.selected { box-shadow: none; background: var(--tint, #f0f8f3); }
 .home-calendar-content .day-number { align-self: center; }
 .home-calendar-loading { position: absolute; z-index: 2; top: 110px; left: 50%; transform: translateX(-50%); border-radius: var(--radius-sm); background: var(--background); box-shadow: 0 2px 10px #0001; pointer-events: none; }
-.signed-in-frame:has(.app-settings-dock) .home-content .home-month-head, .home-month-head { justify-content: space-between; gap: 4px; padding: 0 56px 0 12px; }
+.signed-in-frame:has(> .app-settings-dock) .home-content .home-month-head, .home-month-head { justify-content: space-between; gap: 4px; padding: 0 56px 0 12px; }
 .home-month-head .home-month-picker { display: inline-flex; flex: 1; min-width: 0; gap: 5px; justify-content: flex-start; padding: 0; font-size: calc(clamp(17px, 5vw, 20px) + var(--font-size-adjustment, 0px)); }
 .home-month-picker > span:first-child { white-space: nowrap; }
 .month-caret { color: var(--muted); font-size: calc(13px + var(--font-size-adjustment, 0px)); }

@@ -4,6 +4,10 @@ export type IconName =
   | 'calendar'
   | 'daily'
   | 'monthly'
+  | 'pie'
+  | 'incoming'
+  | 'outgoing'
+  | 'display'
   | 'user'
   | 'lock'
   | 'unlock'
@@ -25,6 +29,10 @@ export default function Icon({ name, size = 20 }: { name: IconName; size?: numbe
     calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18" /></>,
     daily: <><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v13a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 18.5z" /><path d="M8 8h8M8 12h5M8 16h3" /></>,
     monthly: <><path d="M4 19V9M10 19V5M16 19v-7M22 19H2" /></>,
+    pie: <><path d="M10 3a9 9 0 1 0 11 11H10Z" /><path d="M14 2v8h8a9 9 0 0 0-8-8Z"/></>,
+    incoming: <path d="M18 5 6 17M6 7v10h10" />,
+    outgoing: <path d="M6 17 18 5M8 5h10v10" />,
+    display: <><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8m-4 0v-4"/></>,
     user: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>,
     lock: <><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></>,
     unlock: <><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 7.5-2" /></>,
