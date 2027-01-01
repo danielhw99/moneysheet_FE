@@ -96,7 +96,7 @@ function Screens() {
   else if (business && (!readiness.data || (readiness.error && screen !== 'basic'))) {
     if (screen === 'home') {
       view = <main className="app-shell"><section className="screen-content home-content">
-        <HomeMonthHeader month={month} changeMonth={changeMonth} disabled={pending} />
+        <HomeMonthHeader month={month} changeMonth={changeMonth} disabled={pending} onToday={desktop ? () => changeDate(localDateValue(new Date())) : undefined} />
         {readiness.errorCode === 'BUDGET_NOT_READY' ? <div className="home-readiness">{setupNotice}</div> : <QueryStatus {...readiness} />}
       </section></main>
       ownNavigation = true
@@ -106,7 +106,7 @@ function Screens() {
     </main>
   }
   else if (screen === 'basic') view = basic
-  else if (screen === 'home') { view = <Home showNavigation={false} go={go} month={month} changeMonth={changeMonth} selectedDate={recordDate} selectDate={changeDate} openRecord={openRecord} openPatchNotes={openPatchNotes} />; ownNavigation = true }
+  else if (screen === 'home') { view = <Home desktop={desktop} showNavigation={false} go={go} month={month} changeMonth={changeMonth} selectedDate={recordDate} selectDate={changeDate} openRecord={openRecord} openPatchNotes={openPatchNotes} />; ownNavigation = true }
   else if (screen === 'daily') { view = <Daily showNavigation={false} key={recordDate} go={go} date={recordDate} changeDate={changeDate} openRecord={openRecord} openPatchNotes={openPatchNotes} />; ownNavigation = true }
   else if (screen === 'monthly') { view = <Monthly showNavigation={false} go={go} month={month} changeMonth={changeMonth} />; ownNavigation = true }
   else if (screen === 'transactions' || screen === 'memos' || screen === 'fixed-pay' || screen === 'income' || screen === 'extra') view = <RecordList key={`${screen}:${recordDate}:${recordEntry === 'new' ? 'new' : recordEntry?.id ?? 'list'}`} kind={screen} go={go} date={recordDate} changeDate={changeDate} initialEntry={recordEntry} onCloseEntry={() => go(recordOrigin)} />

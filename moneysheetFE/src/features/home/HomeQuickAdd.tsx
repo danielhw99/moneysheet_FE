@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import Icon from '../../components/Icon'
 import type { DailyRecordKind } from '../../types/navigation'
 
-export default function HomeQuickAdd({ date, disabled, onSelect }: { date: string; disabled: boolean; onSelect: (kind: DailyRecordKind) => void }) {
+export default function HomeQuickAdd({ date, disabled, onSelect, showLabel = false }: { date: string; disabled: boolean; onSelect: (kind: DailyRecordKind) => void; showLabel?: boolean }) {
   const [open, setOpen] = useState(false)
   const container = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -27,7 +27,7 @@ export default function HomeQuickAdd({ date, disabled, onSelect }: { date: strin
     onSelect(kind)
   }
   return <div className="home-quick-add" ref={container}>
-    <button type="button" className="home-quick-trigger" ref={trigger} disabled={disabled} aria-label="빠른 작성" aria-expanded={open && !disabled} aria-controls={open && !disabled ? optionsId : undefined} onClick={() => { if (!disabled) setOpen(value => !value) }}><Icon name="plus" size={24}/></button>
+    <button type="button" className="home-quick-trigger" ref={trigger} disabled={disabled} aria-label="빠른 작성" aria-expanded={open && !disabled} aria-controls={open && !disabled ? optionsId : undefined} onClick={() => { if (!disabled) setOpen(value => !value) }}><Icon name="plus" size={24}/>{showLabel && '빠른 작성'}</button>
     {open && !disabled && <nav id={optionsId} className="home-quick-options" aria-label="빠른 작성 항목">
       <p>{date}에 작성</p>
       <button type="button" onClick={() => choose('transactions')}><Icon name="daily" size={18}/>내역 작성</button>
