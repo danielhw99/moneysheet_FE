@@ -1,0 +1,16 @@
+@media (min-width: 1024px) {
+  .prototype > .phone-frame:not(.signed-in-frame) {
+    max-width: 520px;
+    margin: auto;
+    --frame-height: min(840px, 100dvh - 64px);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-frame);
+  }
+  .prototype:has(> .phone-frame:not(.signed-in-frame)) { display: grid; align-items: center; }
+  .prototype > .phone-frame:has(.auth-start) { max-width: 920px; --frame-height: min(540px, 100dvh - 64px); }
+  .prototype .auth-screen.auth-start { grid-template: minmax(min-content, 1fr) / 1.2fr 1fr; align-items: center; padding: 0; gap: 0; }
+  .prototype .auth-start-brand { height: 100%; background: var(--primary-soft); }
+  .prototype .auth-start .auth-brand { max-width: 400px; }
+  .prototype .auth-start-actions { width: 100%; padding: 48px; gap: 16px; }
+  .prototype .auth-start::after { display: none; }
+}
