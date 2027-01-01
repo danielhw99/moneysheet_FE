@@ -18,7 +18,8 @@ import { createWriteAttempt, type CreateOptions } from '../../data/writeAttempt'
 
 export type RecordContinuation = Pick<RecordDraft, 'date' | 'direction' | 'categoryId' | 'paymentMethodId'>
 
-export default function RecordForm({ kind, item, initialDate, budget, refreshing, continuation, onSave, onDelete, onCancel }: {
+export default function RecordForm({ kind, item, initialDate, budget, refreshing, continuation, onSave, onDelete, onCancel, inPanel = false }: {
+  inPanel?: boolean;
   kind: ListKind; item?: Readonly<MoneyRecord>; initialDate: string; budget: BudgetSummary | null; refreshing: boolean;
   continuation?: RecordContinuation;
   onSave: (draft: RecordDraft, options?: CreateOptions, keepWriting?: boolean) => Promise<void>; onDelete: () => Promise<void>; onCancel: () => void;
@@ -101,6 +102,9 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
     try { await onDelete(); if(kind === 'transactions' || isMemo)notifyRecordDeleted() } catch (error) { if (active.current) setError(errorMessage(error)); throw error }
     finally { working.current = false; if (active.current) setSubmitting(false) }
   }
+  const quickEntry = inPanel && !isFixed
+  const amountField = <label className="field"><span>{amountLabel}</span><div className="money-input"><MoneyInput autoFocus={quickEntry && !continuation} aria-label={amountLabel} value={amount} onValueChange={setAmount} required /></div></label>
+  const titleField = <label className="field"><span>내용</span><ClearableInput ref={contentInput} type="text" lang="ko" inputMode="text" value={title} onChange={event => setTitle(event.target.value)} required onClear={()=>setTitle('')}/></label>
   return <InlineCreationGroup><form autoComplete="off" className="record-form" onSubmit={event => { event.preventDefault(); if(composing.current&&!(event.nativeEvent as SubmitEvent).submitter)return; void submit() }} noValidate
     onCompositionStartCapture={() => { composing.current = true }} onCompositionEndCapture={() => { composing.current = false }}
     onKeyDownCapture={event => {
@@ -113,6 +117,7 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
       <button type="button" data-direction="expense" className={direction === 'expense' ? 'active' : ''} aria-pressed={direction === 'expense'} onClick={() => { setDirection('expense'); if (direction !== 'expense') { setCategoryId(null); setPaymentMethodId(null) } }}>{isMemo ? '임시 출금' : '지출'}</button>
       <button type="button" data-direction="income" className={direction === 'income' ? 'active' : ''} aria-pressed={direction === 'income'} onClick={() => { setDirection('income'); if (direction !== 'income') { setCategoryId(null); setPaymentMethodId(null) } }}>{isMemo ? '임시 입금' : '입금'}</button>
     </div>}
+    {quickEntry && <>{amountField}{titleField}</>}
     <div className="record-date-time">
       <label className="field"><span>날짜</span><input autoComplete="off" type="date" value={date} min={managementMonth + '-01'} max={managementMonth + '-' + daysInMonth(managementMonth)} onChange={event => setDate(event.target.value)} required /></label>
       <div className="field"><span>시간</span><TimePicker value={time} onChange={setTime} disabled={blocked} /></div>
@@ -126,12 +131,12 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
 
     {(kind === 'income' || kind === 'extra') && <PaymentMethodPicker key={`method:${methodDirection}`} direction={methodDirection} value={paymentMethodId} onChange={setPaymentMethodId} legacyUnset={!!item && item.paymentMethodId == null} />}
     {isMemo && <PaymentMethodPicker key={`method:${methodDirection}`} direction={methodDirection} value={paymentMethodId} onChange={setPaymentMethodId} optional legacyUnset={!!item && item.paymentMethodId == null} />}
-    <label className="field"><span>{amountLabel}</span><div className="money-input"><MoneyInput aria-label={amountLabel} value={amount} onValueChange={setAmount} required /></div></label>
+    {!quickEntry && amountField}
     {isFixed && <button type="button" className="secondary-button" disabled={blocked || !selectedBudget || availablePayment <= 0} onClick={() => {
       if (blocked || !selectedBudget || availablePayment <= 0) return
       setAmount(won(availablePayment)); setError('')
     }}>잔액 모두 입력</button>}
-    {!isFixed && <label className="field"><span>내용</span><ClearableInput ref={contentInput} type="text" lang="ko" inputMode="text" value={title} onChange={event => setTitle(event.target.value)} required  onClear={()=>setTitle('')}/></label>}
+    {!quickEntry && !isFixed && titleField}
     {isMemo && <p className="form-help">완료·취소는 메모 목록의 체크박스에서 처리해 주세요.{item?.completedOn ? ` 완료일: ${item.completedOn}` : ''}</p>}
     {error && <p className="field-error" role="alert">{error}</p>}
     {!isFixed && <p className="form-help">{isMemo ? '메모는 Main 잔액에만 반영돼요. 완료한 날짜의 완료 목록에 저장됩니다.' : kind === 'transactions' ? '카테고리는 비워둘 수 있어요. 저장한 기록은 다시 접속해도 확인할 수 있어요.' : '월별 수입·그 외 지출 기록입니다.'}</p>}
