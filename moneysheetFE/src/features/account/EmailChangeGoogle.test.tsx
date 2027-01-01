@@ -1,3 +1,4 @@
+vi.mock('./useAccountPolicy',()=>({useAccountPolicy:()=>({allowed:true,protectedAccount:false,loading:false,error:false,refresh:vi.fn(),handleError:vi.fn()})}))
 import {fireEvent,render,screen,waitFor} from '@testing-library/react'
 import {afterEach,beforeEach,expect,it,vi} from 'vitest'
 import {ApiError} from '../../api/httpClient'

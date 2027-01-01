@@ -33,7 +33,7 @@ export default function MoneyInput({ clearable=true,clearLabel,unit='원', value
     if (value === undefined) setLocalValue(next)
     onValueChange?.(next)
   }
-  const input = <input {...props} aria-describedby={description} ref={inputRef} type="text" inputMode="numeric" value={value ?? localValue}
+  const input = <input autoComplete="off" {...props} aria-describedby={description} ref={inputRef} type="text" inputMode="numeric" value={value ?? localValue}
     onChange={event => {
       const input = event.currentTarget, raw = input.value, previous = value ?? localValue
       if (!/^[\d,]*$/.test(raw)) return

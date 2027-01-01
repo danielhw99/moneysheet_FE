@@ -1,3 +1,4 @@
+vi.mock('./useAccountPolicy',()=>({useAccountPolicy:()=>({allowed:true,protectedAccount:false,loading:false,error:false,refresh:vi.fn(),handleError:vi.fn()})}))
 import {act,fireEvent,render,screen} from '@testing-library/react'
 import {beforeEach,expect,it,vi} from 'vitest'
 import type {EmailChangeApi} from './emailChangeApi'

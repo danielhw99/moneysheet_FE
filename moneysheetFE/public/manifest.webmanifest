@@ -2,7 +2,7 @@
   "id": "/",
   "name": "MoneySheet",
   "short_name": "MoneySheet",
-  "description": "식비와 고정비를 계획하고 매일의 여유비를 확인하는 생활비 관리 앱",
+  "description": "생활 예산과 고정비를 계획하고 매일의 여유비를 확인하는 생활비 관리 앱",
   "lang": "ko",
   "start_url": "/",
   "scope": "/",

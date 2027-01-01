@@ -52,7 +52,7 @@ export default function FixedBudgetForm({ item, refreshing, loadError, retry, on
     <main ref={motionRef} className="detail-shell">
       <Header title={item ? '고정지출 예산 편집' : '고정지출 예산 추가'} onBack={() => { if (!pending) onCancel() }} />
       <QueryStatus loading={refreshing} error={loadError} retry={retry} quietLoading />
-      <form className="record-form fixed-budget-form" onSubmit={submit} noValidate>
+      <form autoComplete="off" className="record-form fixed-budget-form" onSubmit={submit} noValidate>
         <fieldset className="form-fields" disabled={pending || refreshing || !!loadError}>
         <label className="field"><span>항목명</span><ClearableInput required value={name} onChange={event => setName(event.target.value)}  onClear={()=>setName('')}/></label>
         <CategoryPicker value={categoryId} onChange={setCategoryId} scope="fixedBudget" />

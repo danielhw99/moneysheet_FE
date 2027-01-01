@@ -103,7 +103,7 @@ export default function PaymentMethodManagementScreen({ go }: { go: (screen: Scr
           </button>
         )}
         {adding && (
-          <form onSubmit={save} noValidate>
+          <form autoComplete="off" onSubmit={save} noValidate>
             <fieldset className="form-fields" disabled={blocked}>
               <label className="field">
                 <span>새 {direction === 'income' ? '입금 방법' : '결제수단'} 이름</span>
@@ -148,7 +148,7 @@ export default function PaymentMethodManagementScreen({ go }: { go: (screen: Scr
           {rows.map(item => (
             <li key={item.id}>
               {editing === item.id ? (
-                <form onSubmit={save} noValidate>
+                <form autoComplete="off" onSubmit={save} noValidate>
                   <fieldset className="form-fields" disabled={blocked}>
                     <label className="field">
                       <span>{direction === 'income' ? '입금 방법' : '결제수단'} 이름 수정</span>

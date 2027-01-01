@@ -25,12 +25,12 @@ export default function MonthlyGuide({ kind }: { kind: keyof typeof guideImages 
    <p className="guide-budget-note"><strong>이번 달 현황</strong>에서 총수입·총지출·순증감을 확인해요. 위쪽 화살표로 지난달도 볼 수 있어요.</p>
   </section>
   <section aria-label="기본지출 사용 방법" aria-hidden={kind !== 'basic'} inert={kind !== 'basic'}>
-   <h3>기본지출에서 고정비와 생활예산 관리</h3>
-   <p>기본지출에서 고정비를 등록하고 하루 생활 예산비를 관리할 수 있습니다.</p>
+   <h3>고정비와 생활 예산을 관리해요</h3>
+   <p>기본지출에서 고정비를 등록하고 하루 생활 예산을 관리해요.</p>
   </section>
   <section aria-label="그 외 지출 사용 방법" aria-hidden={kind !== 'extra'} inert={kind !== 'extra'}>
-   <h3>정해둔 예산 외에서 쓴 돈을 기록해요</h3>
-   <p>생활 예산 외에 쓴 돈은 그 외 지출에 기록해주면 총지출에 반영됩니다.</p>
+   <h3>고정비와 생활 예산 외 지출을 기록해요</h3>
+   <p>고정비와 생활 예산 외에 쓴 돈은 그 외 지출에 기록해요. 저장한 금액은 이번 달 총지출에 반영돼요.</p>
   </section>
   <section aria-label="수입 사용 방법" aria-hidden={kind !== 'income'} inert={kind !== 'income'}>
    <h3>이번 달에 들어온 돈을 기록해요</h3>

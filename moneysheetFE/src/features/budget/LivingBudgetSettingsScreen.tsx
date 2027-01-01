@@ -45,7 +45,7 @@ function LivingBudgetSettingsForm({month,livingBudget,blocked:queryBlocked}:{mon
   }catch(e){setError(errorMessage(e))}finally{setSaving(false)}
  }
   useUnsavedChanges(dirty && !saved)
- return <form className="record-form living-budget-settings-form" onSubmit={save} noValidate>
+ return <form autoComplete="off" className="record-form living-budget-settings-form" onSubmit={save} noValidate>
   <LivingBudgetSettingsFields mode={mode} setMode={value=>{setError('');setDirty(true);setMode(value);setSaved(false)}} amounts={amounts} setAmounts={value=>{setError('');setDirty(true);setAmounts(value);setSaved(false)}} disabled={blocked}/>
   <aside className="living-budget-payment-instructions" aria-label="예산 지급 안내"><LivingBudgetPaymentInstructions mode={mode}/></aside>
   {month!==currentMonth()&&<p className="form-help">지난달 생활 예산 설정은 변경할 수 없어요.</p>}

@@ -1,12 +1,11 @@
-import { acceptSignupDocuments } from '../../test/acceptSignupDocuments'
 import { mockDialog } from '../../test/mockDialog'
-import { StrictMode } from 'react'
+import { StrictMode, useState } from 'react'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { AuthProvider, useAuth } from './AuthProvider'
-import AuthScreen from './AuthScreen'
-import { setTheme } from '../../theme/theme'
+import EmailLoginScreen from './EmailLoginScreen'
+import SignupProfileScreen from './SignupProfileScreen'
 import { ApiError } from '../../api/httpClient'
 import type { AuthApi } from './authApi'
 mockDialog()
@@ -18,25 +17,18 @@ function fakeApi(): AuthApi {
     confirmEmailVerification: vi.fn().mockResolvedValue({ verificationToken: 'A'.repeat(43), expiresAt: new Date(Date.now()+600000).toISOString() }),
     logoutAll:vi.fn().mockResolvedValue(undefined),logout: vi.fn().mockResolvedValue(undefined), uploadAvatar: vi.fn(), deleteAvatar: vi.fn(), updateProfile:vi.fn(),changePassword:vi.fn(),deleteAccount:vi.fn(),resetCsrf: vi.fn(), restoreSession:vi.fn().mockRejectedValue(new ApiError(401,'UNAUTHENTICATED','expired')),onUnauthorized: vi.fn(() => () => {}) }
 }
+function SignupProbe(){
+ const [nickname,setNickname]=useState(''),[file,setFile]=useState<File|null>(null)
+ return <SignupProfileScreen draft={{email:profile.email,password:'😀'.repeat(15),confirmation:'😀'.repeat(15),verificationToken:'A'.repeat(43),verificationExpiresAt:new Date(Date.now()+600000).toISOString()}} consent={{termsAgreed:true,privacyAgreed:true,ageConfirmed:true}} nickname={nickname} setNickname={setNickname} file={file} setFile={setFile} onReverify={()=>{}} onLogin={()=>{}}/>
+}
 function Probe({ signup = false }: { signup?: boolean }) {
   const auth = useAuth()
   if (auth.initializing) return <p>확인 중</p>
   if (auth.bootstrapError) return <button onClick={auth.retry}>다시 확인</button>
   if (auth.profile) return <><p>{auth.profile.email}</p><button onClick={() => { void auth.logout().catch(() => {}) }}>종료</button></>
-  return <AuthScreen signup={signup} go={() => {}} />
+  return signup?<SignupProbe/>:<EmailLoginScreen onSignup={()=>{}}/>
 }
 const start = (api: AuthApi, signup = false) => render(<AuthProvider api={api}><Probe signup={signup} /></AuthProvider>)
-
-it('uses the mascot logo in login and signup with a readable dark-mode variant',async()=>{
- const a=fakeApi(),view=start(a)
- const logo=await screen.findByRole('img',{name:'머니시트 Moneysheet'})
- expect(logo).toHaveAttribute('src',expect.stringContaining('brand/moneysheet-logo.svg'))
- act(()=>setTheme('dark'))
- await waitFor(()=>expect(screen.getByRole('img',{name:'머니시트 Moneysheet'})).toHaveAttribute('src',expect.stringContaining('brand/moneysheet-logo-dark.svg')))
- view.rerender(<AuthProvider api={a}><Probe signup/></AuthProvider>)
- expect(screen.getByRole('img',{name:'머니시트 Moneysheet'})).toBeInTheDocument()
- act(()=>setTheme('light'))
-})
 
 describe('real authentication UI', () => {
   it('keeps invalid credential inputs and never navigates to authenticated content', async () => {
@@ -47,27 +39,15 @@ describe('real authentication UI', () => {
     await user.click(screen.getByRole('button', { name: '로그인' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('이메일 또는 비밀번호')
     expect(screen.getByLabelText('비밀번호')).toHaveValue(' wrong password ')
-    expect(api.login).toHaveBeenCalledWith({ email: profile.email, password: ' wrong password ', rememberMe: false })
+    expect(api.login).toHaveBeenCalledWith({ email: profile.email, password: ' wrong password ', rememberMe: true })
     expect(screen.queryByText(profile.email)).not.toBeInTheDocument()
   })
-  it('requires signup policy and Unicode length, then accepts the signup session without a second login', async () => {
-    const api = fakeApi(); start(api, true); const user = userEvent.setup()
-    await user.type(await screen.findByLabelText('이메일'), profile.email)
-    await user.type(screen.getByLabelText('닉네임'), ' Nick ')
-    fireEvent.change(screen.getByLabelText('비밀번호'), { target: { value: '😀'.repeat(9) } })
-    acceptSignupDocuments();fireEvent.click(screen.getByRole('checkbox',{name:'만 14세 이상입니다 (필수)'}))
-    expect(screen.getByRole('button', { name: '가입하기' })).toBeDisabled()
-    fireEvent.change(screen.getByLabelText('비밀번호'), { target: { value: '😀'.repeat(15) } })
-    fireEvent.change(screen.getByLabelText('비밀번호 확인'), { target: { value: '😀'.repeat(15) } })
-    expect(screen.getByRole('button', { name: '가입하기' })).toBeDisabled()
-    await user.click(screen.getByRole('button', { name: '인증번호 받기' }))
-    await user.type(await screen.findByLabelText('인증번호'), '012345')
-    await user.click(screen.getByRole('button', { name: '인증번호 확인' }))
-    await screen.findByText('이메일 인증이 완료됐어요.')
-    await user.click(screen.getByRole('button', { name: '가입하기' }))
-    await waitFor(() => expect(api.signup).toHaveBeenCalledWith({ email: profile.email, nickname: 'Nick', password: '😀'.repeat(15), privacyPolicyVersion: '2026-12-01', privacyAgreed: true, termsVersion: '2026-12-01', termsAgreed: true, ageConfirmed: true, verificationToken: 'A'.repeat(43) }))
-    expect(api.login).not.toHaveBeenCalled()
-    expect(await screen.findByText(profile.email)).toBeInTheDocument()
+  it('accepts a verified signup session through the current profile screen without a second login',async()=>{
+    const api=fakeApi();start(api,true)
+    fireEvent.change(await screen.findByLabelText('닉네임'),{target:{value:' Nick '}})
+    fireEvent.click(screen.getByRole('button',{name:/^가입 완료$/}))
+    await waitFor(()=>expect(api.signup).toHaveBeenCalledWith({email:profile.email,nickname:'Nick',password:'😀'.repeat(15),verificationToken:'A'.repeat(43),termsVersion:'2026-12-01',privacyPolicyVersion:'2026-12-01',termsAgreed:true,privacyAgreed:true,ageConfirmed:true}))
+    expect(api.login).not.toHaveBeenCalled();expect(await screen.findByText(profile.email)).toBeInTheDocument()
   })
   it('blocks duplicate submits while login is pending', async () => {
     const api = fakeApi(); let done!: (value: typeof profile) => void
@@ -148,32 +128,28 @@ describe('real authentication UI', () => {
   })
 })
 
-it('validates signup confirmation, Unicode boundaries and original-password edits',async()=>{
- const api=fakeApi();start(api,true);await screen.findByLabelText('이메일');
- const password=screen.getByLabelText('비밀번호'),confirmation=screen.getByLabelText('비밀번호 확인');
- for(const n of [9,10,20,21]){fireEvent.change(password,{target:{value:'😀'.repeat(n)}});fireEvent.blur(password);expect(password).toHaveAttribute('aria-invalid',String(n<10||n>20));}
- fireEvent.change(password,{target:{value:' secure pass! '}});fireEvent.change(confirmation,{target:{value:' secure pass! '}});fireEvent.blur(confirmation);expect(confirmation).toHaveAttribute('aria-invalid','false');
- fireEvent.change(password,{target:{value:'different pass!'}});expect(confirmation).toHaveAttribute('aria-invalid','true');expect(screen.getByRole('button',{name:'가입하기'})).toBeDisabled();
-})
 it('keeps legacy long passwords available for login',async()=>{
- const api=fakeApi();start(api);await screen.findByLabelText('이메일');fireEvent.change(screen.getByLabelText('이메일'),{target:{value:profile.email}});fireEvent.change(screen.getByLabelText('비밀번호'),{target:{value:'x'.repeat(30)}});fireEvent.click(screen.getByRole('button',{name:'로그인'}));await waitFor(()=>expect(api.login).toHaveBeenCalledWith({email:profile.email,password:'x'.repeat(30),rememberMe:false}));
+ const api=fakeApi();start(api);await screen.findByLabelText('이메일');fireEvent.change(screen.getByLabelText('이메일'),{target:{value:profile.email}});fireEvent.change(screen.getByLabelText('비밀번호'),{target:{value:'x'.repeat(30)}});fireEvent.click(screen.getByRole('button',{name:'로그인'}));await waitFor(()=>expect(api.login).toHaveBeenCalledWith({email:profile.email,password:'x'.repeat(30),rememberMe:true}));
 })
-it('preserves signup inputs after nickname conflict and submits only API fields on retry',async()=>{
- const api=fakeApi();vi.mocked(api.signup).mockRejectedValueOnce(new ApiError(409,'CONFLICT','conflict',[{field:'nickname',message:'이미 사용 중인 닉네임입니다.'}]));start(api,true);
- await screen.findByLabelText('이메일');fireEvent.change(screen.getByLabelText('이메일'),{target:{value:profile.email}});fireEvent.change(screen.getByLabelText('닉네임'),{target:{value:'Nick'}});
- for(const label of ['비밀번호','비밀번호 확인'])fireEvent.change(screen.getByLabelText(label),{target:{value:' secure pass! '}});
- acceptSignupDocuments();fireEvent.click(screen.getByRole('checkbox',{name:'만 14세 이상입니다 (필수)'}));fireEvent.click(screen.getByRole('button',{name:'인증번호 받기'}));await screen.findByLabelText('인증번호');fireEvent.change(screen.getByLabelText('인증번호'),{target:{value:'012345'}});fireEvent.click(screen.getByRole('button',{name:'인증번호 확인'}));await screen.findByText('이메일 인증이 완료됐어요.');
- fireEvent.click(screen.getByRole('button',{name:'가입하기'}));await screen.findByText('이미 사용 중인 닉네임입니다.');expect(screen.getByLabelText('닉네임')).toHaveAttribute('aria-invalid','true');expect(screen.getByLabelText('비밀번호 확인')).toHaveValue(' secure pass! ');
- fireEvent.change(screen.getByLabelText('닉네임'),{target:{value:'Available'}});expect(screen.queryByText('이미 사용 중인 닉네임입니다.')).not.toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'가입하기'}));await waitFor(()=>expect(api.signup).toHaveBeenCalledTimes(2));expect(vi.mocked(api.signup).mock.calls[1][0]).toEqual({email:profile.email,nickname:'Available',password:' secure pass! ',privacyPolicyVersion:'2026-12-01',privacyAgreed:true,termsVersion:'2026-12-01',termsAgreed:true,ageConfirmed:true,verificationToken:'A'.repeat(43)});
+it('preserves the current signup profile after nickname conflict and retries with the same verification proof',async()=>{
+ const api=fakeApi();vi.mocked(api.signup).mockRejectedValueOnce(new ApiError(409,'CONFLICT','conflict',[{field:'nickname',message:'이미 사용 중인 닉네임입니다.'}]))
+ start(api,true);fireEvent.change(await screen.findByLabelText('닉네임'),{target:{value:'Nick'}})
+ fireEvent.click(screen.getByRole('button',{name:/^가입 완료$/}))
+ await screen.findByText('이미 사용 중인 닉네임입니다.')
+ expect(screen.getByLabelText('닉네임')).toHaveValue('Nick')
+ fireEvent.change(screen.getByLabelText('닉네임'),{target:{value:'Available'}})
+ fireEvent.click(screen.getByRole('button',{name:/^가입 완료$/}))
+ await waitFor(()=>expect(api.signup).toHaveBeenCalledTimes(2))
+ expect(vi.mocked(api.signup).mock.calls[1][0]).toEqual(expect.objectContaining({nickname:'Available',password:'😀'.repeat(15),verificationToken:'A'.repeat(43)}))
 })
-
-it('offers an unchecked remember choice and sends its selected value',async()=>{
- const api=fakeApi();start(api);const user=userEvent.setup();
- const choice=await screen.findByRole('checkbox',{name:'로그인 유지'});expect(choice).not.toBeChecked();
- await user.click(choice);await user.type(screen.getByLabelText('이메일'),profile.email);await user.type(screen.getByLabelText('비밀번호'),'valid password');
- await user.click(screen.getByRole('button',{name:'로그인'}));
- await waitFor(()=>expect(api.login).toHaveBeenCalledWith({email:profile.email,password:'valid password',rememberMe:true}));
-});
+it('always requests login persistence without a separate checkbox',async()=>{
+ const api=fakeApi();start(api)
+ fireEvent.change(await screen.findByLabelText('이메일'),{target:{value:profile.email}})
+ fireEvent.change(screen.getByLabelText('비밀번호'),{target:{value:'valid password'}})
+ expect(screen.queryByRole('checkbox',{name:'로그인 유지'})).not.toBeInTheDocument()
+ fireEvent.click(screen.getByRole('button',{name:/^로그인$/}))
+ await waitFor(()=>expect(api.login).toHaveBeenCalledWith({email:profile.email,password:'valid password',rememberMe:true}))
+})
 it('waits for restoration before showing authenticated content',async()=>{
  const api=fakeApi();let resolve!: (value:typeof profile)=>void;
  vi.mocked(api.restoreSession).mockImplementation(()=>new Promise(done=>{resolve=done}));

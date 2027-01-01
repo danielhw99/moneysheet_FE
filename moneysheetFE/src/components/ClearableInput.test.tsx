@@ -9,6 +9,7 @@ function Field({disabled=false,readOnly=false}:{disabled?:boolean;readOnly?:bool
 }
 it('clears only the controlled value, keeps focus and does not submit the form',async()=>{
  const submit=vi.fn();render(<form onSubmit={submit}><Field/><input aria-label="다른 입력" defaultValue="keep"/></form>)
+ expect(screen.getByLabelText('이메일')).toHaveAttribute('autocomplete','off')
  await userEvent.click(screen.getByRole('button',{name:'입력 내용 지우기'}))
  expect(screen.getByLabelText('이메일')).toHaveValue('');expect(screen.getByLabelText('이메일')).toHaveFocus()
  expect(screen.getByLabelText('다른 입력')).toHaveValue('keep');expect(submit).not.toHaveBeenCalled()

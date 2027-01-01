@@ -1,10 +1,11 @@
+vi.mock('./useAccountPolicy',()=>({useAccountPolicy:()=>({allowed:true,protectedAccount:false,loading:false,error:false,refresh:vi.fn(),handleError:vi.fn()})}))
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
 import AccountManagement from './AccountManagement'
 import Settings from './SettingsScreen'
 import ProfileSettingsScreen from './ProfileSettingsScreen'
-import { AuthProvider, useAuth } from '../auth/AuthProvider'
+import { AuthProvider, useAuth, authErrorMessage } from '../auth/AuthProvider'
 import type { AuthApi } from '../auth/authApi'
 import { ApiError } from '../../api/httpClient'
 vi.mock('../auth/googleApi',()=>({googleApi:{status:vi.fn().mockResolvedValue({enabled:false,status:'idle',email:null,emailVerificationRequired:false})}}))
@@ -45,4 +46,8 @@ it('keeps email-only deletion editable after server failure and clears authentic
  await screen.findByRole('dialog',{name:'회원 탈퇴'});fireEvent.change(screen.getByLabelText('현재 비밀번호'),{target:{value:'current'}});
  fireEvent.click(screen.getByRole('button',{name:'회원 탈퇴'}));await screen.findByRole('alert');expect(screen.getByText('현재 사용자: Nick')).toBeInTheDocument();expect(screen.getByLabelText('현재 비밀번호')).toHaveValue('current');
  fireEvent.click(screen.getByRole('button',{name:'회원 탈퇴'}));await screen.findByText(/로그인 필요/);expect(a.deleteAccount).toHaveBeenCalledTimes(2)
+})
+
+it('explains a server-side demo account protection rejection',()=>{
+ expect(authErrorMessage(new ApiError(403,'DEMO_ACCOUNT_PROTECTED','blocked'))).toBe('시연 계정은 비밀번호·이메일 변경과 회원 탈퇴가 제한돼요.')
 })

@@ -89,12 +89,12 @@ export default function BannerEditor({id,identity,api,onClose,onSaved,onDenied,o
   {uncertain&&<div className="admin-notice"><p>서버에 저장됐을 수 있어요. 같은 요청으로 결과를 확인해 중복 생성을 막습니다.</p><button disabled={busy} onClick={()=>void resolveCreation()}>저장 결과 확인</button></div>}
   {inspect&&<div className="admin-notice"><p>입력은 유지돼요. 최신 내용을 확인하기 전에는 다시 저장하지 않습니다.</p><button disabled={busy} onClick={()=>void checkLatest()}>최신 상세 확인</button>{latest&&<><p>서버 버전 {latest.version} · {latest.title} · {bannerStatusLabel[latest.status]}</p><button disabled={busy} onClick={()=>setReloadOpen(true)}>최신 내용으로 불러오기</button></>}</div>}
   <div className="admin-editor-layout">
-   <form className="admin-card admin-form" onSubmit={event=>{event.preventDefault();prepare(base?.enabled??false)}}>
+   <form autoComplete="off" className="admin-card admin-form" onSubmit={event=>{event.preventDefault();prepare(base?.enabled??false)}}>
     <fieldset disabled={busy||!!uncertain}>
      <label>종류<AppSelect aria-label="종류" value={form.kind} onValueChange={value=>{change('kind',value==='advertisement'?'advertisement':'announcement');change('action',value==='advertisement'?'external':'install')}}><option value="announcement">앱 소식</option><option value="advertisement">외부 광고</option></AppSelect></label>
-     <label>제목<input aria-label="제목" maxLength={80} required value={form.title} onChange={e=>change('title',e.target.value)}/></label>
+     <label>제목<input autoComplete="off" aria-label="제목" maxLength={80} required value={form.title} onChange={e=>change('title',e.target.value)}/></label>
      <p className="admin-help">제목은 30자 이내를 권장해요. 좁은 배치에서는 긴 문구의 일부가 생략될 수 있으니 미리보기로 확인해 주세요.</p>
-     <label>설명<textarea maxLength={300} value={form.description} onChange={e=>change('description',e.target.value)}/></label>
+     <label>설명<textarea autoComplete="off" maxLength={300} value={form.description} onChange={e=>change('description',e.target.value)}/></label>
      <fieldset className="admin-color-palette"><legend>배경색</legend>
       <div className="admin-color-options">{bannerColors.map(color=><label key={color.value} title={color.name} style={{background:color.value}}><input type="radio" name="banner-background" aria-label={`${color.name} 배경`} checked={form.backgroundColor===color.value} onChange={()=>change('backgroundColor',color.value)}/><span aria-hidden="true">{form.backgroundColor===color.value?'✓':''}</span></label>)}</div>
       <label className="admin-custom-color">직접 선택<input type="color" aria-label="직접 배경색 선택" value={form.backgroundColor} onChange={e=>change('backgroundColor',e.target.value)}/><output>{form.backgroundColor}</output></label>
@@ -109,16 +109,16 @@ export default function BannerEditor({id,identity,api,onClose,onSaved,onDenied,o
      <p className="admin-help">JPEG/PNG · 최대 {Math.floor(identity.maxUploadBytes/1024/1024)}MiB. 파일 선택만으로 반영되지 않아요.</p>
      {file&&<button type="button" onClick={()=>{setFile(null);if(imageInput.current)imageInput.current.value='';key.current=null}}>선택 파일 취소</button>}
      <p className="admin-help">그림만 올리고 제목·설명은 아래에서 입력해 주세요. 글씨·로고·버튼을 이미지에 넣지 않는 것을 권장해요. 정사각형(1:1)을 권장하며 가로형(1.91:1)도 비율을 유지해 표시해요.</p>
-     <label>이미지 설명<input aria-label="이미지 설명" maxLength={200} required value={form.imageAlt} onChange={e=>change('imageAlt',e.target.value)}/></label>
+     <label>이미지 설명<input autoComplete="off" aria-label="이미지 설명" maxLength={200} required value={form.imageAlt} onChange={e=>change('imageAlt',e.target.value)}/></label>
      {form.kind==='announcement'?<>
       <label>클릭 동작<AppSelect aria-label="클릭 동작" value={form.action} onValueChange={value=>change('action',value as BannerForm['action'])}><option value="screen">화면 설정</option><option value="releaseNotes">패치노트</option><option value="install">앱 설치</option><option value="external">링크 열기</option></AppSelect></label>
       {form.action==='releaseNotes'&&<label>패치노트 버전<AppSelect aria-label="패치노트 버전" value={form.release} onValueChange={value=>change('release',value)}><option value="">버전 선택</option>{form.release&&!releaseNotes.some(r=>r.version===form.release)&&<option value={form.release}>{form.release}</option>}{releaseNotes.map(r=><option key={r.version} value={r.version}>{r.version}</option>)}</AppSelect></label>}
      </>:null}
-     {(form.kind==='advertisement'||form.action==='external')&&<><label>{form.kind==='advertisement'?'광고 링크':'이동 링크'}<input type="url" value={form.url} onChange={e=>change('url',e.target.value)} placeholder="https://"/></label><p className="admin-help">허용 호스트: {identity.allowedExternalHosts.join(', ')||'등록된 호스트 없음'}</p></>}
+     {(form.kind==='advertisement'||form.action==='external')&&<><label>{form.kind==='advertisement'?'광고 링크':'이동 링크'}<input autoComplete="off" type="url" value={form.url} onChange={e=>change('url',e.target.value)} placeholder="https://"/></label><p className="admin-help">허용 호스트: {identity.allowedExternalHosts.join(', ')||'등록된 호스트 없음'}</p></>}
      <fieldset className="admin-placements"><legend>노출 위치</legend>{(['home','daily'] as const).map(p=><label key={p}><input type="checkbox" checked={form.placements.includes(p)} onChange={e=>change('placements',(['home','daily'] as const).filter(v=>v===p?e.target.checked:form.placements.includes(v)))}/>{p==='home'?'홈':'Daily'}</label>)}</fieldset>
-     <label>노출 순서<input type="number" min={0} max={999} value={form.order} onChange={e=>change('order',e.target.value)}/></label>
-     <label>시작 일시 · 한국시간<input type="datetime-local" step="1" value={form.start} onChange={e=>change('start',e.target.value)}/></label>
-     <label>종료 일시 · 한국시간<input type="datetime-local" step="1" value={form.end} onChange={e=>change('end',e.target.value)}/></label>
+     <label>노출 순서<input autoComplete="off" type="number" min={0} max={999} value={form.order} onChange={e=>change('order',e.target.value)}/></label>
+     <label>시작 일시 · 한국시간<input autoComplete="off" type="datetime-local" step="1" value={form.start} onChange={e=>change('start',e.target.value)}/></label>
+     <label>종료 일시 · 한국시간<input autoComplete="off" type="datetime-local" step="1" value={form.end} onChange={e=>change('end',e.target.value)}/></label>
      <p className="admin-help">기간을 비우면 제한하지 않아요. 종료 시각부터는 표시되지 않아요.</p>
     </fieldset>
     <div className="admin-actions"><button type="button" disabled={busy} onClick={onClose}>취소</button>

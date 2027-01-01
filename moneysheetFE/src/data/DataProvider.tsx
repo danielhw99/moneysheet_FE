@@ -1,6 +1,7 @@
 import { createContext, useCallback, useMemo, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { MoneySheetDataAccess } from './MoneySheetDataAccess'
 import Toast from '../components/Toast'
+import {DataRefreshGuard} from './DataRefreshGuard'
 import { ApiError } from '../api/httpClient'
 import { createHttpDataAccess } from './http/createHttpDataAccess'
 
@@ -34,12 +35,22 @@ export function DataProvider({ children, implementation, refreshToken = 0 }: { c
   const [revision, setRevision] = useState(0)
   const [pending, setPending] = useState(false)
   const busy = useRef(false)
-  const lastRefresh = useRef(refreshToken)
-  useEffect(() => {
-    if (lastRefresh.current === refreshToken) return
-    lastRefresh.current = refreshToken
-    setRevision(previous => previous + 1)
-  }, [refreshToken])
+  const lastRefresh=useRef(refreshToken),refreshQueued=useRef(false),editing=useRef(new Set<symbol>()),active=useRef(true)
+  useEffect(()=>{active.current=true;return()=>{active.current=false}},[])
+  const flushRefresh=useCallback(()=>{
+    if(!active.current||!refreshQueued.current||busy.current||editing.current.size)return
+    refreshQueued.current=false;setRevision(previous=>previous+1)
+  },[])
+  const guardRefresh=useCallback((key:symbol,dirty:boolean)=>{
+    if(dirty)editing.current.add(key);else editing.current.delete(key)
+    // Cleanup/setup of the same dirty form must not briefly release protection.
+    queueMicrotask(flushRefresh)
+    return()=>{editing.current.delete(key);queueMicrotask(flushRefresh)}
+  },[flushRefresh])
+  useEffect(()=>{
+    if(lastRefresh.current===refreshToken)return
+    lastRefresh.current=refreshToken;refreshQueued.current=true;flushRefresh()
+  },[refreshToken,flushRefresh])
   // A cache belongs to one provider (session) and one refresh revision.
   const shared = useMemo(() => new Map<string, Promise<unknown>>(), [revision])
   const sharedQuery = useCallback(<T,>(key: string, load: () => Promise<T>): Promise<T> => {
@@ -56,14 +67,16 @@ export function DataProvider({ children, implementation, refreshToken = 0 }: { c
     setPending(true)
     try {
       const result = await operation(api)
+      refreshQueued.current=false
       setRevision(previous => previous + 1)
       return result
     } finally {
       busy.current = false
       setPending(false)
+      flushRefresh()
     }
-  }, [api])
-  return <Context.Provider value={{ api, revision, pending, mutate, sharedQuery, notifyRecordSave, notifyRecordDeleted }}>{children}{recordNotice && <Toast variant={recordNotice === 'failure' ? 'failure' : 'success'} message={recordNotice === 'deleted' ? '삭제 되었습니다' : recordNotice === 'success' ? '저장을 성공했습니다' : '저장을 실패했습니다'}/>}</Context.Provider>
+  }, [api,flushRefresh])
+  return <DataRefreshGuard.Provider value={guardRefresh}><Context.Provider value={{ api, revision, pending, mutate, sharedQuery, notifyRecordSave, notifyRecordDeleted }}>{children}{recordNotice && <Toast variant={recordNotice === 'failure' ? 'failure' : 'success'} message={recordNotice === 'deleted' ? '삭제 되었습니다' : recordNotice === 'success' ? '저장을 성공했습니다' : '저장을 실패했습니다'}/>}</Context.Provider></DataRefreshGuard.Provider>
 }
 
 export function useDataAccess() {

@@ -1,8 +1,10 @@
+import { mockDialog } from '../test/mockDialog'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { InstallPromptProvider, useInstallPrompt } from './AutoInstallPrompt'
 
-beforeEach(()=>vi.spyOn(window,'alert').mockImplementation(()=>{}))
+mockDialog()
+beforeEach(()=>{vi.spyOn(navigator,'userAgent','get').mockReturnValue('Android');vi.spyOn(window,'alert').mockImplementation(()=>{})})
 afterEach(()=>{vi.unstubAllGlobals();vi.restoreAllMocks();localStorage.clear()})
 function Probe(){const state=useInstallPrompt()!;return <><button onClick={()=>void state.install()}>install</button><output>{state.installed?'installed':'browser'}</output></>}
 function send(prompt:()=>Promise<{outcome:'accepted'|'dismissed'}>){const event=new Event('beforeinstallprompt',{cancelable:true});Object.assign(event,{prompt});act(()=>window.dispatchEvent(event));return event}

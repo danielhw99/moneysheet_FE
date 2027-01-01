@@ -1,3 +1,4 @@
+vi.mock('./useAccountPolicy',()=>({useAccountPolicy:()=>({allowed:true,protectedAccount:false,loading:false,error:false,refresh:vi.fn(),handleError:vi.fn()})}))
 import {mockDialog} from '../../test/mockDialog'
 
 import {render,screen,fireEvent,act,within} from '@testing-library/react'

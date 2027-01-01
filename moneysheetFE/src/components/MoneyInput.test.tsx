@@ -11,6 +11,7 @@ function Controlled() {
 it('formats while typing in a controlled input without losing the caret', async () => {
  render(<Controlled/>)
  const input=screen.getByLabelText('amount') as HTMLInputElement
+ expect(input).toHaveAttribute('autocomplete','off')
  await userEvent.type(input,'12345')
  expect(input).toHaveValue('12,345')
  input.setSelectionRange(1,1)

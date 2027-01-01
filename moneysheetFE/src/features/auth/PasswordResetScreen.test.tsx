@@ -18,6 +18,7 @@ function setup(initial='person@example.com'){
 it('clears the inherited address without sending',()=>{
  const {request}=setup()
  expect(screen.getByRole('heading',{name:'비밀번호 찾기'})).toHaveFocus()
+ expect(screen.getByText('계정에 등록된 이메일 주소를 입력해 주세요.')).toBeInTheDocument()
  fireEvent.click(screen.getByRole('button',{name:'이메일 주소 지우기'}))
  expect(screen.getByLabelText('이메일 주소')).toHaveValue('')
  expect(screen.getByRole('button',{name:'인증번호 받기'})).toBeDisabled();expect(request).not.toHaveBeenCalled()

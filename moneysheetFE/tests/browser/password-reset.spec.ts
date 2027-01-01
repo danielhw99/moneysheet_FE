@@ -29,6 +29,7 @@ async function open(page:Page){
  await page.getByLabel('이메일',{exact:true}).fill('person@example.com')
  await page.getByLabel('비밀번호',{exact:true}).fill('keep password')
  await page.getByRole('button',{name:'비밀번호 찾기',exact:true}).tap()
+ await expect(page.getByText('계정에 등록된 이메일 주소를 입력해 주세요.',{exact:true})).toBeVisible()
  await page.getByRole('button',{name:'인증번호 받기',exact:true}).tap()
 }
 test('requests, corrects codes, resends a new challenge and returns through address editing',async({page})=>{

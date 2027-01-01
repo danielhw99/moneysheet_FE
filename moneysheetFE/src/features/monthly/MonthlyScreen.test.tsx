@@ -11,6 +11,7 @@ it('keeps budget navigation available while summary data is loading', async () =
  render(<DataProvider implementation={api}><Monthly month="2026-11" go={go} changeMonth={()=>{}} /></DataProvider>)
  await userEvent.click(screen.getByRole('button',{name:/기본지출/}))
  expect(go).toHaveBeenCalledWith('basic')
+ expect(screen.getByRole('button',{name:/그 외 지출/})).toHaveTextContent('고정비와 생활 예산 외 지출')
  expect(screen.getAllByText('집계 중')).toHaveLength(3)
 })
 it('keeps navigation available on summary failure and restores totals on retry', async () => {

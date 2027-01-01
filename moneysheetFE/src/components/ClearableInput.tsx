@@ -32,5 +32,5 @@ type Props=Omit<InputHTMLAttributes<HTMLInputElement>,'value'|'defaultValue'|'ch
 export default function ClearableInput({value,onClear,clearLabel,trailingAction,trailingSpace,ref,...props}:Props){
  const inputRef=useRef<HTMLInputElement>(null)
  useImperativeHandle(ref,()=>inputRef.current!)
- return <InputClearControl value={value} onClear={onClear} inputRef={inputRef} clearLabel={clearLabel} trailingAction={trailingAction} trailingSpace={trailingSpace}><input {...props} value={value} ref={inputRef}/></InputClearControl>
+ return <InputClearControl value={value} onClear={onClear} inputRef={inputRef} clearLabel={clearLabel} trailingAction={trailingAction} trailingSpace={trailingSpace}><input autoComplete="off" {...props} value={value} ref={inputRef}/></InputClearControl>
 }

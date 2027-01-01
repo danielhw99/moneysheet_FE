@@ -253,3 +253,26 @@ test('month-start distribution skips date selection and shows the deposit reques
   await expect(page.getByRole('heading', { name: '머니시트 계좌 사용 방법' })).toBeVisible()
   await expect(page.getByRole('alertdialog')).toHaveCount(0)
 })
+
+for(const [start,label] of [['2026-12-01','첫 입금'],['2026-12-14','오늘 입금']]){
+ test(`installment schedule hides unsupported reminders and labels ${start} correctly`,async({page},testInfo)=>{
+  await page.clock.setFixedTime(new Date('2026-12-14T12:00:00'))
+  await page.goto('/tests/browser/budget-start.html?screen=detailed')
+  await page.getByRole('button',{name:'다음',exact:true}).click()
+  await page.getByRole('textbox',{name:'한 달 생활 예산을 적어주세요'}).fill('300000')
+  await page.getByRole('button',{name:'다음',exact:true}).click()
+  await page.getByRole('button',{name:'다음',exact:true}).click()
+  await page.getByRole('radio',{name:/세 번에 나누어 생활 예산을 분할 입금/}).check()
+  await page.getByRole('button',{name:'다음',exact:true}).click()
+  await page.getByLabel('생활 예산 시작일').fill(start)
+  await page.getByRole('button',{name:'다음',exact:true}).click()
+  const schedule=page.getByRole('main',{name:'예산 입금 일정'})
+  await expect(schedule.getByText(label,{exact:true})).toBeVisible()
+  await expect(schedule.getByText(label==='오늘 입금'?'첫 입금':'오늘 입금',{exact:true})).toHaveCount(0)
+  await expect(schedule.locator('li').first().locator('time')).toHaveAttribute('datetime',start)
+  await expect(schedule.getByRole('checkbox')).toHaveCount(0)
+  await expect(schedule.getByText('알림 기능은 준비 중이에요.')).toHaveCount(0)
+  await expect(schedule.getByRole('button',{name:'완료',exact:true})).toBeEnabled()
+  await page.screenshot({path:`test-results/budget-schedule-cleanup-${start}-${testInfo.project.name}.png`})
+ })
+}
