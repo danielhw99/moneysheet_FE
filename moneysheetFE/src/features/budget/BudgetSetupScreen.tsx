@@ -140,7 +140,7 @@ export default function BudgetSetupScreen({ month, onDone, onCancel }: { month: 
 
     {readOnly && <p role="alert">현재 월만 예산을 준비할 수 있어요.</p>}
     {!draft && !readOnly && <QueryStatus loading={loading} error={error} retry={() => setAttempt(value => value + 1)} />}
-    {draft && <form hidden={step !== 0} className="record-form setup-form" onSubmit={save} noValidate>
+    {draft && <form autoComplete="off" hidden={step !== 0} className="record-form setup-form" onSubmit={save} noValidate>
       <fieldset className="form-fields setup-fields" disabled={blocked}>
         <div className="setup-content" ref={content}>
           <section className="setup-panel setup-fixed" aria-label="고정비 설정" hidden={step !== 0}>

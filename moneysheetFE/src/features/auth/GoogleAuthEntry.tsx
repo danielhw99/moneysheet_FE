@@ -110,14 +110,14 @@ function GoogleSignupForm({initialConsent,status,busy,submit,cancel,failure}:{in
  const auth=useAuth(),[nickname,setNickname]=useState(status.name??''),[useGooglePhoto,setUseGooglePhoto]=useState(status.hasPhoto===true),[photoFailed,setPhotoFailed]=useState(false),[consent,setConsent]=useState<SignupConsent|null>(initialConsent),[token,setToken]=useState('')
  const valid=!!nickname.trim()&&nickname.trim().length<=50&&!!consent&&(!status.emailVerificationRequired||!!token)
  if(!consent)return <SignupConsentDialog disabled={busy} failure={failure} onClose={cancel} onContinue={setConsent}/>
- return <form className="form-stack google-signup-profile" onSubmit={event=>{event.preventDefault();if(valid&&!busy)void submit({...(status.resultId?{resultId:status.resultId}:{}),nickname:nickname.trim(),...consent,termsVersion:SIGNUP_TERMS_VERSION,privacyPolicyVersion:SIGNUP_PRIVACY_VERSION,useGooglePhoto:useGooglePhoto&&!photoFailed,...(token?{verificationToken:token}:{})})}}>
+ return <form autoComplete="off" className="form-stack google-signup-profile" onSubmit={event=>{event.preventDefault();if(valid&&!busy)void submit({...(status.resultId?{resultId:status.resultId}:{}),nickname:nickname.trim(),...consent,termsVersion:SIGNUP_TERMS_VERSION,privacyPolicyVersion:SIGNUP_PRIVACY_VERSION,useGooglePhoto:useGooglePhoto&&!photoFailed,...(token?{verificationToken:token}:{})})}}>
   <h1>프로필 편집</h1><p className="form-help google-signup-email">{status.email}</p>
   <div className="google-profile-preview">
    {status.hasPhoto&&status.photoDataUrl&&useGooglePhoto&&!photoFailed?<img src={status.photoDataUrl} alt="Google에서 가져온 프로필 사진" referrerPolicy="no-referrer" onError={()=>{setPhotoFailed(true);setUseGooglePhoto(false)}}/>:<ProfileAvatar nickname={nickname}/>}
    {status.hasPhoto&&!photoFailed&&<label className="account-confirm"><input type="checkbox" checked={useGooglePhoto} disabled={busy} onChange={event=>setUseGooglePhoto(event.target.checked)}/>Google 프로필 사진 사용 (선택)</label>}
   </div>
   {photoFailed&&<p className="form-help">사진을 불러오지 못했어요. 기본 이미지로 가입할 수 있어요.</p>}
-  <label className="field"><span>닉네임</span><ClearableInput value={nickname} maxLength={50} required disabled={busy} autoComplete="nickname" onChange={event=>setNickname(event.target.value)} onClear={()=>setNickname('')}/></label>
+  <label className="field"><span>닉네임</span><ClearableInput value={nickname} maxLength={50} required disabled={busy} autoComplete="off" onChange={event=>setNickname(event.target.value)} onClear={()=>setNickname('')}/></label>
   {status.emailVerificationRequired&&<><p className="form-help">이 이메일 주소는 추가 확인이 필요해요.</p><EmailVerificationFields email={status.email!} emailValid disabled={busy} request={auth.requestEmailVerification} confirm={auth.confirmEmailVerification} onVerified={setToken}/></>}
   {failure&&<p className="field-error" role="alert">{failure}</p>}
   <button type="submit" className="primary-button" disabled={busy||!valid}>{busy?'저장 중…':'저장'}</button>

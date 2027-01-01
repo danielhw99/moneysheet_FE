@@ -28,12 +28,12 @@ export default function PasswordResetVerification({email,sent,resendFailure,retr
   }finally{working.current=false;if(mounted.current){setBusy(false);onBusyChange(false)}}
  }
  return <main className="auth-screen password-reset-screen">
-  <form className="password-reset-form" noValidate aria-busy={disabled} onSubmit={event=>void confirm(event)}>
+  <form autoComplete="off" className="password-reset-form" noValidate aria-busy={disabled} onSubmit={event=>void confirm(event)}>
    <div className="password-reset-content">
     <h1 ref={title} tabIndex={-1}>이메일을 확인해 주세요.</h1>
     <p className="form-help password-reset-description">{email}</p>
     <p role="status" className="form-help">{recoveryNotice}</p>
-    <label className="field"><span>인증번호</span><ClearableInput type="text" inputMode="numeric" autoComplete="one-time-code" placeholder="6자리 인증번호" value={code} disabled={disabled||remaining===0} onChange={event=>{setCode(event.target.value);setFailure('')}} onClear={()=>{setCode('');setFailure('')}} clearLabel="인증번호 지우기" aria-describedby="reset-code-expiry"/></label>
+    <label className="field"><span>인증번호</span><ClearableInput type="text" inputMode="numeric" autoComplete="off" placeholder="6자리 인증번호" value={code} disabled={disabled||remaining===0} onChange={event=>{setCode(event.target.value);setFailure('')}} onClear={()=>{setCode('');setFailure('')}} clearLabel="인증번호 지우기" aria-describedby="reset-code-expiry"/></label>
     <p id="reset-code-expiry" className="form-help">{remaining>0?'남은 시간 '+Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0'):'인증 시간이 만료됐어요. 새 인증번호를 받아 주세요.'}</p>
     {(failure||resendFailure)&&<p role="alert" className="field-error">{failure||resendFailure}</p>}
     <div className="password-reset-resend">

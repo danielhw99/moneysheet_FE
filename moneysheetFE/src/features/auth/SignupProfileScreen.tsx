@@ -42,14 +42,14 @@ export default function SignupProfileScreen({draft,consent,nickname,setNickname,
  const shownNameError=nameError||(touched&&!validName?'닉네임을 1~50자로 입력해 주세요.':'')
  return <main className="auth-screen signup-profile-screen">
   <h1>프로필 편집</h1>
-  <form className="form-stack" onSubmit={submit} noValidate aria-busy={auth.busy}>
+  <form autoComplete="off" className="form-stack" onSubmit={submit} noValidate aria-busy={auth.busy}>
    <section className="signup-profile-photo" aria-label="프로필 사진 설정">
     <div className="signup-avatar-edit"><ProfileAvatar url={preview} nickname={nickname}/><button type="button" className="secondary-button" aria-label="프로필 사진 선택" disabled={auth.busy||recovery} onClick={()=>input.current?.click()}><Icon name="edit"/></button></div>
     <input ref={input} type="file" accept="image/jpeg,image/png" aria-label="프로필 사진 파일" hidden disabled={auth.busy||recovery} onChange={choose}/>
     {file&&<button type="button" className="text-button" disabled={auth.busy||recovery} onClick={()=>{setFile(null);setPhotoError('')}}>선택한 사진 삭제</button>}
     {photoError&&<p className="field-error" role="alert">{photoError}</p>}
    </section>
-   <label className="field"><span>닉네임</span><ClearableInput name="nickname" autoComplete="nickname" required placeholder="닉네임을 입력해 주세요" value={nickname} disabled={auth.busy||recovery} onChange={event=>{setNickname(event.target.value);setNameError('');setFailure('')}} onBlur={()=>setTouched(true)} aria-invalid={!!shownNameError} aria-describedby={shownNameError?'signup-nickname-error':undefined} onClear={()=>{setNickname('');setNameError('');setFailure('')}}/></label>
+   <label className="field"><span>닉네임</span><ClearableInput name="nickname" autoComplete="off" required placeholder="닉네임을 입력해 주세요" value={nickname} disabled={auth.busy||recovery} onChange={event=>{setNickname(event.target.value);setNameError('');setFailure('')}} onBlur={()=>setTouched(true)} aria-invalid={!!shownNameError} aria-describedby={shownNameError?'signup-nickname-error':undefined} onClear={()=>{setNickname('');setNameError('');setFailure('')}}/></label>
    {shownNameError&&<small className="field-error" id="signup-nickname-error">{shownNameError}</small>}
    {!verified&&!recovery&&<><p className="form-help" role="status">이메일 인증이 만료됐어요. 인증을 다시 진행해 주세요.</p><button type="button" className="secondary-button" disabled={auth.busy} onClick={onReverify}>이메일 재인증</button></>}
    {failure&&<p className="field-error" role="alert">{failure}</p>}

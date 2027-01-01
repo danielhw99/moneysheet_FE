@@ -40,7 +40,7 @@ export default function HomeMonthPicker({ month, disabled, changeMonth, close, t
       const bounds = event.currentTarget.getBoundingClientRect()
       if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) close()
     }}>
-    <form onSubmit={event => { event.preventDefault(); move() }}>
+    <form autoComplete="off" onSubmit={event => { event.preventDefault(); move() }}>
       <h2 id="month-picker-title">연월 선택</h2>
       <div className="month-picker-columns">
         <label><span>연도</span><AppSelect autoFocus aria-label="연도" value={year} disabled={disabled} onValueChange={value => {

@@ -47,11 +47,11 @@ export default function EmailChangeVerification({email,sent,retryAt,api,onBack,o
  }
  return <main className="detail-shell settings-screen email-change-screen">
   <Header title="이메일 주소 변경" onBack={back} right={accountMenu}/>
-  <form className="email-change-content" onSubmit={confirm} noValidate aria-busy={busy}>
+  <form autoComplete="off" className="email-change-content" onSubmit={confirm} noValidate aria-busy={busy}>
    {policyNotice}
    <h1 ref={title} tabIndex={-1}>인증번호를 보냈어요.</h1>
    <p className="form-help">{email}</p>
-   <label className="field"><span>인증번호</span><ClearableInput type="text" inputMode="numeric" autoComplete="one-time-code" placeholder="6자리 인증번호" value={code} disabled={busy||!active||remaining===0} onChange={event=>{setCode(event.target.value);setFailure('')}} onClear={()=>{setCode('');setFailure('')}} clearLabel="인증번호 지우기" aria-describedby="email-code-expiry"/></label>
+   <label className="field"><span>인증번호</span><ClearableInput type="text" inputMode="numeric" autoComplete="off" placeholder="6자리 인증번호" value={code} disabled={busy||!active||remaining===0} onChange={event=>{setCode(event.target.value);setFailure('')}} onClear={()=>{setCode('');setFailure('')}} clearLabel="인증번호 지우기" aria-describedby="email-code-expiry"/></label>
    <p id="email-code-expiry" className="form-help">{remaining>0?'남은 시간 '+Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0'):'인증 시간이 만료됐어요. 새 인증번호를 받아 주세요.'}</p>
    {failure&&<p role="alert" className="field-error">{failure}</p>}
    <div className="email-change-resend">

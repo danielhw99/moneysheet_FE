@@ -120,13 +120,13 @@ export default function EmailChangeScreen({onBack,accountMenu,api=emailChangeApi
  if(sent)return <EmailChangeVerification key={sent.challengeId} email={email} sent={sent} disabled={policy.loading||!policy.allowed} policyNotice={<AccountPolicyNotice policy={policy}/>} retryAt={retryAt} api={api} accountMenu={accountMenu} onBack={()=>{setVerified(null);setSent(null)}} onVerified={value=>{setConfirming(false);setNow(Date.now());setVerified(value)}}/>
  return <main className="detail-shell settings-screen email-change-screen">
   <Header title="이메일 주소 변경" onBack={()=>{if(!working.current&&!popup.busy){clearEmailChangeReturn();onBack()}}} right={accountMenu}/>
-  <form className="email-change-content" onSubmit={requestCode} noValidate aria-busy={sending}>
+  <form autoComplete="off" className="email-change-content" onSubmit={requestCode} noValidate aria-busy={sending}>
    <AccountPolicyNotice policy={policy}/>
    <h1 ref={title} tabIndex={-1}>새 이메일 주소를<br/>입력해 주세요.</h1>
    <p className="form-help">변경 후 모든 기기에서 로그아웃됩니다.</p>
    <div className="email-change-current"><span>현재 이메일 주소</span><strong>{auth.profile?.email}</strong></div>
    <label className="field"><span>새 이메일 주소</span><ClearableInput disabled={blocked} type="email" autoComplete="off" inputMode="email" placeholder="이메일 주소" value={email} onChange={event=>editEmail(event.target.value)} onClear={()=>editEmail('')} clearLabel="새 이메일 주소 지우기"/></label>
-   {passwordEnabled===true&&<label className="field"><span>현재 비밀번호</span><ClearableInput type="password" autoComplete="current-password" value={password} disabled={blocked} onChange={event=>{setPassword(event.target.value);setSendError('')}} onClear={()=>{setPassword('');setSendError('')}} clearLabel="현재 비밀번호 지우기"/></label>}
+   {passwordEnabled===true&&<label className="field"><span>현재 비밀번호</span><ClearableInput type="password" autoComplete="off" value={password} disabled={blocked} onChange={event=>{setPassword(event.target.value);setSendError('')}} onClear={()=>{setPassword('');setSendError('')}} clearLabel="현재 비밀번호 지우기"/></label>}
    {(sendError||popup.failure)&&<p role="alert" className="field-error">{sendError||popup.failure}</p>}
    {passwordEnabled!==null&&<p className="form-help">{passwordEnabled?'현재 비밀번호로 본인 확인 후 인증번호를 보내드립니다.':'연결된 Google 계정으로 본인 확인 후 인증번호를 보내드립니다.'}</p>}
    {failure&&<div role="alert"><p>로그인 방법을 확인하지 못했어요.</p><button type="button" className="secondary-button" onClick={()=>setAttempt(value=>value+1)}>다시 시도</button></div>}

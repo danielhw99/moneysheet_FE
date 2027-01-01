@@ -101,7 +101,7 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
     try { await onDelete(); if(kind === 'transactions' || isMemo)notifyRecordDeleted() } catch (error) { if (active.current) setError(errorMessage(error)); throw error }
     finally { working.current = false; if (active.current) setSubmitting(false) }
   }
-  return <InlineCreationGroup><form className="record-form" onSubmit={event => { event.preventDefault(); if(composing.current&&!(event.nativeEvent as SubmitEvent).submitter)return; void submit() }} noValidate
+  return <InlineCreationGroup><form autoComplete="off" className="record-form" onSubmit={event => { event.preventDefault(); if(composing.current&&!(event.nativeEvent as SubmitEvent).submitter)return; void submit() }} noValidate
     onCompositionStartCapture={() => { composing.current = true }} onCompositionEndCapture={() => { composing.current = false }}
     onKeyDownCapture={event => {
       if ((event.key === 'Enter' || event.code === 'Enter') && (composing.current || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229)) {
@@ -114,7 +114,7 @@ export default function RecordForm({ kind, item, initialDate, budget, refreshing
       <button type="button" data-direction="income" className={direction === 'income' ? 'active' : ''} aria-pressed={direction === 'income'} onClick={() => { setDirection('income'); if (direction !== 'income') { setCategoryId(null); setPaymentMethodId(null) } }}>{isMemo ? '임시 입금' : '입금'}</button>
     </div>}
     <div className="record-date-time">
-      <label className="field"><span>날짜</span><input type="date" value={date} min={managementMonth + '-01'} max={managementMonth + '-' + daysInMonth(managementMonth)} onChange={event => setDate(event.target.value)} required /></label>
+      <label className="field"><span>날짜</span><input autoComplete="off" type="date" value={date} min={managementMonth + '-01'} max={managementMonth + '-' + daysInMonth(managementMonth)} onChange={event => setDate(event.target.value)} required /></label>
       <div className="field"><span>시간</span><TimePicker value={time} onChange={setTime} disabled={blocked} /></div>
     </div>
     {isFixed && <>

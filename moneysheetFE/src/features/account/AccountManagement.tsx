@@ -61,12 +61,12 @@ function AccountDialog({ mode, close, policy }: { mode: 'password' | 'deletion';
     <h2 id="account-dialog-title">{isPassword ? '비밀번호 변경' : '회원 탈퇴'}</h2>
     <p id="account-dialog-description">{isPassword ? '변경하면 모든 기기에서 로그아웃됩니다. 새 비밀번호로 다시 로그인해 주세요.' : '정말로 탈퇴하시겠습니까?'}</p>
     {policy.error&&<AccountPolicyNotice policy={policy}/>}
-    <form onSubmit={submit} noValidate aria-busy={auth.busy}>
-      <label className="field"><span>현재 비밀번호</span><ClearableInput autoFocus type="password" autoComplete="current-password" value={currentPassword} disabled={auth.busy} onChange={event => { setCurrentPassword(event.target.value); setFailure('') }}  onClear={()=>{ setCurrentPassword(''); setFailure('') }}/></label>
+    <form autoComplete="off" onSubmit={submit} noValidate aria-busy={auth.busy}>
+      <label className="field"><span>현재 비밀번호</span><ClearableInput autoFocus type="password" autoComplete="off" value={currentPassword} disabled={auth.busy} onChange={event => { setCurrentPassword(event.target.value); setFailure('') }}  onClear={()=>{ setCurrentPassword(''); setFailure('') }}/></label>
       {isPassword ? <>
-        <label className="field"><span>새 비밀번호</span><ClearableInput type="password" autoComplete="new-password" value={newPassword} disabled={auth.busy} onChange={event => { setNewPassword(event.target.value); setFailure('') }}  onClear={()=>{ setNewPassword(''); setFailure('') }}/></label>
+        <label className="field"><span>새 비밀번호</span><ClearableInput type="password" autoComplete="off" value={newPassword} disabled={auth.busy} onChange={event => { setNewPassword(event.target.value); setFailure('') }}  onClear={()=>{ setNewPassword(''); setFailure('') }}/></label>
         <p className="form-help">10~20자로 입력해 주세요. 공백도 비밀번호에 포함됩니다.</p>
-        <label className="field"><span>새 비밀번호 확인</span><ClearableInput type="password" autoComplete="new-password" value={confirmation} disabled={auth.busy} onChange={event => { setConfirmation(event.target.value); setFailure('') }}  onClear={()=>{ setConfirmation(''); setFailure('') }}/></label>
+        <label className="field"><span>새 비밀번호 확인</span><ClearableInput type="password" autoComplete="off" value={confirmation} disabled={auth.busy} onChange={event => { setConfirmation(event.target.value); setFailure('') }}  onClear={()=>{ setConfirmation(''); setFailure('') }}/></label>
         {confirmation && newPassword !== confirmation && <p className="field-error">새 비밀번호가 일치하지 않아요.</p>}
       </> : null}
       {failure && <p role="alert" className="field-error">{failure}</p>}

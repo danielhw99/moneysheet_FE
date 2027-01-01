@@ -78,7 +78,7 @@ export default function CategoryManagementScreen({ scope, go }: Props) {
    </div>}
    <QueryStatus {...query} quietLoading={!!query.data} />
    {!adding && !editing && <button type="button" className="primary-button" disabled={blocked} onClick={() => { reset(); setAdding(true) }}>카테고리 추가</button>}
-   {adding && <form onSubmit={save} noValidate>
+   {adding && <form autoComplete="off" onSubmit={save} noValidate>
     <fieldset className="form-fields" disabled={blocked}>
      <label className="field"><span>새 카테고리 이름</span><ClearableInput autoFocus value={newName} aria-describedby={error ? 'category-management-error' : undefined} onChange={event => { setNewName(event.target.value); setError('') }}  onClear={()=>{ setNewName(''); setError('') }}/></label>
      <div className="form-actions"><button type="button" className="secondary-button" onClick={reset}>취소</button><button className="primary-button" type="submit">추가</button></div>
@@ -88,7 +88,7 @@ export default function CategoryManagementScreen({ scope, go }: Props) {
    {!query.loading && !query.error && rows.length === 0 && <p className="record-empty">등록한 카테고리가 없습니다.</p>}
    <ul className="category-management-list">
     {rows.map(item => <li key={item.id}>
-     {editing === item.id ? <form onSubmit={save} noValidate><fieldset className="form-fields" disabled={blocked}>
+     {editing === item.id ? <form autoComplete="off" onSubmit={save} noValidate><fieldset className="form-fields" disabled={blocked}>
       <label className="field"><span>카테고리 이름 수정</span><ClearableInput autoFocus value={name} aria-describedby={error ? 'category-management-error' : undefined} onChange={event => { setName(event.target.value); setError('') }}  onClear={()=>{ setName(''); setError('') }}/></label>
       <div className="form-actions"><button type="button" className="secondary-button" onClick={reset}>취소</button><button type="submit" className="primary-button">저장</button></div>
      </fieldset></form> : <div className="category-management-row"><span>{item.name}</span><div>
