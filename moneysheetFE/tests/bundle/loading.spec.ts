@@ -83,18 +83,28 @@ test('cancelling budget loading without a prepared month returns to Monthly',asy
 })
 
 test('analysis, budget and settings chunks load on first entry and remain usable on revisit',async({page})=>{
+ const fullWidth=async()=>{
+  const difference=await page.locator('.workspace-content > .deferred-feature:not([data-slide-snapshot]) > .detail-shell').evaluate(node=>{
+   const maximum=parseFloat(getComputedStyle(node).maxWidth)
+   const available=node.parentElement!.clientWidth
+   return Math.abs(node.getBoundingClientRect().width-Math.min(available,Number.isFinite(maximum)?maximum:available))
+  })
+  expect(difference).toBeLessThanOrEqual(1)
+ }
  const requests:string[]=[]
  page.on('request',request=>requests.push(request.url()))
  await page.goto('/')
  await page.getByRole('button',{name:'Monthly',exact:true}).click()
  await page.getByRole('main').getByRole('button',{name:/월별 분석/}).click()
- await expect(page.locator('.topbar-title')).toHaveText('월별 분석')
+ await expect(page.getByRole('main').locator('.topbar-title')).toHaveText('월별 분석')
+ await fullWidth()
  await expect(page.getByText('예산 기준 월 현황',{exact:true})).toBeVisible()
  await page.getByRole('button',{name:'Monthly',exact:true}).click()
  await page.getByRole('main').getByRole('button',{name:/기본지출/}).click()
  await expect(page.locator('.budget-menu')).toBeVisible()
+ await fullWidth()
  await page.getByRole('button',{name:/생활 예산.*요일별/}).click()
- await expect(page.locator('.topbar-title')).toHaveText('생활 예산')
+ await expect(page.getByRole('main').locator('.topbar-title')).toHaveText('생활 예산')
  if(await page.getByRole('button',{name:'화면 설정',exact:true}).count())await page.getByRole('button',{name:'화면 설정',exact:true}).click()
  else {
   await page.getByRole('button',{name:'MY',exact:true}).click()
@@ -102,6 +112,7 @@ test('analysis, budget and settings chunks load on first entry and remain usable
   await page.getByRole('button',{name:'화면 설정',exact:true}).click()
  }
  await expect(page.getByText('화면 모드',{exact:true})).toBeVisible()
+ await fullWidth()
  await page.getByRole('button',{name:'Monthly',exact:true}).click()
  await page.getByRole('main').getByRole('button',{name:/월별 분석/}).click()
  await expect(page.getByText('예산 기준 월 현황',{exact:true})).toBeVisible()

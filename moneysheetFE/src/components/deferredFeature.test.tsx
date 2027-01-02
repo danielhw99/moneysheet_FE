@@ -6,6 +6,37 @@ import { deferredFeature } from './deferredFeature'
 import { BackNavigation } from '../navigation/BackNavigation'
 
 mockDialog()
+it('reuses a successful lazy instance on remount without showing loading again', async () => {
+ const load=vi.fn().mockResolvedValue({default:()=> <p>캐시된 화면</p>})
+ const Feature=deferredFeature(load,'설정')
+ const view=render(<Feature featureProps={{}} onCancel={vi.fn()}/>)
+ await screen.findByText('캐시된 화면')
+ view.unmount()
+ render(<Feature featureProps={{}} onCancel={vi.fn()}/>)
+ expect(screen.getByText('캐시된 화면')).toBeVisible()
+ expect(screen.queryByRole('status')).not.toBeInTheDocument()
+ expect(load).toHaveBeenCalledTimes(1)
+})
+
+it('replaces a rejected load for a later visit and caches the recovered screen', async () => {
+ const consoleError=vi.spyOn(console,'error').mockImplementation(()=>{})
+ try {
+  const load=vi.fn().mockRejectedValueOnce(new Error('network')).mockResolvedValue({default:()=> <p>복구된 화면</p>})
+  const Feature=deferredFeature(load,'설정')
+  const first=render(<Feature featureProps={{}} onCancel={vi.fn()}/>)
+  await screen.findByRole('alert')
+  first.unmount()
+  const second=render(<Feature featureProps={{}} onCancel={vi.fn()}/>)
+  await screen.findByText('복구된 화면')
+  expect(load).toHaveBeenCalledTimes(2)
+  second.unmount()
+  render(<Feature featureProps={{}} onCancel={vi.fn()}/>)
+  expect(screen.getByText('복구된 화면')).toBeVisible()
+  expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  expect(load).toHaveBeenCalledTimes(2)
+ } finally { consoleError.mockRestore() }
+})
+
 it('routes history Back to the pending feature cancellation instead of Home', () => {
  const cancel=vi.fn(), home=vi.fn()
  const Feature=deferredFeature(()=>new Promise<never>(()=>{}),'월별 분석')
