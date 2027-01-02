@@ -78,7 +78,9 @@ function Screens() {
     if (next <= currentMonth()) changeDate(next + '-01')
   }
   const setupNotice = <><p className="notice">이 월에는 완료된 예산이 없어요. 이번 달 예산을 먼저 설정해 주세요.</p><button className="primary-button" onClick={() => { changeDate(localDateValue(new Date())); go('basic') }}>이번 달 예산 설정</button></>
-  const basic = <BasicBudget key={month} onCancelSetup={()=>{setSetupReturnMonth(month);go('monthly')}} go={go} month={month} locked={budgetLocks[month] ?? true} setLocked={locked => setBudgetLocks(previous => ({ ...previous, [month]: locked }))} />
+  const budgetSection = screen === 'basic-fixed' || screen === 'basic-living' ? screen : 'basic'
+  const isBudgetScreen = screen === budgetSection
+  const basic = <BasicBudget key={month + budgetSection} section={budgetSection} onCancelSetup={()=>{setSetupReturnMonth(month);go('monthly')}} go={go} month={month} locked={budgetLocks[month] ?? true} setLocked={locked => setBudgetLocks(previous => ({ ...previous, [month]: locked }))} />
   const business = !['my','account','profile','profile-photo','settings','display-settings','service-terms','app-version','patch-notes','living-budget-settings','categories','fixed-categories','transaction-categories','payment-methods','analysis'].includes(screen)
   const panelOpen = !!recordEntry && recordOrigin === 'daily-panel'
   const daily = (editor?: React.ReactNode) => <Daily showNavigation={false} desktop={desktop} editor={editor} key={recordDate} go={go} date={recordDate} changeDate={changeDate} openRecord={openRecord} openPatchNotes={openPatchNotes} />
@@ -95,7 +97,7 @@ function Screens() {
   else if (screen === 'analysis') view = <MonthlyAnalysisScreen go={go} month={month} changeMonth={value=>changeDate(value+'-01')}/>
   else if (screen === 'monthly' && setupReturnMonth === month) { view = <Monthly showNavigation={false} go={go} month={month} changeMonth={changeMonth} />; ownNavigation = true }
   else if (business && readiness.lastErrorCode === 'BUDGET_NOT_READY' && month === currentMonth()) view = basic
-  else if (business && (!readiness.data || (readiness.error && screen !== 'basic'))) {
+  else if (business && (!readiness.data || (readiness.error && !isBudgetScreen))) {
     if (screen === 'home') {
       view = <main className="app-shell"><section className="screen-content home-content">
         <HomeMonthHeader month={month} changeMonth={changeMonth} disabled={pending} onToday={desktop ? () => changeDate(localDateValue(new Date())) : undefined} />
@@ -107,7 +109,7 @@ function Screens() {
       {readiness.errorCode === 'BUDGET_NOT_READY' ? setupNotice : <QueryStatus {...readiness} />}
     </main>
   }
-  else if (screen === 'basic') view = basic
+  else if (isBudgetScreen) view = basic
   else if (screen === 'home') { view = <Home desktop={desktop} showNavigation={false} go={go} month={month} changeMonth={changeMonth} selectedDate={recordDate} selectDate={changeDate} openRecord={openRecord} openPatchNotes={openPatchNotes} />; ownNavigation = true }
   else if (screen === 'daily') { view = daily(); ownNavigation = true }
   else if (screen === 'monthly') { view = <Monthly showNavigation={false} go={go} month={month} changeMonth={changeMonth} />; ownNavigation = true }
@@ -119,9 +121,9 @@ function Screens() {
   const navScreen = guide?.guideOpen ? 'monthly'
     : screen==='patch-notes' ? (['home','daily','monthly'].includes(patchOrigin)?patchOrigin:'my')
     : ['my', 'profile', 'profile-photo', 'account', 'settings', 'display-settings', 'service-terms', 'app-version', 'patch-notes'].includes(screen) ? 'my'
-    : ['basic', 'income', 'extra', 'categories', 'fixed-categories', 'transaction-categories', 'payment-methods', 'living-budget-settings', 'analysis'].includes(screen) ? 'monthly'
+    : ['basic', 'basic-fixed', 'basic-living', 'income', 'extra', 'categories', 'fixed-categories', 'transaction-categories', 'payment-methods', 'living-budget-settings', 'analysis'].includes(screen) ? 'monthly'
     : ['transactions', 'memos', 'fixed-pay'].includes(screen) ? 'daily' : screen
-  const settings = <AppSettings key={`settings-${screen}`} inSidebar={desktop} disabled={pending || auth.busy} openGuide={() => guide?.openManual()} openCategories={() => go('categories')} openPaymentMethods={() => go('payment-methods')} openLivingBudget={() => go('living-budget-settings')} openFixed={() => go('basic')} />
+  const settings = <AppSettings key={`settings-${screen}`} inSidebar={desktop} disabled={pending || auth.busy} openGuide={() => guide?.openManual()} openCategories={() => go('categories')} openPaymentMethods={() => go('payment-methods')} openLivingBudget={() => go('living-budget-settings')} openFixed={() => go('basic-fixed')} />
   return <BackNavigation root={screen === 'home'} busy={pending || auth.busy} onHome={() => go('home')}><div className="prototype"><div className={`phone-frame signed-in-frame${desktop ? ' desktop-frame' : ''}`}>
     {desktop
       ? <DesktopNav screen={screen} section={recordEntry && recordOrigin === 'home' ? 'home' : navScreen} go={go} settings={settings} disabled={pending || auth.busy} />

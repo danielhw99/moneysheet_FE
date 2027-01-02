@@ -22,7 +22,8 @@ export default function DesktopNav({ screen, section, go, settings, disabled }: 
 }) {
   const { profile } = useAuth()
   const theme = useTheme()
-  const active = [...ledger, ...budget].some(([key]) => key === screen) || screen === 'display-settings' ? screen : section
+  const active = screen === 'basic-fixed' || screen === 'basic-living' ? 'basic'
+    : [...ledger, ...budget].some(([key]) => key === screen) || screen === 'display-settings' ? screen : section
   const item = ([key, icon, label]: readonly [Screen, IconName, string]) => (
     <button key={key} type="button" data-discard-input disabled={disabled} aria-current={active === key ? 'page' : undefined} onClick={() => go(key)}>
       <Icon name={icon} /><span>{label}</span>

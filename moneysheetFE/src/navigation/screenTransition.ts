@@ -3,6 +3,7 @@ import type {Screen} from '../types/navigation'
 export type SlideDirection = 'forward' | 'back' | 'none'
 const roots: readonly Screen[] = ['home','daily','monthly','my']
 const parents: Partial<Record<Screen,Screen>> = {
+ 'basic-fixed':'basic','basic-living':'basic',
  account:'my',profile:'my','profile-photo':'profile',settings:'my','display-settings':'settings',
  'service-terms':'settings','app-version':'settings','patch-notes':'app-version',
  categories:'monthly','fixed-categories':'categories','transaction-categories':'categories',

@@ -508,7 +508,9 @@
   margin: auto;
   border-inline: 1px solid var(--divider);
 }
-.desktop-frame .workspace-content > :is(.analysis-screen, .budget-detail) { max-width: 1150px; }
+.desktop-frame .budget-menu .monthly-card { min-height: 92px; }
+.desktop-frame .budget-detail .budget-input { display: grid; grid-template-columns: 1fr 2fr; align-items: center; }
+.desktop-frame .budget-detail .budget-row { padding-inline: 16px; }
 .desktop-frame .workspace-content > .analysis-screen { max-width: 1420px; border: none; }
 .desktop-frame .analysis-screen > .topbar { margin: 0 var(--gutter); display: flex; height: 74px; }
 .desktop-frame .analysis-screen .topbar .topbar-title { position: static; transform: none; font-size: calc(22px + var(--font-size-adjustment, 0px)); }

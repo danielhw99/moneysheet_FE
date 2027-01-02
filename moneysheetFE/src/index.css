@@ -195,9 +195,20 @@
 .sub-month { height: 50px; padding: 0 18px; display: flex; justify-content: space-between; align-items: center; font: 700 calc(16px + var(--font-size-adjustment, 0px)) 'Inter', sans-serif; }
 .sub-month span { font: 500 calc(11px + var(--font-size-adjustment, 0px)) 'Noto Sans KR', sans-serif; padding: 5px 8px; border-radius: 20px; color: var(--primary-dark); background: var(--primary-soft); }
 .notice { margin: 0 14px 10px; padding: 9px 11px; border-radius: var(--radius-sm); background: var(--surface); color: var(--secondary); font-size: calc(10px + var(--font-size-adjustment, 0px)); }
-.budget-columns { height: 618px; padding: 0 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.budget-column { min-width: 0; border: 1px solid var(--divider); border-radius: var(--radius-md); overflow: hidden; display: grid; grid-template-rows: 62px 1fr 42px; }
-.living-budget-column { grid-template-rows: 62px 1fr; }
+.budget-columns { padding: 0 16px; display: grid; grid-template-columns: minmax(0,1fr); }
+.budget-column { min-width: 0; border: 1px solid var(--divider); border-radius: var(--radius-md); overflow: hidden; display: grid; grid-template-rows: auto minmax(0,1fr); }
+.budget-detail .budget-menu { padding: 12px 16px; overflow-y: auto; }
+.budget-detail .budget-menu .monthly-card { flex: none; }
+.budget-menu strong, .budget-row > strong { overflow-wrap: anywhere; }
+.budget-detail .column-head { padding: 14px; gap: 8px; }
+.budget-detail .column-head span, .budget-detail .budget-input, .budget-detail .budget-row small { font-size: calc(13px + var(--font-size-adjustment, 0px)); }
+.budget-detail .column-head strong, .budget-detail .budget-row b, .budget-detail .budget-row > strong, .budget-detail .budget-input input { font-size: calc(15px + var(--font-size-adjustment, 0px)); }
+.budget-detail .budget-input { padding: 12px 14px; }
+.budget-detail .budget-input > div { height: 44px; }
+.budget-detail .periods { padding: 14px; gap: 12px; }
+.budget-detail .periods span { grid-template-columns: auto 1fr minmax(0, 52%); gap: 8px; align-items: center; }
+.budget-detail .periods strong { grid-column: 3; overflow-wrap: anywhere; }
+.budget-detail .periods :is(b, strong, small), .budget-detail .living-budget-payment-notice { font-size: calc(12px + var(--font-size-adjustment, 0px)); }
 .column-head { padding: 10px; background: var(--surface); display: flex; flex-direction: column; gap: 4px; }
 .column-head b { font-size: calc(13px + var(--font-size-adjustment, 0px)); }.column-head span { font-size: calc(10px + var(--font-size-adjustment, 0px)); color: var(--secondary); }
 .column-head strong { color: var(--text); font: 600 calc(11px + var(--font-size-adjustment, 0px)) 'Inter', sans-serif; float: right; }
@@ -259,7 +270,6 @@
 .version { color: var(--muted); text-align: center; padding: 28px; font-size: calc(11px + var(--font-size-adjustment, 0px)); }
 
 @media (max-width: 430px), (max-height: 600px) and (max-width: 1024px) {
-  .budget-columns { height: calc(100dvh - 210px); }
 }
 
 @media (max-width: 370px) {
@@ -439,8 +449,6 @@
 .add-budget { min-height: 42px; font-size: calc(12px + var(--font-size-adjustment, 0px)); padding: 8px; width: 100%; }
 .setup-actions { flex-shrink: 0; display: grid; gap: 8px; }
 .setup-actions .primary-button { width: 100%; }
-.fixed-budget-head { height: auto; min-height: 116px; flex-wrap: wrap; align-content: center; gap: 8px; }
-.budget-column:has(.fixed-budget-head) { grid-template-rows: auto minmax(0, 1fr) 42px; }
 .setup-livingBudget .field { min-width: 0; }
 .setup-panel .form-help { margin: 0; line-height: 1.6; }
 .setup-panel input { min-width: 0; width: 100%; }
@@ -518,7 +526,6 @@
 .living-budget-use-toggle input:checked::after { left:21px; }
 .living-budget-use-toggle input:focus-visible { outline:2px solid var(--text); outline-offset:3px; }
 .living-budget-settings-form { overflow-y:auto; }
-.budget-columns.without-livingBudget { grid-template-columns: minmax(0,1fr); }
 .setup-livingBudget { overflow-y: auto; }
 .setup-livingBudget .living-budget-settings-fields { flex-shrink: 0; }
 .living-budget-settings-fields h2 { font-size: calc(16px + var(--font-size-adjustment, 0px)); margin: 0 0 12px; }
