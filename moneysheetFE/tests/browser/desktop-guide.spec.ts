@@ -52,3 +52,26 @@ test('desktop onboarding uses the same illustrations and reaches completion', as
  }
  await expect(dialog).toHaveCount(0)
 })
+
+test('desktop guide opens and changes pages without slide animation', async ({ page }) => {
+ await page.emulateMedia({ reducedMotion: 'no-preference' })
+ await page.addInitScript(() => {
+  const state=window as unknown as { guideSlides: number }
+  state.guideSlides=0
+  const animate=Element.prototype.animate
+  Element.prototype.animate=function(frames,options) {
+   if(this.closest('.guide-dialog') && Array.isArray(frames) && frames.some(frame=>String(frame.transform).includes('translateX')))state.guideSlides++
+   return animate.call(this,frames,options)
+  }
+ })
+ await page.goto('/tests/browser/budget-start.html?screen=manual')
+ await page.getByRole('button',{name:'앱 설정',exact:true}).click()
+ await page.getByRole('button',{name:'사용 가이드',exact:true}).click()
+ const dialog=page.getByRole('dialog')
+ expect(await dialog.evaluate(node=>getComputedStyle(node).animationName)).toBe('none')
+ await dialog.getByRole('button',{name:'내역을 추가해요',exact:true}).click()
+ await dialog.getByRole('button',{name:'다음',exact:true}).click()
+ await dialog.getByRole('button',{name:'이전',exact:true}).click()
+ await dialog.getByRole('button',{name:'‹ 목록',exact:true}).click()
+ expect(await page.evaluate(()=>(window as unknown as {guideSlides:number}).guideSlides)).toBe(0)
+})

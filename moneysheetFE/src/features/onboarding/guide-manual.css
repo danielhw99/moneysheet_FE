@@ -149,6 +149,7 @@
 .desktop-guide-content li + li { margin-top:12px; }
 .desktop-guide-note { padding:16px 20px; background:var(--surface); border-left:3px solid var(--primary-dark); color:var(--secondary); }
 @media (min-width:1024px) {
+ .guide-dialog.tutorial-dialog[open] { animation:none; }
  .desktop-guide-content { grid-template-columns:minmax(0,1.35fr) minmax(220px,.9fr); align-items:start; }
  .guide-dialog.tutorial-dialog .tutorial-body { max-width:1120px; padding:32px 40px; }
  .guide-manual-layout > .guide-topic-list { flex:0 0 280px; margin:0; max-width:none; border-right:1px solid var(--divider); padding:24px 20px; display:block; }
