@@ -10,7 +10,7 @@ describe.each(['daily', 'budget'] as const)('%s monthly fixed balance', kind => 
   const month = currentMonth()
   const ui = (api: ReturnType<typeof createMockDataAccess>, refreshToken = 0) =>
     <DataProvider implementation={api} refreshToken={refreshToken}>
-      {kind === 'daily' ? <Daily date={month + '-01'} go={vi.fn()} /> : <BasicBudget month={month} go={vi.fn()} locked={true} setLocked={vi.fn()} />}
+      {kind === 'daily' ? <Daily date={month + '-01'} go={vi.fn()} /> : <BasicBudget section="basic-fixed" month={month} go={vi.fn()} locked={true} setLocked={vi.fn()} />}
     </DataProvider>
 
   it('updates monthly remaining after payment changes including zero and empty items', async () => {

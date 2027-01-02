@@ -45,6 +45,7 @@ for(const reduced of [false,true])test(`screen slides preserve navigation and sl
  if(!reduced){expect(beforeForm-beforeTab).toBe(2);expect((await log()).slice(beforeForm)).toEqual(['translateX(100%)','translateX(-100%)'])}
  await page.getByRole('button',{name:'뒤로가기',exact:true}).tap()
  await page.getByRole('button',{name:/기본지출/}).tap()
+ await page.getByRole('button',{name:/^고정지출/}).tap()
  await page.getByRole('button',{name:'예산 잠금 해제'}).tap()
  const beforeFixed=(await log()).length
  await page.getByRole('button',{name:'고정비 추가',exact:true}).tap()
