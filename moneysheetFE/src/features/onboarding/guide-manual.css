@@ -134,3 +134,31 @@
 .guide-finish-mark { order:-1; display:grid; place-items:center; width:64px; height:64px; border-radius:50%; border:1px solid var(--divider); background:var(--surface); color:var(--primary-dark); font-size:28px; }
 .guide-dialog .guide-finish p { margin:0; color:var(--secondary); font-size:calc(14px + var(--font-size-adjustment,0px)); line-height:1.8; word-break:keep-all; }
 .guide-finish-path { display:flex; gap:12px; align-items:center; padding:10px 16px; border-radius:24px; background:var(--surface); color:var(--secondary); font-size:calc(12px + var(--font-size-adjustment,0px)); }
+
+.guide-manual-layout { display:flex; flex:1; min-height:0; }
+.guide-manual-reading { display:flex; flex-direction:column; flex:1; min-width:0; min-height:0; }
+.guide-manual-layout > .guide-topic-list { overflow:auto; padding:28px; max-width:520px; margin:0 auto; }
+.guide-manual-layout > .guide-topic-list > h2 { margin:0; font-size:calc(26px + var(--font-size-adjustment,0px)); }
+.guide-manual-intro { color:var(--secondary); line-height:1.9; }
+.desktop-guide-content { display:grid; gap:24px; min-width:0; line-height:1.9; word-break:keep-all; }
+.desktop-guide-content figure { margin:0; min-width:0; }
+.desktop-guide-content img { display:block; width:100%; height:auto; border:1px solid var(--divider); border-radius:12px; }
+.desktop-guide-content figcaption { margin-top:8px; font-size:calc(12px + var(--font-size-adjustment,0px)); color:var(--secondary); }
+.desktop-guide-content h3 { margin:0 0 16px; font-size:calc(20px + var(--font-size-adjustment,0px)); }
+.desktop-guide-content ol { margin:0; padding-left:24px; }
+.desktop-guide-content li + li { margin-top:12px; }
+.desktop-guide-note { padding:16px 20px; background:var(--surface); border-left:3px solid var(--primary-dark); color:var(--secondary); }
+@media (min-width:1024px) {
+ .desktop-guide-content { grid-template-columns:minmax(0,1.35fr) minmax(220px,.9fr); align-items:start; }
+ .guide-dialog.tutorial-dialog .tutorial-body { max-width:1120px; padding:32px 40px; }
+ .guide-manual-layout > .guide-topic-list { flex:0 0 280px; margin:0; max-width:none; border-right:1px solid var(--divider); padding:24px 20px; display:block; }
+ .guide-manual-layout > .guide-topic-list section + section { margin-top:24px; }
+ .guide-topic-list button[aria-current="page"] { background:var(--primary-soft); color:var(--primary-dark); font-weight:700; }
+ .guide-dialog.tutorial-dialog .guide-manual-reading .tutorial-body { flex:1; }
+ .guide-dialog.tutorial-dialog .tutorial-actions { flex-direction:row; justify-content:space-between; max-width:1120px; width:100%; margin:auto; padding:20px 40px; }
+ .guide-dialog.tutorial-dialog .tutorial-navigation { width:260px; }
+ .guide-dialog.tutorial-dialog .tutorial-page { display:flex; flex-direction:column; gap:28px; min-height:0; }
+ .guide-dialog.tutorial-dialog .tutorial-page > h2 { text-align:left; align-self:stretch; }
+ .guide-dialog.tutorial-dialog .tutorial-page::after { display:none; }
+ .guide-dialog .guide-account-manual { max-width:680px; width:100%; margin:0 auto; }
+}
