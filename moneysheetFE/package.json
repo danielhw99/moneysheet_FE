@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "node scripts/check-guide-assets.cjs && vite build",
     "bundle:report": "node scripts/report-bundle.cjs",
+    "test:bundle": "pnpm build && playwright test --config playwright.bundle.config.ts",
     "dev:admin": "vite --mode admin --host 127.0.0.1 --port 8444",
     "build:admin": "node scripts/check-guide-assets.cjs && vite build --mode admin",
     "check:admin-build": "node scripts/check-admin-build.cjs",
