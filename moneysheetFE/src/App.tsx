@@ -6,20 +6,16 @@ import { PromotionVisibilityProvider } from './features/promotions/PromotionVisi
 import PatchNotesScreen from './features/releaseNotes/PatchNotesScreen'
 import { AppVersionProvider } from './version/AppVersionProvider'
 import AppUpdateNotice from './version/AppUpdateNotice'
-import MonthlyAnalysisScreen from './features/analysis/MonthlyAnalysisScreen'
 import { BackNavigation } from './navigation/BackNavigation'
 import { InstallPromptProvider } from './pwa/AutoInstallPrompt'
 import { OnboardingProvider, useOnboarding } from './features/onboarding/OnboardingProvider'
 import { deferredFeature } from './components/deferredFeature'
 import { useRef, useState } from 'react'
 import type { Screen, DailyRecordKind, RecordEntry } from './types/navigation'
-import AuthFlow from './features/auth/AuthFlow'
 import My from './features/account/MyScreen'
 import ProfileSettingsScreen from './features/account/ProfileSettingsScreen'
 import ProfilePhotoScreen from './features/account/ProfilePhotoScreen'
-import SimpleSettings from './features/account/SettingsScreen'
 import LivingBudgetSettingsScreen from './features/budget/LivingBudgetSettingsScreen'
-import BasicBudget from './features/budget/BasicBudgetScreen'
 import { localDateValue } from './utils/date'
 import { DataProvider, useDataAccess } from './data/DataProvider'
 import { AuthProvider, useAuth } from './features/auth/AuthProvider'
@@ -40,6 +36,10 @@ import { useBudgetQuery, useDataQuery } from './data/useDataQuery'
 import { currentMonth } from './utils/date'
 
 const DeferredGuideDialog = deferredFeature(() => import('./features/onboarding/GuideDialog'), '사용 가이드')
+const DeferredAnalysis = deferredFeature(() => import('./features/analysis/MonthlyAnalysisScreen'), '월별 분석')
+const DeferredAuth = deferredFeature(() => import('./features/auth/AuthFlow'), '로그인')
+const DeferredBudget = deferredFeature(() => import('./features/budget/BasicBudgetScreen'), '기본지출')
+const DeferredSettings = deferredFeature(() => import('./features/account/SettingsScreen'), '설정')
 
 function Screens() {
   const [screen, setScreen] = useState<Screen>(()=>(isEmailChangeReturn()||new URLSearchParams(window.location.search).get('google')==='account')?'account':'home')
@@ -82,13 +82,13 @@ function Screens() {
   const setupNotice = <><p className="notice">이 월에는 완료된 예산이 없어요. 이번 달 예산을 먼저 설정해 주세요.</p><button className="primary-button" onClick={() => { changeDate(localDateValue(new Date())); go('basic') }}>이번 달 예산 설정</button></>
   const budgetSection = screen === 'basic-fixed' || screen === 'basic-living' ? screen : 'basic'
   const isBudgetScreen = screen === budgetSection
-  const basic = <BasicBudget key={month + budgetSection} section={budgetSection} onCancelSetup={()=>{setSetupReturnMonth(month);go('monthly')}} go={go} month={month} locked={budgetLocks[month] ?? true} setLocked={locked => setBudgetLocks(previous => ({ ...previous, [month]: locked }))} />
+  const basic = <DeferredBudget key={month + budgetSection} onCancel={() => go('monthly')} featureProps={{section:budgetSection, onCancelSetup:()=>{setSetupReturnMonth(month);go('monthly')}, go, month, locked:budgetLocks[month] ?? true, setLocked:locked => setBudgetLocks(previous => ({ ...previous, [month]: locked }))}} />
   const business = !['my','account','profile','profile-photo','settings','display-settings','service-terms','app-version','patch-notes','living-budget-settings','categories','fixed-categories','transaction-categories','payment-methods','analysis'].includes(screen)
   const panelOpen = !!recordEntry && recordOrigin === 'daily-panel'
   const daily = (editor?: React.ReactNode) => <Daily showNavigation={false} desktop={desktop} editor={editor} key={recordDate} go={go} date={recordDate} changeDate={changeDate} openRecord={openRecord} openPatchNotes={openPatchNotes} />
   let view: React.ReactNode, ownNavigation = false
   if (screen === 'my') { view = <My go={go} showNavigation={false} reserveNavigationSpace />; ownNavigation = true }
-  else if (screen === 'account' || screen === 'settings' || screen === 'display-settings' || screen === 'service-terms' || screen === 'app-version') view = <SimpleSettings type={screen} go={go} busy={pending || auth.busy} accountMenu={<MyAccountMenu/>}/>
+  else if (screen === 'account' || screen === 'settings' || screen === 'display-settings' || screen === 'service-terms' || screen === 'app-version') view = <DeferredSettings onCancel={() => go('my')} featureProps={{type:screen, go, busy:pending || auth.busy, accountMenu:<MyAccountMenu/>}}/>
   else if (screen === 'patch-notes') view = <PatchNotesScreen key={patchVersion ?? 'latest'} initialVersion={patchVersion} onBack={()=>go(patchOrigin)}/>
   else if (screen === 'profile') view = <ProfileSettingsScreen go={go}/>
   else if (screen === 'profile-photo') view = <ProfilePhotoScreen go={go}/>
@@ -96,7 +96,7 @@ function Screens() {
   else if (screen === 'categories') view = <CategorySettingsScreen go={go} />
   else if (screen === 'fixed-categories' || screen === 'transaction-categories') view = <CategoryManagement key={screen} scope={screen === 'fixed-categories' ? 'fixedBudget' : 'mainTransaction'} go={go} />
   else if (screen === 'payment-methods') view = <PaymentMethodManagement go={go} />
-  else if (screen === 'analysis') view = <MonthlyAnalysisScreen go={go} month={month} changeMonth={value=>changeDate(value+'-01')}/>
+  else if (screen === 'analysis') view = <DeferredAnalysis onCancel={() => go('monthly')} featureProps={{ go, month, changeMonth:value=>changeDate(value+'-01') }}/>
   else if (screen === 'monthly' && setupReturnMonth === month) { view = <Monthly showNavigation={false} go={go} month={month} changeMonth={changeMonth} />; ownNavigation = true }
   else if (business && readiness.lastErrorCode === 'BUDGET_NOT_READY' && month === currentMonth()) view = basic
   else if (business && (!readiness.data || (readiness.error && !isBudgetScreen))) {
@@ -141,7 +141,7 @@ function AuthGate() {
   const auth = useAuth()
   if (auth.initializing) return <div className="prototype"><div className="phone-frame"><main className="auth-screen"><LoadingStatus className="auth-loading">로딩 중…</LoadingStatus></main></div></div>
   if (auth.bootstrapError) return <div className="prototype"><div className="phone-frame"><main className="auth-screen"><p role="alert">{auth.bootstrapError}</p><button className="primary-button" onClick={auth.retry}>다시 확인</button></main></div></div>
-  if (!auth.profile) return <div className="prototype"><div className="phone-frame"><AuthFlow key={auth.sessionKey}/></div></div>
+  if (!auth.profile) return <div className="prototype"><div className="phone-frame"><DeferredAuth key={auth.sessionKey} featureProps={{}} onCancel={auth.retry}/></div></div>
   return <DataProvider key={auth.sessionKey} refreshToken={auth.validationRevision}><OnboardingProvider userId={auth.profile.id}><PromotionVisibilityProvider><Screens /></PromotionVisibilityProvider></OnboardingProvider></DataProvider>
 }
 export default function App({ authApi }: { authApi?: AuthApi } = {}) {
