@@ -76,6 +76,9 @@ jobs:
       - name: Mobile touch and viewport regression
         timeout-minutes: 12
         run: pnpm test:browser
+      - name: Production chunk loading regression
+        timeout-minutes: 3
+        run: pnpm test:bundle
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         timeout-minutes: 3

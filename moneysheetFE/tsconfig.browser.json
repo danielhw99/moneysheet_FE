@@ -3,6 +3,8 @@
   "include": [
     "tests/browser/**/*.ts",
     "tests/browser/**/*.tsx",
+    "tests/bundle/**/*.ts",
+    "playwright.bundle.config.ts",
     "playwright.config.ts"
   ],
   "compilerOptions": {

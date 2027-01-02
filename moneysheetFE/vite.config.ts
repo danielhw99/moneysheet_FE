@@ -21,6 +21,7 @@ export default defineConfig(({ mode }) => {
     define: { 'import.meta.env.VITE_BANNER_SOURCE': JSON.stringify(bannerSource) },
     base: process.env.FIGMA_PUBLIC_URL ? `${process.env.FIGMA_PUBLIC_URL}/` : '/',
     build: {
+      manifest: true,
       outDir: admin ? 'dist-admin' : 'dist',
       rollupOptions: { input: path.resolve(__dirname, admin ? 'admin.html' : 'index.html') },
       sourcemap: emitSourcemaps ? 'inline' : false,
