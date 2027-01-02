@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import ClearableInput from '../../components/ClearableInput'
 import Icon from '../../components/Icon'
 import QueryStatus from '../../components/QueryStatus'
@@ -18,9 +18,12 @@ type JournalProps = {
 
 const directions = [['all', '전체'], ['expense', '지출'], ['income', '입금']] as const
 
-export function DesktopLedger({ summary, disabled, go, open, paymentLabel }: JournalProps) {
-  const [filter, setFilter] = useState<'all' | 'expense' | 'income'>('all')
-  const [search, setSearch] = useState('')
+export function DesktopLedger({ summary, disabled, go, open, paymentLabel, filter, setFilter, search, setSearch }: JournalProps & {
+  filter: 'all' | 'expense' | 'income'
+  setFilter: (filter: 'all' | 'expense' | 'income') => void
+  search: string
+  setSearch: (search: string) => void
+}) {
   const income = useDataQuery('payment-methods:income', api => api.getPaymentMethods('income'))
   const categories = useDataQuery('categories:mainTransaction', api => api.getCategories({ scope: 'mainTransaction' }))
   const keyword = search.trim().toLowerCase()

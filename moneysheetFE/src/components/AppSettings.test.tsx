@@ -92,6 +92,21 @@ it('opens payment method management and prevents activation while pending', asyn
 })
 
 mockDialog()
+it.each([false, true])('confirms fixed-budget navigation with unsaved edits (sidebar=%s)', async inSidebar => {
+ const openFixed=vi.fn()
+ function Dirty() { useUnsavedChanges(true); return <input aria-label="작성 중 입력" defaultValue="보존"/> }
+ render(<BackNavigation root={false} busy={false} onHome={vi.fn()}><Dirty/><AppSettings inSidebar={inSidebar} openGuide={vi.fn()} openFixed={openFixed}/></BackNavigation>)
+ await userEvent.click(screen.getByRole('button',{name:'앱 설정'}))
+ await userEvent.click(screen.getByRole('button',{name:'고정비 설정'}))
+ expect(openFixed).not.toHaveBeenCalled()
+ await userEvent.click(screen.getByRole('button',{name:'계속 작성'}))
+ expect(screen.getByLabelText('작성 중 입력')).toHaveValue('보존')
+ await userEvent.click(screen.getByRole('button',{name:'앱 설정'}))
+ await userEvent.click(screen.getByRole('button',{name:'고정비 설정'}))
+ await userEvent.click(screen.getByRole('button',{name:'나가기'}))
+ expect(openFixed).toHaveBeenCalledTimes(1)
+})
+
 it('confirms unsaved payment-method navigation even after the menu is removed', async () => {
  const openPaymentMethods=vi.fn()
  function Dirty() { useUnsavedChanges(true); return <input aria-label="작성 중 입력" defaultValue="보존"/> }

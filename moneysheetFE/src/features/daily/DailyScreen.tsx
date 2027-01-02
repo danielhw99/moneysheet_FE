@@ -44,6 +44,8 @@ export default function Daily({ go, date, changeDate, openRecord, openPatchNotes
   const swipe = useHorizontalSwipe({ disabled: pending || !!editor, onSwipe: activateSwipeArrow })
   const query = useDataQuery(`daily:${date}`, api => api.getDaily(date))
   const [actionError, setActionError] = useState('')
+  const [filter, setFilter] = useState<'all' | 'expense' | 'income'>('all')
+  const [search, setSearch] = useState('')
   const [balanceCollapsed, setBalanceCollapsed] = useState(readBalanceCollapsed)
   const livingBudgetSettings=useBudgetQuery(date.slice(0,7))
   const paymentMethods = useDataQuery('payment-methods:expense', api => api.getPaymentMethods('expense'))
@@ -133,8 +135,7 @@ export default function Daily({ go, date, changeDate, openRecord, openPatchNotes
         </section>
         </div>
         {!summaryBlocked&&date<summary.livingBudgetStartDate&&<p className="form-help">생활 예산 시작일({summary.livingBudgetStartDate}) 이전이라 오늘 생활 예산은 0원이에요. 내역·메모·실제 잔액은 기록할 수 있어요.</p>}
-        {/* Keep filters while an open pane temporarily occupies a narrow window. */}
-        {desktop || editor ? <DesktopLedger {...journal}/> : <>
+        {desktop || editor ? <DesktopLedger {...journal} filter={filter} setFilter={setFilter} search={search} setSearch={setSearch}/> : <>
         <div className="split-panels">
           <MiniList title="내역" tone="transactions" onOpen={() => go('transactions')} addLabel="내역 추가" addDisabled={summaryBlocked || pending} onAdd={() => open('transactions', 'new')}
             summary={<span className="panel-heading-total"><span>총 금액</span><strong data-testid="daily-transactions-total" className={!summaryBlocked && transactionsNet !== 0 ? (transactionsNet > 0 ? 'amount-income' : 'amount-expense') : undefined}>{summaryBlocked ? '—' : signedWon(transactionsNet)}</strong></span>}>

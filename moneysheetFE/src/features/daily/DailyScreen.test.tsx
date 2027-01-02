@@ -10,6 +10,30 @@ function deferred<T>() {
  const promise=new Promise<T>(done=>{ resolve=done })
  return {promise,resolve}
 }
+it('preserves desktop search and direction filter after switching to mobile and back', async () => {
+ const api=createMockDataAccess({today:()=> '2026-11-17'})
+ const base=await api.getDaily('2026-11-17')
+ vi.spyOn(api,'getDaily').mockResolvedValue({...base, transactions:[
+  {id:'1',date:'2026-11-17',time:'12:00',title:'점심',amount:100,direction:'expense',categoryId:null,completedOn:null},
+  {id:'2',date:'2026-11-17',time:'12:00',title:'점심 환급',amount:100,direction:'income',categoryId:null,completedOn:null},
+  {id:'3',date:'2026-11-17',time:'12:00',title:'저녁',amount:100,direction:'expense',categoryId:null,completedOn:null},
+ ]})
+ const ui=(desktop:boolean)=><DataProvider implementation={api}><Daily desktop={desktop} date="2026-11-17" go={()=>{}}/></DataProvider>
+ const view=render(ui(true))
+ await screen.findByText('점심 환급')
+ fireEvent.change(screen.getByRole('textbox',{name:'내용 검색'}),{target:{value:'점심'}})
+ fireEvent.click(screen.getByRole('button',{name:'지출'}))
+ expect(screen.queryByText('점심 환급')).not.toBeInTheDocument()
+ view.rerender(ui(false))
+ expect(screen.queryByRole('textbox',{name:'내용 검색'})).not.toBeInTheDocument()
+ view.rerender(ui(true))
+ expect(screen.getByRole('textbox',{name:'내용 검색'})).toHaveValue('점심')
+ expect(screen.getByRole('button',{name:'지출'})).toHaveAttribute('aria-pressed','true')
+ expect(screen.getByText('점심')).toBeInTheDocument()
+ expect(screen.queryByText('점심 환급')).not.toBeInTheDocument()
+ expect(screen.queryByText('저녁')).not.toBeInTheDocument()
+})
+
 describe('Daily actual balance', () => {
  it('shows an already loaded account balance while the summary is still pending',async()=>{
   const api=createMockDataAccess({today:()=> '2026-11-17'});

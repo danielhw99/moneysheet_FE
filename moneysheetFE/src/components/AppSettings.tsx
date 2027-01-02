@@ -35,7 +35,7 @@ export default function AppSettings({ openGuide, openCategories, openPaymentMeth
   {open && <nav id="app-settings-options" className="app-settings-dropdown" aria-label="앱 설정 항목">
    <button type="button" disabled={disabled || !openCategories} onClick={() => navigate(openCategories)}>카테고리 관리</button>
    {openPaymentMethods && <button type="button" disabled={disabled} onClick={() => navigate(openPaymentMethods, true)}>결제수단 관리</button>}
-   {openFixed && <button type="button" disabled={disabled} onClick={() => navigate(openFixed)}>고정비 설정</button>}
+   {openFixed && <button type="button" disabled={disabled} onClick={() => navigate(openFixed, true)}>고정비 설정</button>}
    {openLivingBudget && <button type="button" disabled={disabled} onClick={() => navigate(openLivingBudget)}>생활 예산 설정</button>}
    <button type="button" disabled={disabled} onClick={() => { if (disabled) return; setOpen(false); trigger.current?.focus(); openGuide() }}>사용 가이드</button>
    <button type="button" hidden={!installation.eligible||installation.installed} disabled={disabled||installation.installing} onClick={() => { if (disabled||installation.installing) return; setOpen(false); trigger.current?.focus(); void installation.install() }}>{waiting?INSTALL_WAITING_LABEL:INSTALL_LABEL}</button>
