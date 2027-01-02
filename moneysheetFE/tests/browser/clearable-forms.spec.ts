@@ -33,6 +33,7 @@ test('real basic budget amounts show unit then X and clearing preserves validati
  })
  await page.goto('/');await page.getByRole('button',{name:'Monthly',exact:true}).tap()
  await page.getByRole('button',{name:/기본지출/}).tap()
+ await page.getByRole('button',{name:/^생활 예산/}).tap()
  await page.getByRole('button',{name:'예산 잠금 해제'}).tap()
  const field=page.getByLabel(/주중/)
  for(const theme of ['light','dark','retro']){

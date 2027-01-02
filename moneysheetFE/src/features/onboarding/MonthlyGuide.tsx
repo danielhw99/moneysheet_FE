@@ -26,7 +26,7 @@ export default function MonthlyGuide({ kind }: { kind: keyof typeof guideImages 
   </section>
   <section aria-label="기본지출 사용 방법" aria-hidden={kind !== 'basic'} inert={kind !== 'basic'}>
    <h3>고정비와 생활 예산을 관리해요</h3>
-   <p>기본지출에서 고정비를 등록하고 하루 생활 예산을 관리해요.</p>
+   <p>기본지출에서 고정지출을 선택해 항목을 추가하거나 수정하세요. 생활 예산에서는 요일별 하루 예산을 바꿀 수 있어요.</p>
   </section>
   <section aria-label="그 외 지출 사용 방법" aria-hidden={kind !== 'extra'} inert={kind !== 'extra'}>
    <h3>고정비와 생활 예산 외 지출을 기록해요</h3>

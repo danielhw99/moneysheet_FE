@@ -58,7 +58,7 @@ describe('공통 화면 배치',()=>{
   expect(await within(list).findByText(kind==='memos'?'미완료 메모가 없습니다.':'해당 기간의 기록이 없습니다.')).toBeInTheDocument()
  })
  it('puts lock icon and edit status in the same control without a second header control',async()=>{
-  function Budget(){const [locked,setLocked]=useState(true);return <BasicBudget month={currentMonth()} locked={locked} setLocked={setLocked} go={vi.fn()}/>}
+  function Budget(){const [locked,setLocked]=useState(true);return <BasicBudget section="basic-fixed" month={currentMonth()} locked={locked} setLocked={setLocked} go={vi.fn()}/>}
   render(<DataProvider implementation={createMockDataAccess()}><Budget/></DataProvider>)
   const lock=await screen.findByRole('button',{name:'예산 잠금 해제'})
   expect(lock).toHaveTextContent('예산 잠금');expect(lock.querySelector('svg')).not.toBeNull()

@@ -6,6 +6,7 @@ import './index.css'
 import './styles/visual-theme.css'
 import './theme/theme.css'
 import './theme/retro.css'
+import './styles/desktop.css'
 import { initializeTheme } from './theme/theme'
 import { initializeFontSize } from './theme/fontSize'
 

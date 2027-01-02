@@ -195,10 +195,33 @@ it('uses the home frame for a past month without a completed budget and preserve
  expect(document.querySelector('main.app-shell')).toBeInTheDocument()
  expect(screen.queryByText('자금 현황')).not.toBeInTheDocument()
  await userEvent.click(screen.getByRole('button',{name:'이번 달 예산 설정'}))
- expect(await screen.findByRole('button',{name:'저장'})).toBeInTheDocument()
+ expect(await screen.findByRole('button',{name:/^생활 예산/})).toBeInTheDocument()
 })
 
-it('preserves unsaved livingBudget after a fixed-item save succeeds but budget reloads fail',async()=>{
+it('separates budget editors and guards unsaved living budget on return to the menu',async()=>{
+ render(<App authApi={auth()}/>)
+ await screen.findByRole('button',{name:new RegExp('^'+today+'$')})
+ await userEvent.click(screen.getByRole('button',{name:'Monthly'}))
+ await userEvent.click(await screen.findByRole('button',{name:/기본지출/}))
+ const back=()=>userEvent.click(screen.getByRole('button',{name:'뒤로가기'}))
+ expect(await screen.findByRole('button',{name:/^고정지출/})).toBeVisible()
+ expect(screen.queryByLabelText(/주중/)).toBeNull()
+ await userEvent.click(screen.getByRole('button',{name:/^생활 예산/}))
+ await userEvent.click(await screen.findByRole('button',{name:'예산 잠금 해제'}))
+ fireEvent.change(screen.getByLabelText(/주중/),{target:{value:'12345'}})
+ await back()
+ await userEvent.click(await screen.findByRole('button',{name:'계속 작성'}))
+ expect(screen.getByLabelText(/주중/)).toHaveValue('12,345')
+ await back()
+ await userEvent.click(await screen.findByRole('button',{name:'나가기'}))
+ await userEvent.click(await screen.findByRole('button',{name:/^고정지출/}))
+ expect(await screen.findByRole('button',{name:/고정비 추가/})).toBeVisible()
+ expect(screen.queryByLabelText(/주중/)).toBeNull()
+ await back()
+ expect(await screen.findByRole('button',{name:/^생활 예산/})).toBeVisible()
+})
+
+it('disables fixed-item editing after save succeeds but budget reloads fail',async()=>{
  let failReload=false
  const item={id:'51',name:'Rent',categoryId:'9',amount:10000,paid:0,remaining:10000,complete:false}
  vi.stubGlobal('fetch',vi.fn(async(url:RequestInfo|URL,options?:RequestInit)=>{
@@ -216,14 +239,13 @@ it('preserves unsaved livingBudget after a fixed-item save succeeds but budget r
  render(<App authApi={auth()}/>);await screen.findByRole('button',{name:new RegExp('^'+today+'$')})
  await userEvent.click(screen.getByRole('button',{name:'Monthly'}))
  await userEvent.click(await screen.findByRole('button',{name:/기본지출/}))
- await screen.findByLabelText(/주중/);await userEvent.click(screen.getByRole('button',{name:'예산 잠금 해제'}))
- fireEvent.change(screen.getByLabelText(/주중/),{target:{value:'12345'}})
+ await userEvent.click(await screen.findByRole('button',{name:/^고정지출/}))
+ await userEvent.click(await screen.findByRole('button',{name:'예산 잠금 해제'}))
  await userEvent.click(screen.getByRole('button',{name:/Rent/}))
  const amount=screen.getByLabelText(/예산 금액/);await userEvent.clear(amount);await userEvent.type(amount,'15000')
  await userEvent.click(screen.getByRole('button',{name:'저장'}))
  await screen.findByText('Reload failed')
- const livingBudget=screen.getByLabelText(/주중/) as HTMLInputElement
- expect(livingBudget.value.replace(/,/g,'')).toBe('12345');expect(livingBudget).toBeDisabled()
+ expect(screen.getByRole('button',{name:/고정비 추가/})).toBeDisabled()
 })
 
 async function enterSetup(){
@@ -278,7 +300,8 @@ it('opens fixed budget settings for the month viewed on home',async()=>{
  await userEvent.click(screen.getByRole('button',{name:'이전 달'}))
  await userEvent.click(screen.getByRole('button',{name:'앱 설정'}))
  await userEvent.click(screen.getByRole('button',{name:'고정비 설정'}))
- expect(await screen.findByText('기본지출',{selector:'.topbar-title'})).toBeInTheDocument()
+ expect(await screen.findByText('고정지출',{selector:'.topbar-title'})).toBeInTheDocument()
+ expect(await screen.findByRole('button',{name:/고정비 추가/})).toBeDisabled()
  const previous=localDateValue(new Date(Number(today.slice(0,4)),Number(today.slice(5,7))-1,0)).slice(0,7)
  await waitFor(()=>expect(vi.mocked(fetch).mock.calls.filter(([url])=>String(url).includes('/budget')).at(-1)?.[0]).toContain(previous))
 })

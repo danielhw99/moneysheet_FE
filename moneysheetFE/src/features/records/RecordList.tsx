@@ -20,7 +20,8 @@ const listConfig: Record<ListKind, { title: string; add: string }> = {
   'fixed-pay': { title: '고정지출 지급', add: '지급 기록 추가' }, income: { title: '수입', add: '수입 추가' }, extra: { title: '그 외 지출', add: '지출 추가' },
 }
 
-export default function RecordList({ kind, go, date, changeDate, initialEntry, onCloseEntry }: {
+export default function RecordList({ kind, go, date, changeDate, initialEntry, onCloseEntry, inPanel = false }: {
+  inPanel?: boolean;
   initialEntry?: RecordEntry; onCloseEntry?: () => void;
   kind: ListKind; go: (s: Screen) => void; date: string; changeDate: (date: string) => void;
 }) {
@@ -39,8 +40,9 @@ export default function RecordList({ kind, go, date, changeDate, initialEntry, o
     const [list,budget,categories,paymentMethods,entryRecord]=await Promise.all([
       entry ? Promise.resolve(null) : api.getRecords(recordQuery),
       kind==='fixed-pay'?api.getBudget(month):Promise.resolve(null),
-      kind==='transactions'?api.getCategories({scope:'mainTransaction'}):Promise.resolve([]),
-      monthly ? api.getPaymentMethods(kind === 'income' ? 'income' : 'expense') : kind === 'fixed-pay' ? api.getPaymentMethods('expense') : Promise.all([api.getPaymentMethods('expense'), api.getPaymentMethods('income')]).then(lists => lists.flat()),
+      // The side pane uses the form's own pickers and never renders list labels.
+      !inPanel && kind==='transactions'?api.getCategories({scope:'mainTransaction'}):Promise.resolve([]),
+      inPanel ? Promise.resolve([]) : monthly ? api.getPaymentMethods(kind === 'income' ? 'income' : 'expense') : kind === 'fixed-pay' ? api.getPaymentMethods('expense') : Promise.all([api.getPaymentMethods('expense'), api.getPaymentMethods('income')]).then(lists => lists.flat()),
       entry && entry !== 'new' ? api.getRecord(kind, month, entry.id) : Promise.resolve(null),
     ])
     return {list,budget,categories,paymentMethods,entryRecord}
@@ -62,11 +64,12 @@ export default function RecordList({ kind, go, date, changeDate, initialEntry, o
     try { await mutate(api => item.completedOn === date ? api.cancelMemoCompletion(month, item.id) : api.completeMemo(month, item.id, date)); notifyRecordSave(true) }
     catch (error) { notifyRecordSave(false); setActionError(errorMessage(error)) }
   }
-  return <main ref={transitionRef} className={`detail-shell records-detail ${showingEditor ? 'is-editing' : ''}`} data-record-tone={recordTone}>
+  const Container = inPanel ? 'section' : 'main'
+  return <Container ref={transitionRef} className={`detail-shell records-detail ${showingEditor ? 'is-editing' : ''}`} data-record-tone={recordTone}>
     <Header title={showingEditor ? `${cfg.title} ${initialEntry === 'new' || editing === 'new' ? '추가' : '편집'}` : cfg.title} onBack={() => { if (!pending) showingEditor ? finish() : go(monthly ? 'monthly' : 'daily') }} />
     {showingEditor && <QueryStatus {...query} quietLoading={!!query.data} />}
     {actionError && <p className="query-status" role="alert">{actionError}</p>}
-    {editing && data ? <RecordForm key={continuation?.version ?? 0} kind={kind} item={editing === 'new' ? undefined : editing} initialDate={date} budget={data.budget} refreshing={query.loading || !!query.error} continuation={continuation?.seed}
+    {editing && data ? <RecordForm inPanel={inPanel} key={continuation?.version ?? 0} kind={kind} item={editing === 'new' ? undefined : editing} initialDate={date} budget={data.budget} refreshing={query.loading || !!query.error} continuation={continuation?.seed}
       onSave={async (input, options, keepWriting) => {
         await mutate(api => editing === 'new' ? api.createRecord({ kind, managementMonth: month, input }, options) : api.updateRecord(editing.id, { kind, managementMonth: month, input }))
         if (keepWriting && kind === 'transactions') {
@@ -114,5 +117,5 @@ export default function RecordList({ kind, go, date, changeDate, initialEntry, o
       </dl> : <div className="list-total"><span>{kind === 'memos' ? '미완료 보정' : kind === 'fixed-pay' ? '지급 합계' : '월 합계'}</span><strong className={kind === 'memos' ? undefined : kind === 'income' ? 'amount-income' : 'amount-expense'}>{kind === 'memos' ? signedWon(data.list.pendingMemoTotal) : won(kind === 'extra' ? data.list.expenseTotal : data.list.total) + '원'}</strong></div>)}
       <button type="button" className="primary-button bottom-action record-add" disabled={pending || query.loading || !!query.error || !data} onClick={() => setEditing('new')}><Icon name="plus" size={18} />{cfg.add}</button>
     </>}
-  </main>
+  </Container>
 }

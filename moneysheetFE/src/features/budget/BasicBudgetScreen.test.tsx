@@ -9,7 +9,7 @@ import type { BudgetSummary } from '../../data/MoneySheetDataAccess'
 import BasicBudget from './BasicBudgetScreen'
 function Editor() {
   const [locked, setLocked] = useState(false)
-  return <BasicBudget month={currentMonth()} locked={locked} setLocked={setLocked} go={() => {}} />
+  return <BasicBudget section="basic-living" month={currentMonth()} locked={locked} setLocked={setLocked} go={() => {}} />
 }
 function fixture() {
   const api = createMockDataAccess()
@@ -21,7 +21,7 @@ function fixture() {
 describe('livingBudget draft refresh', () => {
   it.each([true,false])('shows future-month read-only guidance before lock state %s', async locked => {
     const {api}=fixture()
-    render(<DataProvider implementation={api}><BasicBudget month="9999-12" locked={locked} setLocked={vi.fn()} go={vi.fn()}/></DataProvider>)
+    render(<DataProvider implementation={api}><BasicBudget section="basic-living" month="9999-12" locked={locked} setLocked={vi.fn()} go={vi.fn()}/></DataProvider>)
     expect(await screen.findByText('미래 월 예산은 조회만 할 수 있어요.')).toBeInTheDocument()
     expect(screen.queryByText(/잠금을 해제하면 이번 달/)).not.toBeInTheDocument()
     expect(screen.queryByText(/수정한 값은 12월/)).not.toBeInTheDocument()

@@ -10,6 +10,8 @@ export type Screen =
   | 'memos'
   | 'fixed-pay'
   | 'basic'
+  | 'basic-fixed'
+  | 'basic-living'
   | 'income'
   | 'extra'
   | 'account'
