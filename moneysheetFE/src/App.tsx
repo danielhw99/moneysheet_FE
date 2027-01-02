@@ -10,7 +10,7 @@ import MonthlyAnalysisScreen from './features/analysis/MonthlyAnalysisScreen'
 import { BackNavigation } from './navigation/BackNavigation'
 import { InstallPromptProvider } from './pwa/AutoInstallPrompt'
 import { OnboardingProvider, useOnboarding } from './features/onboarding/OnboardingProvider'
-import GuideDialog from './features/onboarding/GuideDialog'
+import { deferredFeature } from './components/deferredFeature'
 import { useRef, useState } from 'react'
 import type { Screen, DailyRecordKind, RecordEntry } from './types/navigation'
 import AuthFlow from './features/auth/AuthFlow'
@@ -38,6 +38,8 @@ import QueryStatus from './components/QueryStatus'
 import LoadingStatus from './components/LoadingStatus'
 import { useBudgetQuery, useDataQuery } from './data/useDataQuery'
 import { currentMonth } from './utils/date'
+
+const DeferredGuideDialog = deferredFeature(() => import('./features/onboarding/GuideDialog'), '사용 가이드')
 
 function Screens() {
   const [screen, setScreen] = useState<Screen>(()=>(isEmailChangeReturn()||new URLSearchParams(window.location.search).get('google')==='account')?'account':'home')
@@ -131,7 +133,7 @@ function Screens() {
     {auth.notice && <p className="session-note" role="status">{auth.notice}</p>}
     <div ref={transitionRef} className={`workspace-content ${ownNavigation ? '' : 'with-workspace-nav'}`}>{view}{!desktop && <BottomNav screen={navScreen} go={go} />}</div>
     <AppUpdateNotice busy={pending || auth.busy} allowed={!guide?.guideOpen} />
-    <GuideDialog paymentMode={!readiness.loading&&!readiness.error?readiness.data?.livingBudget.paymentMode:undefined} paymentLoading={readiness.loading} paymentError={readiness.error} onPaymentRetry={readiness.retry} onFinish={() => go('home')} />
+    {guide?.guideOpen && <DeferredGuideDialog modal onCancel={() => guide.closeGuide(false)} featureProps={{ paymentMode:!readiness.loading&&!readiness.error?readiness.data?.livingBudget.paymentMode:undefined, paymentLoading:readiness.loading, paymentError:readiness.error, onPaymentRetry:readiness.retry, onFinish:() => go('home') }}/>}
   </div></div></BackNavigation>
 }
 
