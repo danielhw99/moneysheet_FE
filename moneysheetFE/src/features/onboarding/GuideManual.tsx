@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { useSlideMotion } from '../../navigation/useSlideMotion'
 import Icon from '../../components/Icon'
 import GuideManualContent from './GuideManualContent'
@@ -25,6 +25,7 @@ export default function GuideManual({ pages, onClose, backAction }: {
   const body = useRef<HTMLDivElement>(null)
   const motion = useSlideMotion<HTMLDivElement>(selected ? 'detail' : 'list', () => desktop ? 'none' : selected ? 'forward' : 'back', true)
   const lastSelected = useRef<string | null>(null)
+  const focusedElement = useRef<HTMLElement | null>(null)
 
   const selectTopic = (id: string) => {
     lastSelected.current = id
@@ -50,7 +51,15 @@ export default function GuideManual({ pages, onClose, backAction }: {
     title.current?.focus({ preventScroll: true })
   }, [selectedId, selected?.id])
 
-  return <div className="guide-slide-viewport guide-manual-viewport" ref={motion}><div className="guide-slide-frame">
+  useLayoutEffect(() => {
+    const previous = focusedElement.current
+    if (!previous || previous.isConnected || document.activeElement !== document.body) return
+    const row = !selected && lastSelected.current && document.getElementById('guide-topic-' + lastSelected.current)
+    const target = row || title.current
+    target?.focus({ preventScroll: true })
+  }, [desktop])
+
+  return <div className="guide-slide-viewport guide-manual-viewport" ref={motion} onFocusCapture={event => { focusedElement.current = event.target }}><div className="guide-slide-frame">
     <header className="tutorial-header">
       {selected ? <button type="button" className="text-button" onClick={() => setSelectedId(null)}>‹ 목록</button> : <span>머니시트</span>}
       {(!selected || desktop) && <button type="button" className="text-button" onClick={onClose}>닫기</button>}
