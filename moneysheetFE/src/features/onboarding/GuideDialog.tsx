@@ -7,7 +7,9 @@ import GuideManualContent from './GuideManualContent'
 import FeedbackDialog from '../../components/FeedbackDialog'
 import GuideManual from './GuideManual'
 import QueryStatus from '../../components/QueryStatus'
+import { useDesktopLayout } from '../../hooks/useDesktopLayout'
 export default function GuideDialog({onFinish,paymentMode,paymentLoading=false,paymentError='',onPaymentRetry}:{onFinish?:()=>void;paymentMode?:LivingBudgetPaymentMode;paymentLoading?:boolean;paymentError?:string;onPaymentRetry?:()=>void}) {
+ const desktop=useDesktopLayout()
  const tutorialPages=paymentError ? [] : guidePagesFor(paymentMode)
  const guide=useOnboarding(),dialog=useRef<HTMLDialogElement>(null)
  const [index,setIndex]=useState(0),body=useRef<HTMLDivElement>(null),heading=useRef<HTMLHeadingElement>(null)
@@ -37,7 +39,7 @@ export default function GuideDialog({onFinish,paymentMode,paymentLoading=false,p
   return()=>{observer?.disconnect();window.removeEventListener('resize',position);window.removeEventListener('scroll',position,true);window.visualViewport?.removeEventListener('resize',position);window.visualViewport?.removeEventListener('scroll',position);if(element.open)element.close()}
  },[open])
  useEffect(()=>{if(open){if(body.current)body.current.scrollTop=0;heading.current?.focus({preventScroll:true})}},[index,open,guide?.stage])
- if(notice && guide) return <FeedbackDialog open mode="alert" title="준비가 끝났어요" description="사용 가이드는 앱 설정에서 언제든 확인할 수 있어요." confirmLabel="시작하기" onClose={() => { guide.closeGuide(true); onFinish?.() }}><figure className="budget-guide-location"><img src={import.meta.env.BASE_URL+'guides/usage-guide-location.png'} alt="앱 설정 메뉴에서 빨간 네모로 강조한 사용 가이드" width="480" height="682"/></figure></FeedbackDialog>
+ if(notice && guide) return <FeedbackDialog open mode="alert" title="준비가 끝났어요" description="사용 가이드는 앱 설정에서 언제든 확인할 수 있어요." confirmLabel="시작하기" onClose={() => { guide.closeGuide(true); onFinish?.() }}>{desktop ? <p className="guide-finish-path">왼쪽 메뉴의 앱 설정 → 사용 가이드</p> : <figure className="budget-guide-location"><img src={import.meta.env.BASE_URL+'guides/usage-guide-location.png'} alt="앱 설정 메뉴에서 빨간 네모로 강조한 사용 가이드" width="480" height="682"/></figure>}</FeedbackDialog>
  if(!open||!guide)return null
  const activeIndex=Math.min(index,tutorialPages.length-1),page=tutorialPages[activeIndex],last=activeIndex===tutorialPages.length-1
  const finish=(completed:boolean)=>{guide.closeGuide(completed);if(!manual)onFinish?.()}

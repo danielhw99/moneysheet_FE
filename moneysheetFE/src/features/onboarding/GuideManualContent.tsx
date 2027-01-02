@@ -7,6 +7,8 @@ import DailyFreeGuide from './DailyFreeGuide'
 import DailyBalanceGuide from './DailyBalanceGuide'
 import type { TutorialPage } from './tutorialPages'
 import './guide-manual.css'
+import { useDesktopLayout } from '../../hooks/useDesktopLayout'
+import DesktopGuideContent from './DesktopGuideContent'
 
 function AccountPicture({ reserve = false }: { reserve?: boolean }) {
  return <svg viewBox="0 0 64 64" width="56" height="56" fill="none" aria-hidden="true">
@@ -21,6 +23,8 @@ function PaymentArrow({ down = false }: { down?: boolean }) {
 }
 
 export default function GuideManualContent({ page }: { page: TutorialPage }) {
+ const desktop=useDesktopLayout()
+ if(desktop && page.id !== 'finish' && !page.id.startsWith('account'))return <DesktopGuideContent id={page.id}/>
  if (page.id === 'finish') return <div className="guide-finish">
   <span className="guide-finish-mark" aria-hidden="true">✓</span>
   <p>앱설정에서 언제든 다시 확인하세요</p>
