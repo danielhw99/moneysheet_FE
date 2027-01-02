@@ -82,7 +82,7 @@ function Screens() {
   const setupNotice = <><p className="notice">이 월에는 완료된 예산이 없어요. 이번 달 예산을 먼저 설정해 주세요.</p><button className="primary-button" onClick={() => { changeDate(localDateValue(new Date())); go('basic') }}>이번 달 예산 설정</button></>
   const budgetSection = screen === 'basic-fixed' || screen === 'basic-living' ? screen : 'basic'
   const isBudgetScreen = screen === budgetSection
-  const basic = <DeferredBudget key={month + budgetSection} onCancel={() => go('monthly')} featureProps={{section:budgetSection, onCancelSetup:()=>{setSetupReturnMonth(month);go('monthly')}, go, month, locked:budgetLocks[month] ?? true, setLocked:locked => setBudgetLocks(previous => ({ ...previous, [month]: locked }))}} />
+  const basic = <DeferredBudget key={month + budgetSection} onCancel={() => {setSetupReturnMonth(month);go('monthly')}} featureProps={{section:budgetSection, onCancelSetup:()=>{setSetupReturnMonth(month);go('monthly')}, go, month, locked:budgetLocks[month] ?? true, setLocked:locked => setBudgetLocks(previous => ({ ...previous, [month]: locked }))}} />
   const business = !['my','account','profile','profile-photo','settings','display-settings','service-terms','app-version','patch-notes','living-budget-settings','categories','fixed-categories','transaction-categories','payment-methods','analysis'].includes(screen)
   const panelOpen = !!recordEntry && recordOrigin === 'daily-panel'
   const daily = (editor?: React.ReactNode) => <Daily showNavigation={false} desktop={desktop} editor={editor} key={recordDate} go={go} date={recordDate} changeDate={changeDate} openRecord={openRecord} openPatchNotes={openPatchNotes} />

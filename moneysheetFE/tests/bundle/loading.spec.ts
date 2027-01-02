@@ -55,9 +55,31 @@ test('guide request failure offers recovery without reloading or discarding inpu
  const failure=page.getByRole('alertdialog')
  await expect(failure).toContainText('사용 가이드 화면을 불러오지 못했어요')
  await expect(failure.getByRole('button',{name:'다시 시도'})).toBeVisible()
+ let unloadPrompts=0
+ page.on('dialog',async dialog=>{
+  expect(dialog.type()).toBe('beforeunload')
+  unloadPrompts++
+  await dialog.dismiss()
+ })
+ await failure.getByRole('button',{name:'새로고침'}).click()
+ await expect.poll(()=>unloadPrompts).toBe(1)
  await failure.getByRole('button',{name:'닫기'}).click()
  await expect(balance).toHaveValue('55,000')
  expect(documentRequests).toBe(1)
+})
+
+test('cancelling budget loading without a prepared month returns to Monthly',async({page})=>{
+ await page.route('**/api/v2/months/*/budget',route=>route.fulfill({status:409,json:{code:'BUDGET_NOT_READY',message:'예산을 설정해 주세요.'}}))
+ let release!:()=>void
+ const gate=new Promise<void>(resolve=>{release=resolve})
+ await page.route('**/assets/BasicBudgetScreen-*.js',async route=>{await gate;await route.continue()})
+ try {
+  await page.goto('/')
+  await expect(page.getByRole('status')).toContainText('기본지출 불러오는 중')
+  await page.getByRole('button',{name:'돌아가기',exact:true}).click()
+  await expect(page.getByRole('main').getByRole('button',{name:/기본지출/})).toBeVisible()
+  await expect(page.getByText('기본지출 불러오는 중…',{exact:true})).toHaveCount(0)
+ } finally { release() }
 })
 
 test('analysis, budget and settings chunks load on first entry and remain usable on revisit',async({page})=>{

@@ -71,7 +71,7 @@ test('completed slide stays opaque without restarting the old fade',async({page}
  })
  await page.goto('/');await page.getByRole('button',{name:'MY',exact:true}).tap();await page.getByRole('button',{name:'설정',exact:true}).tap()
  const result=await page.evaluate(async()=>{
-  const element=document.querySelector<HTMLElement>('.workspace-content > main')!
+  const element=document.querySelector<HTMLElement>('.workspace-content > .deferred-feature')!
   const slide=element.getAnimations().find(a=>a.id==='moneysheet-screen-slide')
   if(!slide)throw new Error('Expected an active screen slide')
   const frames=(slide.effect as KeyframeEffect).getKeyframes()

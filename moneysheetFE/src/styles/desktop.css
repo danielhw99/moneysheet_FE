@@ -503,7 +503,7 @@
 .monthly-content .expense-mix dd { min-width: 55%; justify-content: space-between; }
 
 /* Limit scan lengths on forms and make use of the second column on overview pages. */
-.desktop-frame .workspace-content > .detail-shell, .desktop-frame .workspace-content > .app-shell:has(.my-content) {
+.desktop-frame .workspace-content > .detail-shell, .desktop-frame .workspace-content > .deferred-feature > .detail-shell, .desktop-frame .workspace-content > .app-shell:has(.my-content) {
   max-width: 820px;
   margin: auto;
   border-inline: 1px solid var(--divider);
@@ -511,7 +511,7 @@
 .desktop-frame .budget-menu .monthly-card { min-height: 92px; }
 .desktop-frame .budget-detail .budget-input { display: grid; grid-template-columns: 1fr 2fr; align-items: center; }
 .desktop-frame .budget-detail .budget-row { padding-inline: 16px; }
-.desktop-frame .workspace-content > .analysis-screen { max-width: 1420px; border: none; }
+.desktop-frame .workspace-content > .analysis-screen, .desktop-frame .workspace-content > .deferred-feature > .analysis-screen { max-width: 1420px; border: none; }
 .desktop-frame .analysis-screen > .topbar { margin: 0 var(--gutter); display: flex; height: 74px; }
 .desktop-frame .analysis-screen .topbar .topbar-title { position: static; transform: none; font-size: calc(22px + var(--font-size-adjustment, 0px)); }
 .desktop-frame .analysis-content {

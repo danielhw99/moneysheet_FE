@@ -3,8 +3,17 @@ import { useState } from 'react'
 import { expect, it, vi } from 'vitest'
 import { mockDialog } from '../test/mockDialog'
 import { deferredFeature } from './deferredFeature'
+import { BackNavigation } from '../navigation/BackNavigation'
 
 mockDialog()
+it('routes history Back to the pending feature cancellation instead of Home', () => {
+ const cancel=vi.fn(), home=vi.fn()
+ const Feature=deferredFeature(()=>new Promise<never>(()=>{}),'월별 분석')
+ render(<BackNavigation root={false} busy={false} onHome={home}><Feature featureProps={{}} onCancel={cancel}/></BackNavigation>)
+ fireEvent(window,new PopStateEvent('popstate'))
+ expect(cancel).toHaveBeenCalledOnce()
+ expect(home).not.toHaveBeenCalled()
+})
 it('allows closing a pending modal without losing surrounding input or reopening on resolution', async () => {
  let resolve!: (module: {default:()=>React.ReactNode}) => void
  const Feature=deferredFeature(()=>new Promise<{default:()=>React.ReactNode}>(done=>{resolve=done}), '사용 가이드')
